@@ -12,12 +12,18 @@
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href="#top" aria-label="กลับไปด้านบน">LoVe Gift</a>
+      <a class="brand" href="#top" aria-label="กลับไปด้านบน">🌸 LoVe Gift</a>
       <nav class="site-nav" aria-label="เมนูหลัก">
-        <a href="#catalog">สินค้า</a>
-        <a href="#birthday">ดอกไม้วันเกิด</a>
-        <a href="#order">วิธีสั่ง</a>
+        <a href="#builder" class="nav-highlight">จัดช่อ</a>
+        <a href="#presets-section">ช่อสำเร็จรูป</a>
+        <a href="#catalog">เมนู</a>
+        <a href="#birthday" class="nav-birthday">วันเกิด</a>
       </nav>
+      <div class="header-actions">
+        <button type="button" class="header-action-btn" id="btn-reset-bouquet" title="เริ่มจัดช่อใหม่">↺ รีเซ็ต</button>
+        <button type="button" class="header-action-btn" id="btn-surprise" title="สุ่มจัดช่อสวยๆ อัตโนมัติ">🎲 สุ่มช่อ</button>
+        <button type="button" class="top-price-pill" id="top-price-pill" title="ดูสรุปและสั่งซื้อ">ช่อนี้ ฿108</button>
+      </div>
     </header>
 
     <main id="top">
@@ -30,15 +36,15 @@
           height="500"
         />
         <div class="hero-copy">
-          <p class="eyebrow">ดอกไม้แฮนด์เมดสำหรับคนพิเศษ</p>
+          <p class="eyebrow">ช่อดอกไม้ราคานักศึกษา</p>
           <h1 id="hero-title">LoVe Gift</h1>
           <p>
             ของขวัญชิ้นเล็กที่ตั้งใจทำให้ทุกวันพิเศษขึ้น เลือกสีได้
             ห่อช่อฟรี และนัดรับในมหาวิทยาลัย
           </p>
           <div class="hero-actions">
-            <a class="button button-primary" href="#catalog">ดูสินค้า</a>
-            <a class="button button-secondary" href="#order">สั่งซื้อ</a>
+            <a class="button button-primary" href="#builder">ลองจัดช่อเอง ✨</a>
+            <a class="button button-secondary" href="#catalog">ดูสินค้า</a>
           </div>
         </div>
       </section>
@@ -48,6 +54,627 @@
         <div><strong>เลือกสีได้</strong><span>จัดให้เข้ากับคนรับ</span></div>
         <div><strong>ห่อช่อฟรี</strong><span>พร้อมมอบเป็นของขวัญ</span></div>
         <div><strong>นัดรับใน ม.</strong><span>ตกลงจุดรับทางแชต</span></div>
+      </section>
+
+      <!-- Interactive & Auto Bouquet Builder Section -->
+      <section id="builder" class="section builder-section" aria-label="จัดช่อดอกไม้">
+        <div class="builder-container">
+          <!-- Left/Center: Airy Full-View Bouquet Stage -->
+          <div class="builder-preview-col">
+            <div class="bouquet-stage-card">
+              <!-- Live Visual Canvas: 3D Procedural Bouquet (with 2D SVG Fallback) -->
+              <div class="bouquet-display" id="bouquet-display">
+                <div class="ambient-glow" id="ambient-glow"></div>
+
+                <!-- Minimal Top-Left Status Badge -->
+                <div class="stage-overlay-top">
+                  <span class="stage-badge" id="preview-badge">ช่อดอกไม้ (2 ดอก) · 108.-</span>
+                  <span class="stage-tag" id="preview-flower-badge">🌹 กุหลาบ</span>
+                </div>
+
+                <!-- Three.js 3D Viewport Container -->
+                <div class="bouquet-3d-viewport" id="bouquet-3d-viewport"></div>
+
+                <!-- Floating Stem Inspector (shown only when a flower is selected) -->
+                <aside class="stem-controls floating-inspector" id="stem-controls" hidden aria-label="ปรับแต่งดอกไม้ที่เลือก">
+                  <div class="stem-controls-head">
+                    <strong id="inspector-stem-title">🌹 กุหลาบ #1</strong>
+                    <button type="button" class="inspector-close-btn" id="btn-close-inspector" aria-label="ปิดหน้าต่างปรับแต่ง">✕</button>
+                  </div>
+                  <div class="stem-controls-body">
+                    <label class="inspector-slider-row">
+                      <span>ความยาวก้าน</span>
+                      <output data-stem-output="scale">1.00</output>
+                      <input type="range" min="0.75" max="1.25" step="0.05" value="1" data-stem-property="scale" />
+                    </label>
+                    <div class="stem-xy-field">
+                      <div class="stem-xy-label">
+                        <span>ตำแหน่งในช่อ</span>
+                        <output data-stem-output="xy">0.0, 0.0</output>
+                      </div>
+                      <div class="stem-xy-pad" id="stem-xy-pad" role="slider" tabindex="0" aria-label="ลากจุดเพื่อย้ายตำแหน่งดอกไม้ในช่อ">
+                        <div class="stem-xy-crosshair" aria-hidden="true"></div>
+                        <div class="stem-xy-knob" id="stem-xy-knob"></div>
+                      </div>
+                    </div>
+                    <label class="inspector-slider-row">
+                      <span>หมุน</span>
+                      <output data-stem-output="rotation">0°</output>
+                      <input type="range" min="0" max="360" step="1" value="0" data-stem-property="rotation" />
+                    </label>
+                    <div class="inspector-actions">
+                      <button type="button" class="btn-inspector-secondary" id="btn-reset-stem">รีเซ็ตดอกนี้</button>
+                      <button type="button" class="btn-inspector-danger" id="btn-remove-stem">เอาดอกนี้ออก</button>
+                    </div>
+                  </div>
+                </aside>
+
+                <!-- Bottom-Left Reset & Bottom-Center Hint -->
+                <div class="stage-3d-controls" id="stage-3d-controls">
+                  <button type="button" class="btn-reset-view" id="btn-reset-view" title="กลับมุมมองหน้าตรง" aria-label="กลับมุมมองหน้าตรง">
+                    ↺ รีเซ็ตมุม
+                  </button>
+                  <div class="drag-hint-pill" id="drag-hint-pill" aria-hidden="true">
+                    <span>ลากหมุนเพื่อดูรอบทิศ · คลิกดอกเพื่อปรับ</span>
+                  </div>
+                </div>
+
+                <!-- Fallback 2D SVG Layered Bouquet -->
+                <svg class="bouquet-main-svg" id="bouquet-main-svg" viewBox="0 0 340 420" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <linearGradient id="st-grad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#2a5928"/>
+                      <stop offset="50%" stop-color="#468240"/>
+                      <stop offset="100%" stop-color="#1e3f1c"/>
+                    </linearGradient>
+                    <linearGradient id="lf-grad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#588157"/>
+                      <stop offset="100%" stop-color="#344e41"/>
+                    </linearGradient>
+
+                    <!-- 1. ROSE RED MODEL -->
+                    <g id="flower-rose-red">
+                      <path d="M0 0 Q-2 -85 0 -165" stroke="url(#st-grad)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                      <path d="M-1 -75 Q-22 -82 -26 -70 Q-18 -60 -1 -68 Z" fill="url(#lf-grad)"/>
+                      <path d="M1 -110 Q24 -117 28 -105 Q20 -95 1 -102 Z" fill="url(#lf-grad)"/>
+                      <path d="M-8 -160 Q0 -153 8 -160 Q4 -170 -4 -170 Z" fill="#2a5928"/>
+                      <g transform="translate(0, -185)">
+                        <path d="M-26 -5 C-30 14 -16 26 0 26 C16 26 30 14 26 -5 C22 -19 14 -21 0 -21 C-14 -21 -22 -19 -26 -5 Z" fill="#b71c1c"/>
+                        <path d="M-22 -10 C-26 -24 -11 -30 0 -26 C11 -30 26 -24 22 -10 C18 3 -18 3 -22 -10 Z" fill="#d32f2f"/>
+                        <path d="M-17 -14 C-18 -23 -6 -27 0 -24 C6 -27 18 -23 17 -14 C15 -5 -15 -5 -17 -14 Z" fill="#f44336"/>
+                        <path d="M-13 -18 C-13 -25 -5 -27 0 -24 C5 -27 13 -25 13 -18 C11 -12 -11 -12 -13 -18 Z" fill="#ff7961"/>
+                        <ellipse cx="0" cy="-20" rx="8" ry="6" fill="#7f0000"/>
+                        <path d="M-4 -20 C-3 -23 3 -23 4 -20 C4 -18 -3 -18 -4 -20 Z" fill="#ffcdd2"/>
+                      </g>
+                    </g>
+
+                    <!-- 2. ROSE PINK MODEL -->
+                    <g id="flower-rose-pink">
+                      <path d="M0 0 Q-2 -85 0 -165" stroke="url(#st-grad)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                      <path d="M-1 -75 Q-22 -82 -26 -70 Q-18 -60 -1 -68 Z" fill="url(#lf-grad)"/>
+                      <path d="M1 -110 Q24 -117 28 -105 Q20 -95 1 -102 Z" fill="url(#lf-grad)"/>
+                      <path d="M-8 -160 Q0 -153 8 -160 Q4 -170 -4 -170 Z" fill="#2a5928"/>
+                      <g transform="translate(0, -185)">
+                        <path d="M-26 -5 C-30 14 -16 26 0 26 C16 26 30 14 26 -5 C22 -19 14 -21 0 -21 C-14 -21 -22 -19 -26 -5 Z" fill="#ad1457"/>
+                        <path d="M-22 -10 C-26 -24 -11 -30 0 -26 C11 -30 26 -24 22 -10 C18 3 -18 3 -22 -10 Z" fill="#d81b60"/>
+                        <path d="M-17 -14 C-18 -23 -6 -27 0 -24 C6 -27 18 -23 17 -14 C15 -5 -15 -5 -17 -14 Z" fill="#ec407a"/>
+                        <path d="M-13 -18 C-13 -25 -5 -27 0 -24 C5 -27 13 -25 13 -18 C11 -12 -11 -12 -13 -18 Z" fill="#f48fb1"/>
+                        <ellipse cx="0" cy="-20" rx="8" ry="6" fill="#880e4f"/>
+                        <path d="M-4 -20 C-3 -23 3 -23 4 -20 C4 -18 -3 -18 -4 -20 Z" fill="#fce4ec"/>
+                      </g>
+                    </g>
+
+                    <!-- 3. TULIP PINK MODEL -->
+                    <g id="flower-tulip-pink">
+                      <path d="M0 0 Q-1 -85 0 -165" stroke="url(#st-grad)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                      <path d="M0 -80 Q-24 -115 -20 -155 Q-14 -115 1 -65 Z" fill="#4a7c59"/>
+                      <g transform="translate(0, -180)">
+                        <path d="M-10 -38 Q0 -52 10 -38 Q8 -8 0 -5 Q-8 -8 -10 -38 Z" fill="#c2185b"/>
+                        <path d="M-20 -30 Q-15 -50 -2 -43 Q-4 -8 -15 -11 Q-24 -18 -20 -30 Z" fill="#e91e63"/>
+                        <path d="M20 -30 Q15 -50 2 -43 Q4 -8 15 -11 Q24 -18 20 -30 Z" fill="#f06292"/>
+                      </g>
+                    </g>
+
+                    <!-- 4. TULIP PURPLE MODEL -->
+                    <g id="flower-tulip-purple">
+                      <path d="M0 0 Q-1 -85 0 -165" stroke="url(#st-grad)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                      <path d="M0 -80 Q-24 -115 -20 -155 Q-14 -115 1 -65 Z" fill="#4a7c59"/>
+                      <g transform="translate(0, -180)">
+                        <path d="M-10 -38 Q0 -52 10 -38 Q8 -8 0 -5 Q-8 -8 -10 -38 Z" fill="#6a1b9a"/>
+                        <path d="M-20 -30 Q-15 -50 -2 -43 Q-4 -8 -15 -11 Q-24 -18 -20 -30 Z" fill="#8e24aa"/>
+                        <path d="M20 -30 Q15 -50 2 -43 Q4 -8 15 -11 Q24 -18 20 -30 Z" fill="#ba68c8"/>
+                      </g>
+                    </g>
+
+                    <!-- 5. SUNFLOWER MODEL -->
+                    <g id="flower-sunflower">
+                      <path d="M0 0 Q-2 -85 0 -165" stroke="url(#st-grad)" stroke-width="5" fill="none" stroke-linecap="round"/>
+                      <path d="M-1 -80 Q-28 -90 -34 -75 Q-26 -62 -1 -73 Z" fill="#386641"/>
+                      <g transform="translate(0, -185)">
+                        <g fill="#ffb703">
+                          <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(0)"/>
+                          <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(30)"/>
+                          <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(60)"/>
+                          <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(90)"/>
+                          <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(120)"/>
+                          <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(150)"/>
+                          <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(180)"/>
+                          <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(210)"/>
+                          <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(240)"/>
+                          <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(270)"/>
+                          <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(300)"/>
+                          <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(330)"/>
+                        </g>
+                        <g fill="#f4a261">
+                          <path d="M0 -31 Q-5 -15 0 0 Q5 -15 0 -31 Z" transform="rotate(15)"/>
+                          <path d="M0 -31 Q-5 -15 0 0 Q5 -15 0 -31 Z" transform="rotate(45)"/>
+                          <path d="M0 -31 Q-5 -15 0 0 Q5 -15 0 -31 Z" transform="rotate(75)"/>
+                          <path d="M0 -31 Q-5 -15 0 0 Q5 -15 0 -31 Z" transform="rotate(105)"/>
+                          <path d="M0 -31 Q-5 -15 0 0 Q5 -15 0 -31 Z" transform="rotate(135)"/>
+                          <path d="M0 -31 Q-5 -15 0 0 Q5 -15 0 -31 Z" transform="rotate(165)"/>
+                          <path d="M0 -31 Q-5 -15 0 0 Q5 -15 0 -31 Z" transform="rotate(195)"/>
+                          <path d="M0 -31 Q-5 -15 0 0 Q5 -15 0 -31 Z" transform="rotate(225)"/>
+                          <path d="M0 -31 Q-5 -15 0 0 Q5 -15 0 -31 Z" transform="rotate(255)"/>
+                          <path d="M0 -31 Q-5 -15 0 0 Q5 -15 0 -31 Z" transform="rotate(285)"/>
+                          <path d="M0 -31 Q-5 -15 0 0 Q5 -15 0 -31 Z" transform="rotate(315)"/>
+                          <path d="M0 -31 Q-5 -15 0 0 Q5 -15 0 -31 Z" transform="rotate(345)"/>
+                        </g>
+                        <circle cx="0" cy="0" r="15" fill="#3e2723"/>
+                        <circle cx="0" cy="0" r="11" fill="#4e342e"/>
+                      </g>
+                    </g>
+
+                    <!-- 6. DAISY MODEL -->
+                    <g id="flower-daisy">
+                      <path d="M0 0 Q-1 -80 0 -160" stroke="url(#st-grad)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                      <path d="M-1 -65 Q-16 -75 -18 -64 Q-12 -54 -1 -60 Z" fill="#52796f"/>
+                      <path d="M1 -100 Q18 -110 20 -98 Q14 -88 1 -94 Z" fill="#52796f"/>
+                      <g transform="translate(0, -175)">
+                        <g fill="#ffffff" stroke="#e0e0e0" stroke-width="0.7">
+                          <path d="M0 -22 Q-3.5 -11 0 0 Q3.5 -11 0 -22 Z" transform="rotate(0)"/>
+                          <path d="M0 -22 Q-3.5 -11 0 0 Q3.5 -11 0 -22 Z" transform="rotate(30)"/>
+                          <path d="M0 -22 Q-3.5 -11 0 0 Q3.5 -11 0 -22 Z" transform="rotate(60)"/>
+                          <path d="M0 -22 Q-3.5 -11 0 0 Q3.5 -11 0 -22 Z" transform="rotate(90)"/>
+                          <path d="M0 -22 Q-3.5 -11 0 0 Q3.5 -11 0 -22 Z" transform="rotate(120)"/>
+                          <path d="M0 -22 Q-3.5 -11 0 0 Q3.5 -11 0 -22 Z" transform="rotate(150)"/>
+                          <path d="M0 -22 Q-3.5 -11 0 0 Q3.5 -11 0 -22 Z" transform="rotate(180)"/>
+                          <path d="M0 -22 Q-3.5 -11 0 0 Q3.5 -11 0 -22 Z" transform="rotate(210)"/>
+                          <path d="M0 -22 Q-3.5 -11 0 0 Q3.5 -11 0 -22 Z" transform="rotate(240)"/>
+                          <path d="M0 -22 Q-3.5 -11 0 0 Q3.5 -11 0 -22 Z" transform="rotate(270)"/>
+                          <path d="M0 -22 Q-3.5 -11 0 0 Q3.5 -11 0 -22 Z" transform="rotate(300)"/>
+                          <path d="M0 -22 Q-3.5 -11 0 0 Q3.5 -11 0 -22 Z" transform="rotate(330)"/>
+                        </g>
+                        <circle cx="0" cy="0" r="8" fill="#ffb703"/>
+                        <circle cx="0" cy="0" r="6" fill="#fb8500" opacity="0.6"/>
+                        <circle cx="0" cy="0" r="3.5" fill="#ffd166"/>
+                      </g>
+                    </g>
+
+                    <!-- 7. LILY PINK MODEL -->
+                    <g id="flower-lily">
+                      <path d="M0 0 Q-1 -85 0 -165" stroke="url(#st-grad)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                      <path d="M-1 -80 Q-24 -92 -26 -78 Q-18 -68 -1 -75 Z" fill="#4a7c59"/>
+                      <g transform="translate(0, -185)">
+                        <path d="M0 -34 Q-10 -16 0 0 Q10 -16 0 -34 Z" fill="#f8bbd0" stroke="#f48fb1" stroke-width="0.8"/>
+                        <path d="M0 -34 Q-10 -16 0 0 Q10 -16 0 -34 Z" fill="#f8bbd0" stroke="#f48fb1" stroke-width="0.8" transform="rotate(60)"/>
+                        <path d="M0 -34 Q-10 -16 0 0 Q10 -16 0 -34 Z" fill="#f8bbd0" stroke="#f48fb1" stroke-width="0.8" transform="rotate(120)"/>
+                        <path d="M0 -34 Q-10 -16 0 0 Q10 -16 0 -34 Z" fill="#f8bbd0" stroke="#f48fb1" stroke-width="0.8" transform="rotate(180)"/>
+                        <path d="M0 -34 Q-10 -16 0 0 Q10 -16 0 -34 Z" fill="#f8bbd0" stroke="#f48fb1" stroke-width="0.8" transform="rotate(240)"/>
+                        <path d="M0 -34 Q-10 -16 0 0 Q10 -16 0 -34 Z" fill="#f8bbd0" stroke="#f48fb1" stroke-width="0.8" transform="rotate(300)"/>
+                        <path d="M0 -28 Q-5 -14 0 0 Q5 -14 0 -28 Z" fill="#ffffff" opacity="0.8"/>
+                        <path d="M0 -28 Q-5 -14 0 0 Q5 -14 0 -28 Z" fill="#ffffff" opacity="0.8" transform="rotate(60)"/>
+                        <path d="M0 -28 Q-5 -14 0 0 Q5 -14 0 -28 Z" fill="#ffffff" opacity="0.8" transform="rotate(120)"/>
+                        <path d="M0 -28 Q-5 -14 0 0 Q5 -14 0 -28 Z" fill="#ffffff" opacity="0.8" transform="rotate(180)"/>
+                        <path d="M0 -28 Q-5 -14 0 0 Q5 -14 0 -28 Z" fill="#ffffff" opacity="0.8" transform="rotate(240)"/>
+                        <path d="M0 -28 Q-5 -14 0 0 Q5 -14 0 -28 Z" fill="#ffffff" opacity="0.8" transform="rotate(300)"/>
+                        <circle cx="0" cy="0" r="3" fill="#c2185b"/>
+                      </g>
+                    </g>
+
+                    <!-- Velvet-style Poppy & Lavender fallback models -->
+                    <g id="flower-poppy-pink">
+                      <path d="M0 0 Q-2 -85 0 -165" stroke="url(#st-grad)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                      <path d="M-1 -76 Q-25 -88 -29 -74 Q-18 -63 -1 -70 Z" fill="url(#lf-grad)"/>
+                      <g transform="translate(0,-178)"><path d="M0 0 C-36 -8 -44 -50 -16 -58 C-4 -60 -2 -30 0 0Z" fill="#f8bbd0" stroke="#e89aad"/><path d="M0 0 C-14 -38 12 -68 31 -49 C42 -38 15 -15 0 0Z" fill="#f8bbd0" stroke="#e89aad"/><path d="M0 0 C15 -38 52 -30 45 -8 C41 7 14 8 0 0Z" fill="#f8bbd0" stroke="#e89aad"/><path d="M0 0 C-12 -18 -6 -58 14 -55 C32 -51 22 -20 0 0Z" fill="#f8bbd0" stroke="#e89aad"/><circle r="9" fill="#30241f"/><circle cx="-4" cy="-2" r="2" fill="#ffd166"/><circle cx="5" cy="-4" r="2" fill="#ffd166"/><circle cx="4" cy="4" r="2" fill="#ffd166"/><circle cx="-5" cy="5" r="2" fill="#ffd166"/></g>
+                    </g>
+                    <g id="flower-poppy-red"><use href="#flower-poppy-pink"/></g>
+                    <g id="flower-poppy-white"><use href="#flower-poppy-pink"/></g>
+                    <g id="flower-lavender">
+                      <path d="M0 0 Q-1 -88 0 -170" stroke="url(#st-grad)" stroke-width="4" fill="none" stroke-linecap="round"/>
+                      <path d="M0 -65 Q-24 -81 -28 -68 Q-18 -58 0 -62Z" fill="url(#lf-grad)"/><path d="M0 -95 Q24 -112 29 -98 Q18 -89 0 -91Z" fill="url(#lf-grad)"/>
+                      <g fill="#9575cd" stroke="#8064b4" stroke-width="1"><ellipse cx="-3" cy="-130" rx="7" ry="10"/><ellipse cx="5" cy="-140" rx="7" ry="10"/><ellipse cx="-5" cy="-150" rx="7" ry="10"/><ellipse cx="4" cy="-160" rx="7" ry="10"/><ellipse cx="0" cy="-170" rx="6" ry="8"/></g>
+                    </g>
+                    <g id="flower-lavender-blue"><use href="#flower-lavender"/></g>
+
+                    <!-- 8. EUCALYPTUS FOLIAGE MODEL -->
+                    <g id="flower-eucalyptus">
+                      <path d="M0 0 Q-2 -90 0 -170" stroke="#546e7a" stroke-width="3" fill="none" stroke-linecap="round"/>
+                      <ellipse cx="-12" cy="-60" rx="9" ry="7" transform="rotate(-15 -12 -60)" fill="#78909c"/>
+                      <ellipse cx="12" cy="-80" rx="10" ry="8" transform="rotate(20 12 -80)" fill="#90a4ae"/>
+                      <ellipse cx="-14" cy="-110" rx="10" ry="8" transform="rotate(-25 -14 -110)" fill="#78909c"/>
+                      <ellipse cx="14" cy="-135" rx="9" ry="7" transform="rotate(18 14 -135)" fill="#90a4ae"/>
+                      <ellipse cx="0" cy="-168" rx="8" ry="6" fill="#b0bec5"/>
+                    </g>
+                  </defs>
+
+                  <!-- 1. Back Paper Wrap Layer -->
+                  <g class="wrap-back-group">
+                    <path class="wrap-bg-back" d="M35 80 L170 375 L305 80 Q170 30 35 80 Z" />
+                    <path class="wrap-fold-left" d="M35 80 L170 375 L170 120 Z" />
+                    <path class="wrap-fold-right" d="M305 80 L170 375 L170 120 Z" />
+                  </g>
+
+                  <!-- 2. Dynamic 3D Flower Stems Container -->
+                  <g id="stems-group"></g>
+
+                  <!-- 3. Front Paper Collar Layer (covers stems waist) -->
+                  <g class="wrap-front-group">
+                    <path class="wrap-front-path" d="M65 195 L170 365 L275 195 Q170 225 65 195 Z" />
+                  </g>
+
+                  <!-- 4. Ribbon Bow Layer (tied around waist) -->
+                  <g class="ribbon-group" transform="translate(170, 310)">
+                    <ellipse class="ribbon-part ribbon-loop-left" cx="-32" cy="-6" rx="36" ry="18" transform="rotate(-20 -32 -6)" />
+                    <ellipse class="ribbon-part ribbon-loop-right" cx="32" cy="-6" rx="36" ry="18" transform="rotate(20 32 -6)" />
+                    <circle class="ribbon-part ribbon-knot" cx="0" cy="0" r="14" />
+                    <path class="ribbon-part ribbon-tail-l" d="M-7 8 Q-25 45 -42 64" stroke-width="12" stroke-linecap="round" />
+                    <path class="ribbon-part ribbon-tail-r" d="M7 8 Q25 45 42 64" stroke-width="12" stroke-linecap="round" />
+                  </g>
+                </svg>
+
+                <!-- Greeting Card Pin -->
+                <div class="card-layer" id="card-layer">
+                  <div class="mini-card-pin">📍</div>
+                  <div class="mini-card-body">
+                    <span class="mini-card-to">To: คนสำคัญ ✨</span>
+                    <p class="mini-card-text" id="preview-card-text">สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐</p>
+                    <span class="mini-card-from">From: LoVe Gift</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Compact Stem Chips Bar (below canvas, click to open Floating Inspector) -->
+              <div class="stage-stem-strip">
+                <span class="stem-strip-label">ดอกในช่อ:</span>
+                <div class="stem-list" id="stem-list" role="group" aria-label="เลือกดอกไม้ในช่อ"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Sidebar: Tabbed Controls (~370px) -->
+          <aside class="builder-controls-col" aria-label="แผงควบคุมการจัดช่อ">
+            <div class="sidebar-panel">
+              <!-- Category Tabs -->
+              <div class="sidebar-tabs" role="tablist" aria-label="หมวดหมู่ปรับแต่งช่อ">
+                <button type="button" class="sidebar-tab is-active" role="tab" aria-selected="true" data-tab="flowers">🌸 ดอกไม้</button>
+                <button type="button" class="sidebar-tab" role="tab" aria-selected="false" data-tab="wrap">🎁 ห่อ</button>
+                <button type="button" class="sidebar-tab" role="tab" aria-selected="false" data-tab="ribbon">🎀 โบว์</button>
+                <button type="button" class="sidebar-tab" role="tab" aria-selected="false" data-tab="card">💌 การ์ด</button>
+                <button type="button" class="sidebar-tab" role="tab" aria-selected="false" data-tab="presets">🏪 ช่อร้าน</button>
+                <button type="button" class="sidebar-tab" role="tab" aria-selected="false" data-tab="order">📋 สั่งซื้อ</button>
+              </div>
+
+              <div class="sidebar-tab-panels">
+                <!-- TAB 1: Flowers -->
+                <div class="sidebar-panel-body is-active" id="tab-flowers" role="tabpanel">
+                  <div class="panel-meta-row">
+                    <span class="stems-counter-badge" id="stems-counter-badge">🌸 ดอกไม้ในช่อ: 2 ดอก</span>
+                    <span class="panel-limit-hint">สูงสุด 9 ก้าน</span>
+                  </div>
+                  <div class="flower-filters" role="group" aria-label="กรองประเภทดอกไม้">
+                    <button type="button" class="filter-pill is-active" data-filter="all">ทั้งหมด</button>
+                    <button type="button" class="filter-pill" data-filter="single">เดี่ยว</button>
+                    <button type="button" class="filter-pill" data-filter="bouquet">ช่อ</button>
+                    <button type="button" class="filter-pill" data-filter="foliage">ใบแซม</button>
+                  </div>
+                  <p class="box-desc" id="current-flower-meaning">กด +/- เพื่อเพิ่มดอกไม้ และคลิกจุดสีเพื่อเปลี่ยนสีดอก</p>
+
+                  <div class="flower-stepper-list" id="flower-stepper-list">
+                    <!-- Rose -->
+                    <div class="flower-stepper-row" data-flower-id="rose" data-category="bouquet">
+                      <div class="flower-row-info">
+                        <span class="flower-emoji">🌹</span>
+                        <div class="flower-row-meta">
+                          <div class="flower-title-line"><strong>กุหลาบ</strong><span class="flower-price-tag" data-price-for="rose">69.-</span></div>
+                          <div class="flower-size-picks" role="group" aria-label="เลือกขนาดกุหลาบ">
+                            <button type="button" class="size-pill is-active" data-flower="rose" data-size="M">M 69.-</button>
+                            <button type="button" class="size-pill" data-flower="rose" data-size="L">L 89.-</button>
+                          </div>
+                          <div class="flower-color-picks">
+                            <button type="button" class="color-dot is-active" data-flower="rose" data-variant="rose-red" title="แดงคลาสสิก" style="background: #c9184a;"></button>
+                            <button type="button" class="color-dot" data-flower="rose" data-variant="rose-pink" title="ชมพูหวาน" style="background: #e05780;"></button>
+                            <button type="button" class="color-dot" data-flower="rose" data-variant="rose-white" title="ขาวบริสุทธิ์" style="background: #f8f4f0;"></button>
+                            <button type="button" class="color-dot" data-flower="rose" data-variant="rose-blue" title="ฟ้าโรแมนติก" style="background: #7c9bb5;"></button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="stem-stepper">
+                        <button type="button" class="stepper-btn btn-minus" data-flower="rose" aria-label="ลดกุหลาบ">-</button>
+                        <span class="stepper-count" id="count-rose">1</span>
+                        <button type="button" class="stepper-btn btn-plus" data-flower="rose" aria-label="เพิ่มกุหลาบ">+</button>
+                      </div>
+                    </div>
+
+                    <!-- Tulip -->
+                    <div class="flower-stepper-row" data-flower-id="tulip" data-category="single">
+                      <div class="flower-row-info">
+                        <span class="flower-emoji">🌷</span>
+                        <div class="flower-row-meta">
+                          <div class="flower-title-line"><strong>ทิวลิป</strong><span class="flower-price-tag" data-price-for="tulip">39.-</span></div>
+                          <div class="flower-size-picks" role="group" aria-label="เลือกขนาดทิวลิป">
+                            <button type="button" class="size-pill is-active" data-flower="tulip" data-size="S">S 39.-</button>
+                            <button type="button" class="size-pill" data-flower="tulip" data-size="M">M 69.-</button>
+                          </div>
+                          <div class="flower-color-picks">
+                            <button type="button" class="color-dot is-active" data-flower="tulip" data-variant="tulip-pink" title="ชมพูละมุน" style="background: #e91e63;"></button>
+                            <button type="button" class="color-dot" data-flower="tulip" data-variant="tulip-white" title="ขาวหวาน" style="background: #fafafa;"></button>
+                            <button type="button" class="color-dot" data-flower="tulip" data-variant="tulip-purple" title="ม่วงพาสเทล" style="background: #8e24aa;"></button>
+                            <button type="button" class="color-dot" data-flower="tulip" data-variant="tulip-orange" title="ส้มสดใส" style="background: #ff6d00;"></button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="stem-stepper">
+                        <button type="button" class="stepper-btn btn-minus" data-flower="tulip" aria-label="ลดทิวลิป">-</button>
+                        <span class="stepper-count" id="count-tulip">1</span>
+                        <button type="button" class="stepper-btn btn-plus" data-flower="tulip" aria-label="เพิ่มทิวลิป">+</button>
+                      </div>
+                    </div>
+
+                    <!-- Sunflower -->
+                    <div class="flower-stepper-row" data-flower-id="sunflower" data-category="bouquet">
+                      <div class="flower-row-info">
+                        <span class="flower-emoji">🌻</span>
+                        <div class="flower-row-meta">
+                          <div class="flower-title-line"><strong>ทานตะวัน</strong><span class="flower-price-tag" data-price-for="sunflower">89.-</span></div>
+                          <div class="flower-size-picks" role="group" aria-label="เลือกขนาดทานตะวัน">
+                            <button type="button" class="size-pill is-active" data-flower="sunflower" data-size="M">M 89.-</button>
+                            <button type="button" class="size-pill" data-flower="sunflower" data-size="L">L 119.-</button>
+                            <button type="button" class="size-pill" data-flower="sunflower" data-size="XL">XL 149.-</button>
+                          </div>
+                          <div class="flower-color-picks">
+                            <button type="button" class="color-dot is-active" data-flower="sunflower" data-variant="sunflower" title="เหลืองทอง" style="background: #ffb703;"></button>
+                            <button type="button" class="color-dot" data-flower="sunflower" data-variant="sunflower-orange" title="ส้มอบอุ่น" style="background: #f4a261;"></button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="stem-stepper">
+                        <button type="button" class="stepper-btn btn-minus" data-flower="sunflower" aria-label="ลดทานตะวัน">-</button>
+                        <span class="stepper-count" id="count-sunflower">0</span>
+                        <button type="button" class="stepper-btn btn-plus" data-flower="sunflower" aria-label="เพิ่มทานตะวัน">+</button>
+                      </div>
+                    </div>
+
+                    <!-- Daisy -->
+                    <div class="flower-stepper-row" data-flower-id="daisy" data-category="single">
+                      <div class="flower-row-info">
+                        <span class="flower-emoji">🌼</span>
+                        <div class="flower-row-meta">
+                          <div class="flower-title-line"><strong>เดซี่</strong><span class="flower-price-tag">39.-</span></div>
+                          <div class="flower-color-picks">
+                            <button type="button" class="color-dot is-active" data-flower="daisy" data-variant="daisy" title="ขาวบริสุทธิ์" style="background: #ffffff;"></button>
+                            <button type="button" class="color-dot" data-flower="daisy" data-variant="daisy-pink" title="ชมพูน่ารัก" style="background: #ffb7c5;"></button>
+                            <button type="button" class="color-dot" data-flower="daisy" data-variant="daisy-blue" title="ฟ้าละมุน" style="background: #90caf9;"></button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="stem-stepper">
+                        <button type="button" class="stepper-btn btn-minus" data-flower="daisy" aria-label="ลดเดซี่">-</button>
+                        <span class="stepper-count" id="count-daisy">0</span>
+                        <button type="button" class="stepper-btn btn-plus" data-flower="daisy" aria-label="เพิ่มเดซี่">+</button>
+                      </div>
+                    </div>
+
+                    <!-- Lily -->
+                    <div class="flower-stepper-row" data-flower-id="lily" data-category="bouquet">
+                      <div class="flower-row-info">
+                        <span class="flower-emoji">🌸</span>
+                        <div class="flower-row-meta">
+                          <div class="flower-title-line"><strong>ลิลลี่</strong><span class="flower-price-tag" data-price-for="lily">69.-</span></div>
+                          <div class="flower-size-picks" role="group" aria-label="เลือกขนาดลิลลี่">
+                            <button type="button" class="size-pill is-active" data-flower="lily" data-size="M">M 69.-</button>
+                            <button type="button" class="size-pill" data-flower="lily" data-size="L">L 89.-</button>
+                          </div>
+                          <div class="flower-color-picks">
+                            <button type="button" class="color-dot is-active" data-flower="lily" data-variant="lily" title="ชมพูบลัช" style="background: #f8bbd0;"></button>
+                            <button type="button" class="color-dot" data-flower="lily" data-variant="lily-white" title="ขาวบริสุทธิ์" style="background: #fafafa;"></button>
+                            <button type="button" class="color-dot" data-flower="lily" data-variant="lily-purple" title="ม่วงอ่อน" style="background: #ce93d8;"></button>
+                            <button type="button" class="color-dot" data-flower="lily" data-variant="lily-red" title="แดงสดใส" style="background: #e53935;"></button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="stem-stepper">
+                        <button type="button" class="stepper-btn btn-minus" data-flower="lily" aria-label="ลดลิลลี่">-</button>
+                        <span class="stepper-count" id="count-lily">0</span>
+                        <button type="button" class="stepper-btn btn-plus" data-flower="lily" aria-label="เพิ่มลิลลี่">+</button>
+                      </div>
+                    </div>
+
+                    <!-- Poppy -->
+                    <div class="flower-stepper-row" data-flower-id="poppy" data-category="bouquet">
+                      <div class="flower-row-info">
+                        <span class="flower-emoji">🌺</span>
+                        <div class="flower-row-meta">
+                          <div class="flower-title-line"><strong>ป๊อปปี้</strong><span class="flower-price-tag" data-price-for="poppy">89.-</span></div>
+                          <div class="flower-size-picks" role="group" aria-label="เลือกขนาดป๊อปปี้">
+                            <button type="button" class="size-pill is-active" data-flower="poppy" data-size="M">M 89.-</button>
+                            <button type="button" class="size-pill" data-flower="poppy" data-size="L">L 119.-</button>
+                          </div>
+                          <div class="flower-color-picks">
+                            <button type="button" class="color-dot is-active" data-flower="poppy" data-variant="poppy-pink" title="ชมพูอ่อน" style="background: #f8bbd0;"></button>
+                            <button type="button" class="color-dot" data-flower="poppy" data-variant="poppy-red" title="แดงสด" style="background: #d32f2f;"></button>
+                            <button type="button" class="color-dot" data-flower="poppy" data-variant="poppy-white" title="ขาวนวล" style="background: #fafafa;"></button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="stem-stepper">
+                        <button type="button" class="stepper-btn btn-minus" data-flower="poppy" aria-label="ลดป๊อปปี้">-</button>
+                        <span class="stepper-count" id="count-poppy">0</span>
+                        <button type="button" class="stepper-btn btn-plus" data-flower="poppy" aria-label="เพิ่มป๊อปปี้">+</button>
+                      </div>
+                    </div>
+
+                    <!-- Lavender -->
+                    <div class="flower-stepper-row" data-flower-id="lavender" data-category="single">
+                      <div class="flower-row-info">
+                        <span class="flower-emoji">💜</span>
+                        <div class="flower-row-meta">
+                          <div class="flower-title-line"><strong>ลาเวนเดอร์</strong><span class="flower-price-tag">39.-</span></div>
+                          <div class="flower-color-picks">
+                            <button type="button" class="color-dot is-active" data-flower="lavender" data-variant="lavender" title="ม่วงลาเวนเดอร์" style="background: #9575cd;"></button>
+                            <button type="button" class="color-dot" data-flower="lavender" data-variant="lavender-blue" title="น้ำเงินอ่อน" style="background: #64b5f6;"></button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="stem-stepper">
+                        <button type="button" class="stepper-btn btn-minus" data-flower="lavender" aria-label="ลดลาเวนเดอร์">-</button>
+                        <span class="stepper-count" id="count-lavender">0</span>
+                        <button type="button" class="stepper-btn btn-plus" data-flower="lavender" aria-label="เพิ่มลาเวนเดอร์">+</button>
+                      </div>
+                    </div>
+
+                    <!-- Eucalyptus / Foliage -->
+                    <div class="flower-stepper-row" data-flower-id="eucalyptus" data-category="foliage">
+                      <div class="flower-row-info">
+                        <span class="flower-emoji">🌿</span>
+                        <div class="flower-row-meta">
+                          <div class="flower-title-line"><strong>ใบแซม</strong><span class="flower-price-tag is-free">ฟรี</span></div>
+                          <small class="flower-subtext">เพิ่มมิติให้ช่อดูสวยเป็นธรรมชาติ</small>
+                        </div>
+                      </div>
+                      <div class="stem-stepper">
+                        <button type="button" class="stepper-btn btn-minus" data-flower="eucalyptus" aria-label="ลดใบแซม">-</button>
+                        <span class="stepper-count" id="count-eucalyptus">0</span>
+                        <button type="button" class="stepper-btn btn-plus" data-flower="eucalyptus" aria-label="เพิ่มใบแซม">+</button>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="presets-note sidebar-note">⚠️ ซากุระ และ เยอบีร่า ยังไม่เปิดคำนวณราคา (ทักถามราคาทางแชตได้)</p>
+                </div>
+
+                <!-- TAB 2: Wrap Paper -->
+                <div class="sidebar-panel-body" id="tab-wrap" role="tabpanel" hidden>
+                  <p class="box-desc">ห่อช่อฟรีทุกอัน ไม่มีขั้นต่ำ (รวมลายหนังสือพิมพ์วินเทจ)</p>
+                  <div class="swatch-subgroup">
+                    <span class="swatch-label">สีกระดาษห่อ: <strong id="wrap-color-name">ชมพูบลัช</strong></span>
+                    <div class="swatch-list" id="wrap-swatches"></div>
+                  </div>
+                </div>
+
+                <!-- TAB 3: Ribbon -->
+                <div class="sidebar-panel-body" id="tab-ribbon" role="tabpanel" hidden>
+                  <p class="box-desc">โบว์ริบบิ้นลูกไม้ JUST FOR YOU แถมฟรีทุกช่อ</p>
+                  <div class="swatch-subgroup">
+                    <span class="swatch-label">สีโบว์ริบบิ้น: <strong id="ribbon-color-name">ทองแชมเปญ</strong></span>
+                    <div class="swatch-list" id="ribbon-swatches"></div>
+                  </div>
+                </div>
+
+                <!-- TAB 4: Greeting Card -->
+                <div class="sidebar-panel-body" id="tab-card" role="tabpanel" hidden>
+                  <p class="box-desc">การ์ดข้อความอวยพร (แถมฟรี! สูงสุด 60 ตัวอักษร)</p>
+                  <div class="card-composer">
+                    <div class="preset-chips" id="preset-chips">
+                      <button type="button" class="preset-chip">🎂 สุขสันต์วันเกิดนะ</button>
+                      <button type="button" class="preset-chip">🎉 ยินดีด้วยนะ คนเก่ง!</button>
+                      <button type="button" class="preset-chip">💐 ขอบคุณสำหรับรอยยิ้มนะ</button>
+                      <button type="button" class="preset-chip">💖 ขอให้วันนี้เป็นวันที่ดี</button>
+                      <button type="button" class="preset-chip">✌️ สู้ๆ นะ เป็นกำลังใจให้</button>
+                    </div>
+                    <div class="input-with-count">
+                      <input
+                        type="text"
+                        id="card-message-input"
+                        maxlength="60"
+                        placeholder="พิมพ์ข้อความของคุณที่นี่..."
+                        value="สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐"
+                      />
+                      <span class="char-count" id="char-count"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TAB 5: Shop & Quick Presets -->
+                <div class="sidebar-panel-body" id="tab-presets" role="tabpanel" hidden>
+                  <p class="box-desc">เลือกสูตรจัดช่อด่วน หรือดูช่อสำเร็จรูปจากร้านจริง</p>
+                  <div class="stem-presets">
+                    <button type="button" class="preset-stem-btn" data-preset="rose">🌹 ช่อกุหลาบ</button>
+                    <button type="button" class="preset-stem-btn" data-preset="tulip">🌷 ช่อทิวลิป</button>
+                    <button type="button" class="preset-stem-btn" data-preset="sunflower">🌻 ช่อทานตะวัน</button>
+                    <button type="button" class="preset-stem-btn" data-preset="daisy">🌼 ช่อเดซี่</button>
+                    <button type="button" class="preset-stem-btn" data-preset="lily">🌸 ช่อลิลลี่</button>
+                    <button type="button" class="preset-stem-btn is-active" data-preset="mixed">💐 ช่อรวมมิตร</button>
+                  </div>
+                  <div class="quick-buttons sidebar-budgets">
+                    <button type="button" class="btn-quick" data-budget="39">งบ 39.-</button>
+                    <button type="button" class="btn-quick" data-budget="69">งบ 69.-</button>
+                    <button type="button" class="btn-quick" data-budget="89">งบ 89.-</button>
+                    <button type="button" class="btn-quick" data-budget="119">งบ 128.- (ทานตะวัน+ลาเวนเดอร์)</button>
+                  </div>
+                  <a href="#presets-section" class="btn-view-shop-presets">ดูช่อสำเร็จรูปจากรูปจริง 14 แบบ ↓</a>
+                </div>
+
+                <!-- TAB 6: Order Summary & Checkout -->
+                <div class="sidebar-panel-body" id="tab-order" role="tabpanel" hidden>
+                  <div class="order-form-grid">
+                    <div class="form-field">
+                      <label for="pickup-date-input">📅 วันที่ต้องการรับ (ล่วงหน้า 2-3 วัน):</label>
+                      <input type="date" id="pickup-date-input" />
+                    </div>
+                    <div class="form-field">
+                      <label for="pickup-location-input">📍 จุดนัดรับในมหาวิทยาลัย:</label>
+                      <input type="text" id="pickup-location-input" placeholder="เช่น ใต้ตึกคณะ, หอใน" value="ตกลงจุดรับทางแชต" />
+                    </div>
+                  </div>
+                  <div class="order-summary-card">
+                    <div class="summary-head">
+                      <strong>📋 สรุปรายการสั่งช่อดอกไม้:</strong>
+                      <span class="summary-status">พร้อมส่งแชต</span>
+                    </div>
+                    <pre class="summary-text" id="summary-text">กำลังประมวลผลออเดอร์...</pre>
+                  </div>
+                  <div class="builder-actions">
+                    <button type="button" class="button button-copy-order" id="btn-copy-order">
+                      📋 คัดลอกสรุปรายการสั่งซื้อ
+                    </button>
+                    <div class="social-order-group">
+                      <a class="button button-instagram" href="https://www.instagram.com/lo_ve_gift/" target="_blank" rel="noreferrer">
+                        สั่งทาง Instagram
+                      </a>
+                      <a class="button button-tiktok" href="https://www.tiktok.com/@lovegift_1541" target="_blank" rel="noreferrer">
+                        สั่งทาง TikTok
+                      </a>
+                    </div>
+                    <div class="copy-toast" id="copy-toast" role="alert" aria-live="assertive">
+                      ✅ คัดลอกรายการสั่งซื้อแล้ว! เปิดแชต IG/TikTok แล้วกดวางส่งได้เลย
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sticky Sidebar Footer -->
+              <div class="sidebar-footer" aria-live="polite">
+                <div class="sidebar-price-info">
+                  <span class="price-label">ยอดรวม (ห่อ + การ์ดฟรี)</span>
+                  <strong class="price-val" id="preview-price-val">108 บาท</strong>
+                </div>
+                <button type="button" class="btn-sidebar-order" id="btn-go-order">สรุป &amp; สั่งซื้อ →</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Shop Presets Section: ช่อสำเร็จรูปจากรูปจริงของร้าน -->
+      <section id="presets-section" class="section shop-presets-section" aria-labelledby="shop-presets-title">
+        <div class="section-heading">
+          <p class="eyebrow">ช่อสำเร็จรูปจากร้านจริง</p>
+          <h2 id="shop-presets-title">ช่อสำเร็จรูป 🏪</h2>
+          <p>เลือกจากช่อที่ร้านเคยทำจริง กดเลือกแล้วปรับแต่งเพิ่มเติมได้ทันที</p>
+          <p class="presets-note">⚠️ ซากุระ และ เยอบีร่า — ยังไม่เปิดคำนวณราคา รอเจ้าของร้านแจ้งราคาต่อดอก</p>
+        </div>
+        <div class="shop-presets-grid" id="shop-presets-grid">
+          <!-- filled by renderShopPresets() in script.js -->
+        </div>
       </section>
 
       <section id="catalog" class="section catalog-section">
@@ -63,12 +690,14 @@
             alt="เมนูลิลลี่ เดซี่ ทิวลิป และทานตะวันพร้อมราคา"
             width="400"
             height="500"
+            loading="lazy"
           />
           <img
             src="assets/images/catalog-special.webp"
             alt="เมนูช่อผักและผลไม้ กุหลาบ ลาเวนเดอร์ และป๊อปปี้พร้อมราคา"
             width="400"
             height="500"
+            loading="lazy"
           />
         </div>
 
@@ -77,25 +706,25 @@
             <span class="product-mark mark-blue" aria-hidden="true"></span>
             <h3>Daisy <small>เดซี่</small></h3>
             <p>ช่อดอกเล็กสดใส เหมาะกับของขวัญน่ารัก ๆ</p>
-            <strong>S 39 บาท</strong>
+            <strong>เริ่มต้น 39 บาท (S) · สั่งจัดช่อ M/L ได้</strong>
           </article>
           <article id="product-lily" class="product-card">
             <span class="product-mark mark-pink" aria-hidden="true"></span>
             <h3>Lily <small>ลิลลี่</small></h3>
             <p>หวานละมุน เลือกสีให้เข้ากับคนสำคัญได้</p>
-            <strong>M 69 · L 89 บาท</strong>
+            <strong>M 69 · L 89 บาท (เริ่มต้น S 39.-)</strong>
           </article>
           <article id="product-tulip" class="product-card">
             <span class="product-mark mark-purple" aria-hidden="true"></span>
             <h3>Tulip <small>ทิวลิป</small></h3>
             <p>เรียบสวย ดูดี เหมาะกับวันพิเศษทุกโอกาส</p>
-            <strong>M 69 บาท</strong>
+            <strong>M 69 บาท (เริ่มต้น S 39 · L 89.-)</strong>
           </article>
           <article id="product-sunflowers" class="product-card">
             <span class="product-mark mark-yellow" aria-hidden="true"></span>
             <h3>Sunflowers <small>ทานตะวัน</small></h3>
             <p>สดใสและโดดเด่น ส่งกำลังใจได้ดีเสมอ</p>
-            <strong>M 89 · L 119 · XL 149 บาท</strong>
+            <strong>M 89 · L 119 · XL 149 บาท (ช่อเล็ก S 49.-)</strong>
           </article>
           <article id="product-vegetables" class="product-card">
             <span class="product-mark mark-green" aria-hidden="true"></span>
@@ -113,9 +742,9 @@
             <span class="product-mark mark-red" aria-hidden="true"></span>
             <h3>Rose <small>กุหลาบ</small></h3>
             <p>คลาสสิกสำหรับการบอกความรู้สึกดี ๆ</p>
-            <strong>M 69 · L 89 บาท</strong>
+            <strong>M 69 · L 89 บาท (เริ่มต้น S 49.-)</strong>
           </article>
-          <article id="product-poppy" class="product-card">
+          <article id="product-pipe" class="product-card">
             <span class="product-mark mark-coral" aria-hidden="true"></span>
             <h3>Poppy</h3>
             <p>ดอกไม้สีสดสำหรับช่อที่โดดเด่นไม่เหมือนใคร</p>
@@ -159,6 +788,7 @@
             <p>คนเกิดวันอาทิตย์เป็นคนโดดเด่น มีความเป็นผู้นำ มั่นใจ กล้าตัดสินใจ และเป็นที่พึ่งของคนรอบข้างเสมอ แม้ภายนอกจะดูเข้มแข็ง แต่จริง ๆ แล้วเป็นคนอบอุ่นและใส่ใจคนสำคัญ</p>
             <p>🌻 ทานตะวัน จึงเป็นดอกไม้ที่เหมาะที่สุด เพราะเป็นสัญลักษณ์ของความสดใส ความสำเร็จ และการก้าวไปข้างหน้าอย่างมั่นคง</p>
             <button class="text-button product-link" data-target="product-sunflowers" type="button">ดูสินค้า</button>
+            <button class="text-button builder-flower-link" data-flower="sunflower" type="button">ลองจัดช่อนี้ ✨</button>
           </article>
 
           <article class="birthday-card day-monday">
@@ -167,6 +797,7 @@
             <p>คนเกิดวันจันทร์มีจิตใจอ่อนโยน ใจดี โรแมนติก และเอาใจใส่ความรู้สึกของผู้อื่น เป็นคนที่ใครอยู่ใกล้ก็รู้สึกสบายใจ</p>
             <p>🌸 ลิลลี่ สื่อถึงความบริสุทธิ์ ความจริงใจ และความงดงามจากภายใน เหมือนเสน่ห์ของคนวันจันทร์</p>
             <button class="text-button product-link" data-target="product-lily" type="button">ดูสินค้า</button>
+            <button class="text-button builder-flower-link" data-flower="lily" type="button">ลองจัดช่อนี้ ✨</button>
           </article>
 
           <article class="birthday-card day-tuesday">
@@ -175,6 +806,7 @@
             <p>คนเกิดวันอังคารเป็นคนกล้าหาญ เด็ดขาด รักความยุติธรรม และมีความมุ่งมั่นสูง เมื่อรักใครก็มักรักจริงและทุ่มเทเต็มที่</p>
             <p>🌹 กุหลาบ จึงเป็นตัวแทนของความรัก ความจริงใจ และความเข้มแข็งที่ซ่อนอยู่ในหัวใจ</p>
             <button class="text-button product-link" data-target="product-rose" type="button">ดูสินค้า</button>
+            <button class="text-button builder-flower-link" data-flower="rose" type="button">ลองจัดช่อนี้ ✨</button>
           </article>
 
           <article class="birthday-card day-wednesday">
@@ -182,7 +814,7 @@
             <h3>เยอบีร่า</h3>
             <p>คนเกิดวันพุธกลางวันเป็นคนฉลาด เรียนรู้ไว ปรับตัวเก่ง มีอารมณ์ขัน และมักสร้างรอยยิ้มให้คนรอบข้าง</p>
             <p>🌼 เยอบีร่า เป็นดอกไม้แห่งความสดใส ความสุข และพลังบวก เหมาะกับบุคลิกของคนวันพุธที่สุด</p>
-            <a class="text-button" href="#order">ทักถามราคาและคิว</a>
+            <button class="text-button builder-flower-link" data-flower="daisy" type="button">ลองจัดช่อเดซี่แทน ✨</button>
           </article>
 
           <article class="birthday-card day-wednesday-night">
@@ -191,6 +823,7 @@
             <p>คนเกิดวันพุธกลางคืนเป็นคนมีเสน่ห์ ลึกลับ ช่างคิด และมีโลกส่วนตัวสูง มักมองเห็นรายละเอียดที่คนอื่นมองข้าม</p>
             <p>💜 ลาเวนเดอร์ สื่อถึงความสงบ ความลุ่มลึก และความงดงามที่ไม่จำเป็นต้องโดดเด่นเพื่อให้ใครมองเห็น</p>
             <button class="text-button product-link" data-target="product-lavender" type="button">ดูสินค้า</button>
+            <button class="text-button builder-flower-link" data-flower="mixed" type="button">ลองจัดช่อนี้ ✨</button>
           </article>
 
           <article class="birthday-card day-thursday">
@@ -199,6 +832,7 @@
             <p>คนเกิดวันพฤหัสบดีรักการเรียนรู้ มีเหตุผล สุขุม รอบคอบ และมักเป็นผู้ให้คำปรึกษาที่ดีแก่คนรอบตัว</p>
             <p>🌷 ทิวลิป เป็นสัญลักษณ์ของความสง่างาม ความมั่นคง และความสำเร็จที่ค่อย ๆ เติบโตอย่างงดงาม</p>
             <button class="text-button product-link" data-target="product-tulip" type="button">ดูสินค้า</button>
+            <button class="text-button builder-flower-link" data-flower="tulip" type="button">ลองจัดช่อนี้ ✨</button>
           </article>
 
           <article class="birthday-card day-friday">
@@ -207,6 +841,7 @@
             <p>คนเกิดวันศุกร์มีเสน่ห์ อ่อนหวาน รักสวยรักงาม เข้ากับคนง่าย และมักเป็นที่รักของคนรอบข้าง</p>
             <p>🌸 ซากุระ เป็นดอกไม้แห่งความรัก ความสุข และช่วงเวลาที่งดงาม เหมือนรอยยิ้มของคนวันศุกร์</p>
             <a class="text-button" href="#order">ทักถามราคาและคิว</a>
+            <button class="text-button builder-flower-link" data-flower="lily" type="button">ลองจัดช่อโทนนี้ ✨</button>
           </article>
 
           <article class="birthday-card day-saturday">
@@ -215,6 +850,7 @@
             <p>คนเกิดวันเสาร์เป็นคนเข้มแข็ง อดทน รับผิดชอบสูง และไม่ยอมแพ้อะไรง่าย ๆ แม้ภายนอกจะดูนิ่ง แต่ภายในเต็มไปด้วยความจริงใจ</p>
             <p>🌺 ป๊อปปี้ เป็นตัวแทนของพลังใจ ความกล้าหาญ และความงดงามที่เกิดจากการผ่านเรื่องราวต่าง ๆ มาได้ด้วยตัวเอง</p>
             <a class="text-button" href="#order">ทักถามราคาและคิว</a>
+            <button class="text-button builder-flower-link" data-flower="tulip" type="button">ลองจัดช่อนี้ ✨</button>
           </article>
         </div>
       </section>
@@ -248,6 +884,9 @@
       <a href="https://www.tiktok.com/@lovegift_1541" target="_blank" rel="noreferrer">TikTok</a>
     </div>
 
+    <!-- Pinned Three.js r128 CDN & Procedural 3D Bouquet Visualizer -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="bouquet3d.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

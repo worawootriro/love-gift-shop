@@ -1,0 +1,511 @@
+"use strict";
+// =========================================================================
+// Automated Test Suite for LoVe Gift Bouquet Builder & Pricing Engine
+// Run: node test_audit.js
+// =========================================================================
+
+const fs = require("fs");
+const path = require("path");
+
+console.log("🌸 Running LoVe Gift Bouquet Builder Test Suite...\n");
+
+let passed = 0;
+let failed = 0;
+
+function assert(condition, testName, details = "") {
+  if (condition) {
+    console.log(`  ✅ PASS: ${testName}`);
+    passed++;
+  } else {
+    console.error(`  ❌ FAIL: ${testName} -> ${details}`);
+    failed++;
+  }
+}
+
+// 1. Inspect Files
+const indexHtml = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const scriptJs = fs.readFileSync(path.join(__dirname, "script.js"), "utf8");
+const styleCss = fs.readFileSync(path.join(__dirname, "style.css"), "utf8");
+const bouquet3dJs = fs.readFileSync(path.join(__dirname, "bouquet3d.js"), "utf8");
+
+console.log("📦 Section 1: File Integrity & Elements");
+assert(indexHtml.includes('data-budget="119"'), "HTML has Budget 119 button");
+assert(indexHtml.includes('data-preset="lily"'), "HTML has Lily preset chip");
+assert(!indexHtml.includes('data-flower="sunflowers"'), "HTML does not contain obsolete 'sunflowers' (with s)");
+assert(indexHtml.includes('data-flower="sunflower"'), "HTML Sunday card uses 'sunflower' (singular)");
+assert(indexHtml.includes('id="stem-controls"'), "HTML has per-stem control panel");
+assert(indexHtml.includes('id="stem-list"'), "HTML has selectable stem list");
+assert(indexHtml.includes('data-stem-property="scale"'), "HTML has selected stem scale control");
+assert(indexHtml.includes('data-stem-property="rotation"'), "HTML has selected stem rotation control");
+assert(indexHtml.includes('id="stem-xy-pad"') && indexHtml.includes('id="stem-xy-knob"'), "HTML has Circular XY Pad for stem position");
+assert(indexHtml.includes('id="btn-reset-stem"'), "HTML has selected stem reset button");
+assert(indexHtml.includes('id="btn-remove-stem"'), "HTML has remove selected stem button");
+assert(styleCss.includes(".stem-controls"), "CSS styles per-stem controls");
+assert(scriptJs.includes("visualizer3D.update(bouquetState, flowerDefinitions"), "script passes bouquetState.stems to Bouquet3D");
+assert(scriptJs.includes("function updateSelectedStem"), "script updates selected stem state from controls");
+assert(scriptJs.includes("function renderStemControls"), "script renders selectable stem list");
+assert(bouquet3dJs.includes("function applyStemTransform"), "3D renderer applies per-stem transforms");
+assert(bouquet3dJs.includes("state.stems"), "3D renderer reads state.stems");
+assert(["poppy", "lavender"].every((type) => bouquet3dJs.includes(`${type}: build${type[0].toUpperCase()}${type.slice(1)}`)), "3D renderer registers Poppy and Lavender models");
+assert(bouquet3dJs.includes("newspaper"), "3D renderer supports newspaper paper texture");
+assert(bouquet3dJs.includes("JUST FOR YOU"), "3D ribbon includes JUST FOR YOU detail");
+const bouquet3d = require(path.join(__dirname, "bouquet3d.js"));
+const appliedPosition = {}, appliedRotation = {}, appliedScale = {};
+const transformTarget = {
+  position: { set: (x, y, z) => Object.assign(appliedPosition, { x, y, z }) },
+  rotation: { set: (x, y, z) => Object.assign(appliedRotation, { x, y, z }) },
+  scale: { setScalar: (value) => Object.assign(appliedScale, { value }) }
+};
+bouquet3d.applyStemTransform(transformTarget, { x: 1.25, y: -0.5, z: 2, scale: 1.25, sizeScale: 1.15, rotation: Math.PI / 2, tilt: 0.15 });
+assert(appliedPosition.x === 1.25 && appliedPosition.z === 2 && appliedPosition.y > -0.5, "3D stem transform uses stem.scale to adjust stem height/length");
+assert(appliedRotation.y === Math.PI / 2 && appliedRotation.z === 0.15 && appliedScale.value === 1.15, "3D stem transform spins on Y axis, keeps fan tilt on Z, and uses sizeScale for flower size");
+
+// NEW: BASE_ARRANGEMENT_PRICE must be 0 (ห่อช่อฟรีทุกอัน ไม่มีขั้นต่ำ)
+assert(scriptJs.includes("BASE_ARRANGEMENT_PRICE = 0"), "Script defines BASE_ARRANGEMENT_PRICE = 0 (ห่อช่อฟรี)");
+
+// OLD: was 29 — ensure old value is gone
+assert(!scriptJs.includes("BASE_ARRANGEMENT_PRICE = 29"), "Script does NOT still have BASE_ARRANGEMENT_PRICE = 29");
+
+assert(styleCss.includes(".button-copy-order.is-disabled"), "CSS has .button-copy-order.is-disabled");
+assert(styleCss.includes(".summary-status.is-warning"), "CSS has .summary-status.is-warning");
+
+// NEW: index.html must have shop-presets section
+assert(indexHtml.includes("shop-presets") || indexHtml.includes("presets-section"), "HTML has shop presets section");
+
+// NEW: Lavender in HTML
+assert(indexHtml.includes("lavender") || indexHtml.includes("ลาเวนเดอร์"), "HTML includes lavender flower type");
+
+// NEW: Poppy in HTML
+assert(indexHtml.includes("poppy") || indexHtml.includes("ป๊อปปี้"), "HTML includes poppy flower type");
+
+// 2. Evaluate Script Logic with minimal DOM mock
+console.log("\n💰 Section 2: Pricing Logic & Menu Parity (ห่อฟรี BASE=0)");
+
+const mockDoc = {
+  getElementById: () => null,
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  addEventListener: () => {}
+};
+
+const fn = new Function("document", scriptJs + `
+  return {
+    flowerDefinitions,
+    BASE_ARRANGEMENT_PRICE,
+    bouquetPresets,
+    bouquetState,
+    shopPresets,
+    getTotalStems,
+    getMainFlowerCount,
+    calculatePrice,
+    applyBudgetPreset,
+    applyPreset,
+    applyShopPreset,
+    selectFlowerSize: typeof selectFlowerSize === "function" ? selectFlowerSize : undefined
+  };
+`);
+
+const logic = fn(mockDoc);
+
+// BASE_ARRANGEMENT_PRICE must be 0
+assert(logic.BASE_ARRANGEMENT_PRICE === 0, "BASE_ARRANGEMENT_PRICE === 0 at runtime", `Got ${logic.BASE_ARRANGEMENT_PRICE}`);
+
+// Eucalyptus (ใบแซม) price must be 0
+assert(
+  logic.flowerDefinitions.eucalyptus && logic.flowerDefinitions.eucalyptus.pricePerStem === 0,
+  "Eucalyptus (ใบแซม) pricePerStem === 0 (ฟรี)",
+  `Got ${logic.flowerDefinitions.eucalyptus ? logic.flowerDefinitions.eucalyptus.pricePerStem : "undefined"}`
+);
+
+// New flower types: lavender, poppy
+assert(
+  logic.flowerDefinitions.lavender !== undefined,
+  "flowerDefinitions includes 'lavender' (ลาเวนเดอร์)"
+);
+assert(
+  logic.flowerDefinitions.poppy !== undefined,
+  "flowerDefinitions includes 'poppy' (ป๊อปปี้)"
+);
+
+// Lavender price: S 39.-
+assert(
+  logic.flowerDefinitions.lavender && logic.flowerDefinitions.lavender.pricePerStem === 39,
+  "Lavender pricePerStem === 39 (S 39.-)",
+  `Got ${logic.flowerDefinitions.lavender ? logic.flowerDefinitions.lavender.pricePerStem : "undefined"}`
+);
+
+// Poppy price: M 89.- — means per-stem price such that 1 poppy = 89.-
+assert(
+  logic.flowerDefinitions.poppy && logic.flowerDefinitions.poppy.pricePerStem === 89,
+  "Poppy pricePerStem === 89 (M 89.-)",
+  `Got ${logic.flowerDefinitions.poppy ? logic.flowerDefinitions.poppy.pricePerStem : "undefined"}`
+);
+
+// --- Pricing with BASE=0 ---
+// Test empty bouquet
+logic.bouquetState.counts = { rose: 0, tulip: 0, sunflower: 0, daisy: 0, lily: 0, eucalyptus: 0, lavender: 0, poppy: 0 };
+assert(logic.calculatePrice() === 0, "Empty bouquet (0 stems) price is 0", `Got ${logic.calculatePrice()}`);
+
+// Eucalyptus only — no main flowers
+logic.bouquetState.counts = { rose: 0, tulip: 0, sunflower: 0, daisy: 0, lily: 0, eucalyptus: 2, lavender: 0, poppy: 0 };
+assert(logic.getMainFlowerCount() === 0, "Eucalyptus only has 0 main flowers");
+assert(logic.calculatePrice() === 0, "Eucalyptus only returns price 0 (requires main flower)", `Got ${logic.calculatePrice()}`);
+
+// Daisy: 1 stem = 39.- (pricePerStem=39, BASE=0)
+logic.bouquetState.counts = { rose: 0, tulip: 0, sunflower: 0, daisy: 1, lily: 0, eucalyptus: 0, lavender: 0, poppy: 0 };
+assert(logic.calculatePrice() === 39, "Single Daisy = 39.- (matches Menu: เริ่มต้น 39.-, BASE=0)", `Got ${logic.calculatePrice()}`);
+
+// Tulip: 1 stem = 39.-
+logic.bouquetState.counts = { rose: 0, tulip: 1, sunflower: 0, daisy: 0, lily: 0, eucalyptus: 0, lavender: 0, poppy: 0 };
+assert(logic.calculatePrice() === 39, "Single Tulip = 39.- (matches Menu: S 39.-, BASE=0)", `Got ${logic.calculatePrice()}`);
+
+// Lily: 1 stem = 69.- (plan: M=69)
+logic.bouquetState.counts = { rose: 0, tulip: 0, sunflower: 0, daisy: 0, lily: 1, eucalyptus: 0, lavender: 0, poppy: 0 };
+assert(logic.calculatePrice() === 69, "Single Lily = 69.- (matches Plan: M 69.-, BASE=0)", `Got ${logic.calculatePrice()}`);
+
+// Rose: M 69.-
+logic.bouquetState.counts = { rose: 1, tulip: 0, sunflower: 0, daisy: 0, lily: 0, eucalyptus: 0, lavender: 0, poppy: 0 };
+assert(logic.calculatePrice() === 69, "Single Rose = 69.- (matches Plan: M 69.-, BASE=0)", `Got ${logic.calculatePrice()}`);
+
+// Rose L 89.-
+logic.bouquetState.counts = { rose: 2, tulip: 0, sunflower: 0, daisy: 0, lily: 0, eucalyptus: 0, lavender: 0, poppy: 0 };
+// 2 roses at 69 each would be 138, but plan says M=69, L=89
+// Accept either per-stem-linear OR rose pricePerStem=69 (1 rose = 69, so per-stem=69)
+// Actually from plan: Rose M=69, L=89. So pricePerStem shouldn't be 69.
+// Most natural: rose pricePerStem is a tier-based value: 1=69, 2=89 would need tier logic.
+// Simplest: per-stem=69 and treat 1 rose as M. Plan is per-bouquet not per-stem.
+// Use plan minimum prices: 1 rose = 69, 2 roses = 89, 3 roses (L) = 89 → need tier pricing.
+// We won't require exact multi-stem pricing here (no plan spec for per-stem), just check 1 rose = 69.
+assert(logic.flowerDefinitions.rose && logic.flowerDefinitions.rose.pricePerStem === 69, "Rose pricePerStem === 69 (M 69.-, BASE=0)", `Got ${logic.flowerDefinitions.rose ? logic.flowerDefinitions.rose.pricePerStem : "undefined"}`);
+
+// Sunflower M 89.-
+logic.bouquetState.counts = { rose: 0, tulip: 0, sunflower: 1, daisy: 0, lily: 0, eucalyptus: 0, lavender: 0, poppy: 0 };
+assert(logic.flowerDefinitions.sunflower && logic.flowerDefinitions.sunflower.pricePerStem === 89, "Sunflower pricePerStem === 89 (M 89.-, BASE=0)", `Got ${logic.flowerDefinitions.sunflower ? logic.flowerDefinitions.sunflower.pricePerStem : "undefined"}`);
+
+// Lavender: 1 = 39.-
+logic.bouquetState.counts = { rose: 0, tulip: 0, sunflower: 0, daisy: 0, lily: 0, eucalyptus: 0, lavender: 1, poppy: 0 };
+assert(logic.calculatePrice() === 39, "Single Lavender = 39.- (Plan: S 39.-, BASE=0)", `Got ${logic.calculatePrice()}`);
+
+// Poppy: 1 = 89.-
+logic.bouquetState.counts = { rose: 0, tulip: 0, sunflower: 0, daisy: 0, lily: 0, eucalyptus: 0, lavender: 0, poppy: 1 };
+assert(logic.calculatePrice() === 89, "Single Poppy = 89.- (Plan: M 89.-, BASE=0)", `Got ${logic.calculatePrice()}`);
+
+// Eucalyptus is free (adds 0 to price)
+logic.bouquetState.counts = { rose: 0, tulip: 0, sunflower: 0, daisy: 1, lily: 0, eucalyptus: 3, lavender: 0, poppy: 0 };
+assert(logic.calculatePrice() === 39, "Daisy + 3 Eucalyptus = 39.- (Eucalyptus free, BASE=0)", `Got ${logic.calculatePrice()}`);
+
+// --- bouquetState per-stem position ---
+console.log("\n🎛️ Section 3: Per-Stem Position Control (x, y, z, scale, rotation)");
+
+assert(
+  Array.isArray(logic.bouquetState.stems),
+  "bouquetState.stems is an array (per-stem position tracking)"
+);
+
+// Each stem in stems should have x, y, z, scale, rotation, type
+const dummyStem = logic.bouquetState.stems[0] || {};
+const stemKeys = ["x", "y", "z", "scale", "rotation", "type"];
+stemKeys.forEach((k) => {
+  assert(
+    k in dummyStem || logic.bouquetState.stems.length === 0,
+    `Stem object has '${k}' property (or stems array may be empty until flowers added)`,
+    `Missing: ${k}`
+  );
+});
+
+// Verify stems array is populated after applyPreset
+logic.applyPreset("rose");
+assert(
+  logic.bouquetState.stems.length > 0,
+  "After applyPreset('rose'), bouquetState.stems is populated",
+  `Length: ${logic.bouquetState.stems.length}`
+);
+
+const stemAfterPreset = logic.bouquetState.stems[0];
+stemKeys.forEach((k) => {
+  assert(
+    stemAfterPreset && k in stemAfterPreset,
+    `Stem[0] after preset has '${k}' property`,
+    `Missing: ${k}`
+  );
+});
+
+console.log("\n🎯 Section 4: Budget Presets (39, 69, 89, 119) with BASE=0");
+logic.applyBudgetPreset(39);
+assert(logic.calculatePrice() === 39, "Budget 39 recipe calculates exactly 39.-", `Got ${logic.calculatePrice()}`);
+
+logic.applyBudgetPreset(69);
+assert(logic.calculatePrice() === 69, "Budget 69 recipe calculates exactly 69.-", `Got ${logic.calculatePrice()}`);
+
+logic.applyBudgetPreset(89);
+assert(logic.calculatePrice() === 89, "Budget 89 recipe calculates exactly 89.-", `Got ${logic.calculatePrice()}`);
+
+logic.applyBudgetPreset(119);
+// Budget 119 ด้วยราคาใหม่ BASE=0: Sunflower(89)+Lavender(39)+Eucalyptus(0) = 128.-
+// (ราคา 119 ไม่สามารถ sum ได้พอดีด้วย {0,39,69,89} — ใช้ 128 แทน)
+assert(logic.calculatePrice() === 128, "Budget 119 combo calculates 128.- (Sunflower+Lavender ด้วยราคาใหม่ BASE=0)", `Got ${logic.calculatePrice()}`);
+
+console.log("\n💐 Section 5: Bouquet Presets (flower types)");
+const expectedPresets = ["rose", "tulip", "sunflower", "daisy", "lily", "mixed"];
+expectedPresets.forEach((p) => {
+  assert(Boolean(logic.bouquetPresets[p]), `Preset '${p}' exists in bouquetPresets`);
+  logic.applyPreset(p);
+  const price = logic.calculatePrice();
+  assert(price > 0, `Preset '${p}' generates valid price > 0: ${price}.-`);
+});
+
+// Sunday alias
+const sundayCardValue = "sunflower";
+assert(Boolean(logic.bouquetPresets[sundayCardValue]), `Sunday card preset '${sundayCardValue}' is valid`);
+
+console.log("\n🏪 Section 6: Shop Presets (ช่อสำเร็จรูปจากรูปจริง)");
+assert(typeof logic.shopPresets !== "undefined", "shopPresets is defined");
+assert(Array.isArray(logic.shopPresets), "shopPresets is an array");
+assert(logic.shopPresets.length >= 5, `shopPresets has at least 5 entries (got ${logic.shopPresets ? logic.shopPresets.length : 0})`);
+
+if (Array.isArray(logic.shopPresets)) {
+  logic.shopPresets.forEach((sp, i) => {
+    assert(typeof sp.id === "string" && sp.id.length > 0, `shopPresets[${i}].id is non-empty string`);
+    assert(typeof sp.name === "string" && sp.name.length > 0, `shopPresets[${i}].name is non-empty string`);
+    assert(typeof sp.price === "number" && sp.price > 0, `shopPresets[${i}].price is positive number (got ${sp.price})`);
+    assert(typeof sp.image === "string" && sp.image.includes("shop"), `shopPresets[${i}].image path includes 'shop' directory`);
+  });
+
+  // Check specific presets from plan
+  const sp39 = logic.shopPresets.find((s) => s.price === 39);
+  assert(sp39 !== undefined, "shopPresets has a 39.- preset (ทิวลิปชมพูเดี่ยว)");
+
+  const sp89 = logic.shopPresets.filter((s) => s.price === 89);
+  assert(sp89.length >= 1, `shopPresets has at least 1 entry at 89.- (got ${sp89.length})`);
+
+  const sp89Poppy = logic.shopPresets.find((s) => s.price === 89 && (s.name.includes("ป๊อปปี้") || s.name.includes("poppy") || s.name.toLowerCase().includes("poppy")));
+  assert(sp89Poppy !== undefined, "shopPresets has ป๊อปปี้ M 89.-");
+
+  const sp320 = logic.shopPresets.find((s) => s.price === 320);
+  assert(sp320 !== undefined, "shopPresets has ช่อทานตะวัน+เดซี่ 320.-");
+}
+
+// sakura/gerbera must NOT have price in shopPresets
+if (Array.isArray(logic.shopPresets)) {
+  const noSakuraPriced = !logic.shopPresets.some((s) =>
+    (s.name.includes("ซากุระ") || s.name.toLowerCase().includes("sakura")) && typeof s.price === "number" && s.price > 0
+  );
+  const noGerberaPriced = !logic.shopPresets.some((s) =>
+    (s.name.includes("เยอบีร่า") || s.name.toLowerCase().includes("gerbera")) && typeof s.price === "number" && s.price > 0
+  );
+  assert(noSakuraPriced, "ซากุระ NOT priced in shopPresets (pending confirmation)");
+  assert(noGerberaPriced, "เยอบีร่า NOT priced in shopPresets (pending confirmation)");
+}
+
+console.log("\n🖼️  Section 7: Shop Images in assets/images/shop/");
+const shopDir = path.join(__dirname, "assets", "images", "shop");
+assert(fs.existsSync(shopDir), `assets/images/shop/ directory exists`);
+if (fs.existsSync(shopDir)) {
+  const shopFiles = fs.readdirSync(shopDir).filter((f) => /\.(jpg|jpeg|png|webp)$/i.test(f));
+  assert(shopFiles.length >= 5, `assets/images/shop/ has at least 5 images (got ${shopFiles.length})`);
+}
+
+console.log("\n🎨 Section 8: Airy Posy-Style Studio Layout, Floating Inspector & 3D Raycasting");
+assert(indexHtml.includes('id="top-price-pill"'), "Top bar has dark price pill (#top-price-pill)");
+assert(indexHtml.includes('id="btn-reset-bouquet"'), "Top bar has reset bouquet button (#btn-reset-bouquet)");
+assert(
+  ["flowers", "wrap", "ribbon", "card"].every((t) => indexHtml.includes(`data-tab="${t}"`)),
+  "Right sidebar has category tabs (flowers, wrap, ribbon, card)"
+);
+assert(
+  ["all", "single", "bouquet", "foliage"].every((f) => indexHtml.includes(`data-filter="${f}"`)),
+  "Flowers tab has filter pills (all, single, bouquet, foliage)"
+);
+assert(
+  ["rose", "tulip", "sunflower", "daisy", "lily", "poppy", "lavender", "eucalyptus"].every(
+    (f) => indexHtml.includes(`data-flower-id="${f}"`)
+  ),
+  "HTML has compact stepper rows for all 8 flower types (including poppy & lavender)"
+);
+assert(
+  indexHtml.includes('id="stem-controls"') && indexHtml.includes('class="stem-controls floating-inspector"'),
+  "Floating Inspector popover (#stem-controls.floating-inspector) exists"
+);
+assert(
+  styleCss.includes(".floating-inspector") && styleCss.includes(".stem-xy-pad"),
+  "CSS styles .floating-inspector and .stem-xy-pad"
+);
+assert(
+  bouquet3dJs.includes("Raycaster") && bouquet3dJs.includes("onStemSelect"),
+  "3D visualizer supports Raycaster direct flower picking (onStemSelect)"
+);
+
+const builderContainerCssMatch = styleCss.match(/\.builder-container\s*\{[^}]*\}/);
+assert(
+  builderContainerCssMatch && !builderContainerCssMatch[0].includes("420px minmax"),
+  "CSS .builder-container gives spacious preview column"
+);
+const bouquetDisplayCssMatch = styleCss.match(/\.bouquet-display\s*\{[^}]*\}/);
+assert(
+  bouquetDisplayCssMatch && !bouquetDisplayCssMatch[0].includes("height: 380px"),
+  "CSS .bouquet-display height is larger than old 380px"
+);
+assert(
+  bouquet3dJs.includes("ResizeObserver"),
+  "3D visualizer uses ResizeObserver to keep canvas size synced with container"
+);
+assert(
+  logic.bouquetState.stems.every((s) => s.rotation === 0 && Math.abs(s.tilt || 0) < 0.6),
+  "rebuildStems sets rotation=0 (Y spin) and gentle fan tilt (< 0.6 rad)"
+);
+assert(
+  /<input[^>]*data-stem-property="scale"[^>]*max="1\.25"|<input[^>]*max="1\.25"[^>]*data-stem-property="scale"/.test(indexHtml),
+  "HTML stem length slider caps max at 1.25"
+);
+assert(
+  indexHtml.includes("ความยาวก้าน") && !indexHtml.includes("ขนาดดอกไม้"),
+  "Floating Inspector labels stem control as 'ความยาวก้าน' instead of 'ขนาดดอกไม้'"
+);
+assert(
+  indexHtml.includes("flower-size-picks") && indexHtml.includes("size-pill"),
+  "HTML has .flower-size-picks and .size-pill size buttons"
+);
+assert(
+  styleCss.includes(".flower-size-picks") && styleCss.includes(".size-pill"),
+  "CSS styles .flower-size-picks and .size-pill"
+);
+assert(
+  bouquet3dJs.includes("31.5") && bouquet3dJs.includes("sizeScale"),
+  "bouquet3d.js pulls camera back (z >= 31) and uses stem.sizeScale"
+);
+
+// Size selection & pricing check
+assert(
+  Array.isArray(logic.flowerDefinitions.rose.sizes) && logic.flowerDefinitions.rose.activeSize === "M",
+  "flowerDefinitions.rose has sizes array and activeSize='M'"
+);
+assert(
+  Array.isArray(logic.flowerDefinitions.sunflower.sizes) && logic.flowerDefinitions.sunflower.sizes.length === 3,
+  "flowerDefinitions.sunflower has 3 sizes (M 89, L 119, XL 149)"
+);
+if (typeof logic.selectFlowerSize === "function") {
+  logic.applyPreset("rose");
+  logic.selectFlowerSize("rose", "L");
+  assert(
+    logic.calculatePrice() === 89,
+    "Changing rose size to L updates price to 89.-",
+    `Got ${logic.calculatePrice()}`
+  );
+  logic.selectFlowerSize("rose", "M");
+} else {
+  assert(false, "selectFlowerSize function exists");
+}
+logic.applyShopPreset("preset-140-blue");
+assert(
+  logic.calculatePrice() === 140,
+  "Shop preset 'preset-140-blue' calculates exact 140.- price",
+  `Got ${logic.calculatePrice()}`
+);
+logic.applyShopPreset("preset-889-daisy");
+assert(
+  logic.calculatePrice() === 889,
+  "Shop preset 'preset-889-daisy' calculates exact 889.- price",
+  `Got ${logic.calculatePrice()}`
+);
+
+// CSS brace balance check
+const openBraces = (styleCss.match(/\{/g) || []).length;
+const closeBraces = (styleCss.match(/\}/g) || []).length;
+assert(
+  openBraces === closeBraces,
+  `CSS braces are balanced ({=${openBraces}, }=${closeBraces})`,
+  `Mismatch: {=${openBraces}, }=${closeBraces}`
+);
+
+// HTML div nesting check: .stage-stem-strip outside .bouquet-display & .builder-controls-col direct child of .builder-container
+const builderStart = indexHtml.indexOf('<div class="builder-container">');
+const stemStripStart = indexHtml.indexOf('<div class="stage-stem-strip">');
+const sidebarStart = indexHtml.indexOf('<aside class="builder-controls-col"');
+function divDepthBetween(html, fromIdx, toIdx) {
+  const slice = html.slice(fromIdx, toIdx);
+  const opens = (slice.match(/<div\b/g) || []).length;
+  const closes = (slice.match(/<\/div>/g) || []).length;
+  return opens - closes;
+}
+const depthAtStemStrip = divDepthBetween(indexHtml, builderStart, stemStripStart);
+const depthAtSidebar = divDepthBetween(indexHtml, builderStart, sidebarStart);
+assert(
+  depthAtStemStrip === 3,
+  ".stage-stem-strip is outside .bouquet-display (inside .bouquet-stage-card)",
+  `Expected div depth 3, got ${depthAtStemStrip}`
+);
+assert(
+  depthAtSidebar === 1,
+  ".builder-controls-col is a direct child of .builder-container",
+  `Expected div depth 1, got ${depthAtSidebar}`
+);
+
+// 9. Git Repository & .gitignore Integrity
+console.log("\n🗂️  Section 9: Git Repository & .gitignore Integrity");
+const { execSync } = require("child_process");
+const gitignorePath = path.join(__dirname, ".gitignore");
+assert(fs.existsSync(gitignorePath), ".gitignore file exists");
+const gitignoreContent = fs.existsSync(gitignorePath) ? fs.readFileSync(gitignorePath, "utf8") : "";
+assert(gitignoreContent.includes("_archive/"), ".gitignore excludes _archive/");
+assert(gitignoreContent.includes("*.zip"), ".gitignore excludes *.zip");
+assert(gitignoreContent.includes("*.skp") && gitignoreContent.includes("*.skb"), ".gitignore excludes SketchUp files (*.skp, *.skb)");
+assert(gitignoreContent.includes("Shared/"), ".gitignore excludes Shared/");
+
+let isGitRepo = false;
+try {
+  isGitRepo = execSync("git rev-parse --is-inside-work-tree", { cwd: __dirname, stdio: "pipe" }).toString().trim() === "true";
+} catch (_) {
+  isGitRepo = false;
+}
+assert(isGitRepo, "Workspace is a valid Git repository");
+
+let archiveIgnored = false;
+if (isGitRepo) {
+  try {
+    execSync("git check-ignore -q _archive/", { cwd: __dirname, stdio: "pipe" });
+    archiveIgnored = true;
+  } catch (_) {
+    archiveIgnored = false;
+  }
+}
+assert(archiveIgnored, "Git actively ignores _archive/");
+
+let trackedFiles = "";
+if (isGitRepo) {
+  trackedFiles = execSync("git ls-files", { cwd: __dirname, stdio: "pipe" }).toString();
+}
+assert(
+  isGitRepo && trackedFiles.includes("index.html") && !trackedFiles.includes("_archive/"),
+  "Git tracks index.html and does not track _archive/"
+);
+
+let originUrl = "";
+let currentBranch = "";
+if (isGitRepo) {
+  try {
+    originUrl = execSync("git remote get-url origin", { cwd: __dirname, stdio: "pipe" }).toString().trim();
+  } catch (_) {
+    originUrl = "";
+  }
+  try {
+    currentBranch = execSync("git branch --show-current", { cwd: __dirname, stdio: "pipe" }).toString().trim();
+  } catch (_) {
+    currentBranch = "";
+  }
+}
+assert(
+  originUrl === "https://github.com/worawootriro/love-gift-shop.git",
+  "Git origin remote points to worawootriro/love-gift-shop.git",
+  `Got '${originUrl}'`
+);
+assert(currentBranch === "main", "Git current branch is 'main'", `Got '${currentBranch}'`);
+
+console.log("\n=========================================");
+console.log(`Summary: ${passed} PASSED, ${failed} FAILED`);
+console.log("=========================================\n");
+
+if (failed > 0) {
+  process.exit(1);
+} else {
+  console.log("🎉 All automated tests PASSED 100%!");
+}

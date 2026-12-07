@@ -1,0 +1,13 @@
+# Raw source archives and design backups
+_archive/
+*.zip
+*.skp
+*.skb
+
+# Local agent planning/shared workspace
+Shared/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/

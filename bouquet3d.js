@@ -1,0 +1,1345 @@
+/**
+ * LoVe Gift Shop - Procedural 3D Bouquet Visualizer (Three.js)
+ * -----------------------------------------------------------
+ * Procedural 3D geometry engine for hand-tied bouquets:
+ * - Rose, Tulip, Sunflower, Daisy, Lily, Eucalyptus
+ * - Wrapping cone, layered paper lapels, satin ribbon bow
+ * - Dynamic 3D pinned greeting card with CanvasTexture
+ * - Gentle swaying wind animation & 360-degree pointer drag rotation
+ * - prefers-reduced-motion support & automatic WebGL fallback
+ */
+
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory();
+  } else {
+    root.Bouquet3D = factory();
+  }
+})(typeof window !== "undefined" ? window : this, function () {
+  "use strict";
+
+  // Check both Three.js library and WebGL availability safely
+  function isSupported() {
+    try {
+      if (typeof window === "undefined") return false;
+      if (typeof THREE === "undefined" || !THREE.WebGLRenderer || !THREE.Scene) {
+        return false;
+      }
+      var canvas = document.createElement("canvas");
+      return !!(
+        window.WebGLRenderingContext &&
+        (canvas.getContext("webgl") || canvas.getContext("experimental-webgl"))
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Safe object disposal to prevent WebGL memory leaks
+  function disposeHierarchy(node) {
+    if (!node) return;
+    for (var i = node.children.length - 1; i >= 0; i--) {
+      disposeHierarchy(node.children[i]);
+    }
+    if (node.geometry && typeof node.geometry.dispose === "function") {
+      node.geometry.dispose();
+    }
+    if (node.material) {
+      if (Array.isArray(node.material)) {
+        node.material.forEach(function (m) {
+          if (m && typeof m.dispose === "function") m.dispose();
+        });
+      } else if (typeof node.material.dispose === "function") {
+        node.material.dispose();
+      }
+    }
+    if (node.parent) {
+      node.parent.remove(node);
+    }
+  }
+
+  function clearGroup(group) {
+    if (!group) return;
+    while (group.children.length > 0) {
+      disposeHierarchy(group.children[0]);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Procedural 3D Flower Builders
+  // -------------------------------------------------------------------------
+
+  // Shared reusable material cache / palette
+  var stemGreen = 0x2e5927;
+  var stemDark = 0x1f3f1a;
+  var leafGreen = 0x3d6e32;
+  var eucaSage = 0x78909c;
+  var eucaStem = 0x546e7a;
+
+  // A softly cupped petal surface that catches light from more than one angle.
+  function createCurvedPetal(length, halfWidth, material, cupDepth, ridgeHeight) {
+    var rows = 14;
+    var columns = 12;
+    var positions = [];
+    var indices = [];
+
+    for (var row = 0; row <= rows; row++) {
+      var t = row / rows;
+      var taper = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, 0.82))), 0.62);
+      var width = halfWidth * Math.max(0.12, taper);
+
+      for (var column = 0; column <= columns; column++) {
+        var across = (column / columns) * 2 - 1;
+        var curve = Math.sin(Math.PI * t);
+        var z = ridgeHeight * curve * (1 - across * across) - cupDepth * curve * across * across;
+        positions.push(across * width, t * length, z);
+      }
+    }
+
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < columns; c++) {
+        var a = r * (columns + 1) + c;
+        var b = a + columns + 1;
+        var d = a + 1;
+        var next = b + 1;
+        indices.push(a, d, b, d, next, b);
+      }
+    }
+
+    var geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return new THREE.Mesh(geometry, material);
+  }
+
+  function createStem(length, radiusTop, radiusBottom) {
+    var geom = new THREE.CylinderGeometry(
+      radiusTop || 0.12,
+      radiusBottom || 0.14,
+      length || 10,
+      10
+    );
+    // Move pivot to bottom of stem
+    geom.translate(0, (length || 10) / 2, 0);
+    var mat = new THREE.MeshStandardMaterial({
+      color: stemGreen,
+      roughness: 0.65,
+      metalness: 0.05
+    });
+    return new THREE.Mesh(geom, mat);
+  }
+
+  function createLeaf(scaleX, scaleY, scaleZ) {
+    var mat = new THREE.MeshStandardMaterial({
+      color: leafGreen,
+      roughness: 0.6,
+      metalness: 0.05,
+      side: THREE.DoubleSide
+    });
+    var mesh = createCurvedPetal(2.8, 0.42, mat, 0.12, 0.08);
+    mesh.scale.set(scaleX || 0.8, scaleY || 0.8, scaleZ || 0.8);
+    return mesh;
+  }
+
+  function applyStemTransform(flower, stem) {
+    var stemLen = Number.isFinite(stem.scale) ? Math.max(0.75, Math.min(1.25, stem.scale)) : 1;
+    var sizeScale = Number.isFinite(stem.sizeScale) ? Math.max(0.75, Math.min(1.35, stem.sizeScale)) : 1;
+    var yPos = Math.max(-0.85, Math.min(1.2, (stem.y || 0) + (stemLen - 1) * 2.4));
+    flower.position.set(stem.x || 0, yPos, stem.z || 0);
+    flower.rotation.set(stem.rotationX || 0, stem.rotation || 0, stem.tilt || 0);
+    flower.scale.setScalar(sizeScale);
+    return flower;
+  }
+
+  // 1. ROSE BUILDER
+  function buildRose(variantColorHex) {
+    var group = new THREE.Group();
+    var stemLen = 10.5;
+    var stem = createStem(stemLen, 0.11, 0.13);
+    group.add(stem);
+
+    // Stem leaves
+    var leaf1 = createLeaf(0.55, 0.65, 0.55);
+    leaf1.position.set(-0.1, 4.5, 0.1);
+    leaf1.rotation.set(0.3, 0.4, 0.9);
+    group.add(leaf1);
+
+    var leaf2 = createLeaf(0.5, 0.6, 0.5);
+    leaf2.position.set(0.1, 6.2, -0.1);
+    leaf2.rotation.set(-0.3, -0.5, -0.9);
+    group.add(leaf2);
+
+    // Rose head group positioned at top of stem
+    var head = new THREE.Group();
+    head.position.y = stemLen;
+
+    // Green Calyx / Sepals
+    var sepalMat = new THREE.MeshStandardMaterial({
+      color: stemDark,
+      roughness: 0.7,
+      side: THREE.DoubleSide
+    });
+    for (var s = 0; s < 5; s++) {
+      var sepalGeom = new THREE.ConeGeometry(0.14, 0.75, 4);
+      var sepal = new THREE.Mesh(sepalGeom, sepalMat);
+      var sAngle = (s * Math.PI * 2) / 5;
+      sepal.position.set(Math.sin(sAngle) * 0.35, -0.2, Math.cos(sAngle) * 0.35);
+      sepal.rotation.set(
+        Math.cos(sAngle) * 0.5,
+        sAngle,
+        -Math.sin(sAngle) * 0.5
+      );
+      head.add(sepal);
+    }
+
+    // Petal materials
+    var baseCol = toHex(variantColorHex || 0xc9184a);
+    var petalMatOuter = new THREE.MeshStandardMaterial({
+      color: baseCol,
+      roughness: 0.82,
+      metalness: 0.01,
+      side: THREE.DoubleSide
+    });
+    var petalMatInner = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(baseCol).lerp(new THREE.Color(0xffffff), 0.1),
+      roughness: 0.78,
+      metalness: 0.01,
+      side: THREE.DoubleSide
+    });
+
+    // Central bud core
+    var coreGeom = new THREE.SphereGeometry(0.5, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.75);
+    var core = new THREE.Mesh(coreGeom, petalMatInner);
+    core.scale.set(0.85, 1.25, 0.85);
+    core.position.y = 0.2;
+    head.add(core);
+
+    // Whorl 1: 4 inner tight petals
+    for (var i = 0; i < 4; i++) {
+      var angle1 = (i * Math.PI * 2) / 4 + 0.2;
+      var p1 = createCurvedPetal(0.92, 0.34, petalMatInner, 0.16, 0.11);
+      p1.position.set(Math.sin(angle1) * 0.08, 0.2 + Math.cos(angle1) * 0.08, 0.22);
+      p1.rotation.z = -angle1;
+      p1.rotation.x = 0.12;
+      head.add(p1);
+    }
+
+    // Whorl 2: 5 middle petals
+    for (var j = 0; j < 5; j++) {
+      var angle2 = (j * Math.PI * 2) / 5 + 0.5;
+      var p2 = createCurvedPetal(1.08, 0.43, petalMatOuter, 0.18, 0.13);
+      p2.position.set(Math.sin(angle2) * 0.22, 0.16 + Math.cos(angle2) * 0.22, 0.08);
+      p2.rotation.z = -angle2;
+      p2.rotation.x = 0.08;
+      head.add(p2);
+    }
+
+    // Whorl 3: 6 outer lush flared petals
+    for (var k = 0; k < 6; k++) {
+      var angle3 = (k * Math.PI * 2) / 6 + 0.1;
+      var p3 = createCurvedPetal(1.28, 0.5, petalMatOuter, 0.2, 0.14);
+      p3.position.set(Math.sin(angle3) * 0.4, 0.1 + Math.cos(angle3) * 0.4, -0.06);
+      p3.rotation.z = -angle3;
+      p3.rotation.x = 0.04;
+      head.add(p3);
+    }
+
+    group.add(head);
+    return group;
+  }
+
+  // 2. TULIP BUILDER
+  function buildTulip(variantColorHex) {
+    var group = new THREE.Group();
+    var stemLen = 11.0;
+    var stem = createStem(stemLen, 0.12, 0.14);
+    group.add(stem);
+
+    // Upright slender tulip leaf
+    var leafMat = new THREE.MeshStandardMaterial({
+      color: 0x3d7039,
+      roughness: 0.65,
+      side: THREE.DoubleSide
+    });
+    var leaf = createCurvedPetal(6.8, 0.34, leafMat, 0.16, 0.08);
+    leaf.position.set(-0.15, 3.0, 0.1);
+    leaf.rotation.set(0.18, 0.2, 0.35);
+    group.add(leaf);
+
+    // Tulip cup head
+    var head = new THREE.Group();
+    head.position.y = stemLen;
+
+    var tulipCol = toHex(variantColorHex || 0xe91e63);
+    var tulipMat = new THREE.MeshStandardMaterial({
+      color: tulipCol,
+      roughness: 0.45,
+      metalness: 0.05,
+      side: THREE.DoubleSide
+    });
+
+    // 6 chalice petals: 3 inner, 3 outer
+    function createTulipPetal(length, width, cupDepth) {
+      return createCurvedPetal(length, width, tulipMat, cupDepth, 0.12);
+    }
+
+    // 3 Inner petals
+    for (var i = 0; i < 3; i++) {
+      var a1 = (i * Math.PI * 2) / 3;
+      var p1 = createTulipPetal(1.55, 0.49, 0.24);
+      p1.position.set(Math.sin(a1) * 0.28, 0.12, Math.cos(a1) * 0.28);
+      p1.rotation.y = a1;
+      p1.rotation.x = 0.06;
+      head.add(p1);
+    }
+
+    // 3 Outer petals
+    for (var j = 0; j < 3; j++) {
+      var a2 = (j * Math.PI * 2) / 3 + Math.PI / 3;
+      var p2 = createTulipPetal(1.72, 0.54, 0.32);
+      p2.position.set(Math.sin(a2) * 0.36, 0.04, Math.cos(a2) * 0.36);
+      p2.rotation.y = a2;
+      p2.rotation.x = 0.12;
+      head.add(p2);
+    }
+
+    // Small stem attachment ring
+    var baseRingGeom = new THREE.CylinderGeometry(0.3, 0.16, 0.35, 10);
+    var baseRingMat = new THREE.MeshStandardMaterial({ color: 0x3d7039, roughness: 0.7 });
+    var baseRing = new THREE.Mesh(baseRingGeom, baseRingMat);
+    baseRing.position.y = -0.1;
+    head.add(baseRing);
+
+    group.add(head);
+    return group;
+  }
+
+  // 3. SUNFLOWER BUILDER
+  function buildSunflower(variantColorHex) {
+    var group = new THREE.Group();
+    var stemLen = 10.8;
+    var stem = createStem(stemLen, 0.16, 0.19);
+    group.add(stem);
+
+    // Broad sunflower leaf
+    var leaf = createLeaf(0.9, 0.85, 0.9);
+    leaf.position.set(-0.2, 4.8, 0.1);
+    leaf.rotation.set(0.3, 0.6, 0.95);
+    group.add(leaf);
+
+    // Flower head group
+    var head = new THREE.Group();
+    head.position.y = stemLen;
+    // Sunflower faces slightly toward viewer
+    head.rotation.x = 0.35;
+
+    // Center Disc Floret (Seeds)
+    var discGeom = new THREE.CylinderGeometry(0.98, 0.9, 0.25, 24);
+    var discMat = new THREE.MeshStandardMaterial({
+      color: 0x3e2723,
+      roughness: 0.9,
+      metalness: 0.05
+    });
+    var disc = new THREE.Mesh(discGeom, discMat);
+    disc.rotation.x = Math.PI / 2;
+    head.add(disc);
+
+    // Concentric inner ring
+    var innerDiscGeom = new THREE.CylinderGeometry(0.65, 0.65, 0.28, 20);
+    var innerDiscMat = new THREE.MeshStandardMaterial({
+      color: 0x2b1810,
+      roughness: 0.95
+    });
+    var innerDisc = new THREE.Mesh(innerDiscGeom, innerDiscMat);
+    innerDisc.rotation.x = Math.PI / 2;
+    head.add(innerDisc);
+
+    // Golden Ray Florets (Petals)
+    var petalCol1 = toHex(variantColorHex || 0xffb703);
+    var petalCol2 = 0xf4a261;
+    var petalMat1 = new THREE.MeshStandardMaterial({
+      color: petalCol1,
+      roughness: 0.45,
+      metalness: 0.05,
+      side: THREE.DoubleSide
+    });
+    var petalMat2 = new THREE.MeshStandardMaterial({
+      color: petalCol2,
+      roughness: 0.5,
+      metalness: 0.05,
+      side: THREE.DoubleSide
+    });
+
+    var petalCount = 18;
+    // Outer ray layer
+    for (var i = 0; i < petalCount; i++) {
+      var a = (i * Math.PI * 2) / petalCount;
+      var p = createCurvedPetal(1.62, 0.27, petalMat1, 0.16, 0.12);
+      p.position.set(Math.sin(a) * 0.88, Math.cos(a) * 0.88, 0.02);
+      p.rotation.z = -a;
+      p.rotation.x = 0.08;
+      head.add(p);
+    }
+    // Inner ray layer offset
+    for (var j = 0; j < petalCount; j++) {
+      var aj = (j * Math.PI * 2) / petalCount + Math.PI / petalCount;
+      var pj = createCurvedPetal(1.42, 0.24, petalMat2, 0.14, 0.12);
+      pj.position.set(Math.sin(aj) * 0.82, Math.cos(aj) * 0.82, 0.08);
+      pj.rotation.z = -aj;
+      pj.rotation.x = 0.12;
+      pj.scale.set(0.9, 0.92, 0.9);
+      head.add(pj);
+    }
+
+    // Back Calyx star
+    var calyxGeom = new THREE.CylinderGeometry(1.05, 0.4, 0.25, 12);
+    var calyxMat = new THREE.MeshStandardMaterial({ color: stemDark, roughness: 0.8 });
+    var calyx = new THREE.Mesh(calyxGeom, calyxMat);
+    calyx.position.z = -0.15;
+    calyx.rotation.x = Math.PI / 2;
+    head.add(calyx);
+
+    group.add(head);
+    return group;
+  }
+
+  // 4. DAISY BUILDER
+  function buildDaisy(variantColorHex) {
+    var group = new THREE.Group();
+    var stemLen = 10.6;
+    var stem = createStem(stemLen, 0.09, 0.11);
+    group.add(stem);
+
+    // Stem leaf
+    var leaf = createLeaf(0.45, 0.5, 0.45);
+    leaf.position.set(0.1, 5.0, -0.05);
+    leaf.rotation.set(-0.2, 0.3, -0.8);
+    group.add(leaf);
+
+    // Daisy head
+    var head = new THREE.Group();
+    head.position.y = stemLen;
+    head.rotation.x = 0.3;
+
+    // Central bright yellow button
+    var eyeGeom = new THREE.SphereGeometry(0.48, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
+    var eyeMat = new THREE.MeshStandardMaterial({
+      color: 0xffb703,
+      roughness: 0.5,
+      metalness: 0.05
+    });
+    var eye = new THREE.Mesh(eyeGeom, eyeMat);
+    eye.scale.set(1.0, 0.65, 1.0);
+    eye.rotation.x = Math.PI / 2;
+    head.add(eye);
+
+    // Inner orange rim dot
+    var centerPuckGeom = new THREE.CylinderGeometry(0.24, 0.24, 0.06, 12);
+    var centerPuckMat = new THREE.MeshStandardMaterial({ color: 0xfb8500, roughness: 0.6 });
+    var puck = new THREE.Mesh(centerPuckGeom, centerPuckMat);
+    puck.position.z = 0.24;
+    puck.rotation.x = Math.PI / 2;
+    head.add(puck);
+
+    // White radiating petals
+    var petalMat = new THREE.MeshStandardMaterial({
+      color: toHex(variantColorHex || 0xffffff),
+      roughness: 0.35,
+      metalness: 0.05,
+      side: THREE.DoubleSide
+    });
+
+    var daisyPetalCount = 18;
+    for (var i = 0; i < daisyPetalCount; i++) {
+      var a = (i * Math.PI * 2) / daisyPetalCount;
+      var p = createCurvedPetal(1.3, 0.18, petalMat, 0.1, 0.08);
+      p.position.set(Math.sin(a) * 0.42, Math.cos(a) * 0.42, 0.02);
+      p.rotation.z = -a;
+      p.rotation.x = 0.05;
+      head.add(p);
+    }
+
+    var innerPetalMat = new THREE.MeshStandardMaterial({
+      color: 0xfffbeb,
+      roughness: 0.4,
+      side: THREE.DoubleSide
+    });
+    for (var j = 0; j < daisyPetalCount; j++) {
+      var innerAngle = (j * Math.PI * 2) / daisyPetalCount + Math.PI / daisyPetalCount;
+      var innerPetal = createCurvedPetal(1.08, 0.15, innerPetalMat, 0.08, 0.07);
+      innerPetal.position.set(Math.sin(innerAngle) * 0.38, Math.cos(innerAngle) * 0.38, 0.08);
+      innerPetal.rotation.z = -innerAngle;
+      innerPetal.rotation.x = 0.04;
+      head.add(innerPetal);
+    }
+
+    group.add(head);
+    return group;
+  }
+
+  // 5. LILY BUILDER
+  function buildLily(variantColorHex) {
+    var group = new THREE.Group();
+    var stemLen = 11.2;
+    var stem = createStem(stemLen, 0.12, 0.15);
+    group.add(stem);
+
+    var leaf = createLeaf(0.5, 0.7, 0.5);
+    leaf.position.set(-0.1, 5.5, 0.1);
+    leaf.rotation.set(0.2, -0.4, 0.85);
+    group.add(leaf);
+
+    // Lily head
+    var head = new THREE.Group();
+    head.position.y = stemLen;
+    head.rotation.x = 0.25;
+
+    var lilyCol = toHex(variantColorHex || 0xf8bbd0);
+    var lilyMat = new THREE.MeshStandardMaterial({
+      color: lilyCol,
+      roughness: 0.4,
+      metalness: 0.05,
+      side: THREE.DoubleSide
+    });
+
+    // 6 Star trumpet petals curving outward and tipping back
+    for (var i = 0; i < 6; i++) {
+      var a = (i * Math.PI * 2) / 6;
+      var p = createCurvedPetal(i % 2 === 0 ? 2.2 : 1.92, i % 2 === 0 ? 0.48 : 0.4, lilyMat, 0.2, 0.15);
+      p.position.set(Math.sin(a) * 0.16, Math.cos(a) * 0.16, 0.05);
+      p.rotation.z = -a;
+      p.rotation.x = 0.52; // flared backward
+      head.add(p);
+    }
+
+    // Stamens & Pistil
+    var stamenMat = new THREE.MeshStandardMaterial({ color: 0x81c784, roughness: 0.7 });
+    var antherMat = new THREE.MeshStandardMaterial({ color: 0xc2185b, roughness: 0.5 });
+    for (var k = 0; k < 6; k++) {
+      var sa = (k * Math.PI * 2) / 6;
+      var filamentGeom = new THREE.CylinderGeometry(0.025, 0.025, 1.1, 6);
+      var filament = new THREE.Mesh(filamentGeom, stamenMat);
+      filament.position.set(Math.sin(sa) * 0.18, Math.cos(sa) * 0.18, 0.55);
+      filament.rotation.x = Math.PI / 2 + 0.15;
+      filament.rotation.z = -sa;
+      head.add(filament);
+
+      var antherGeom = new THREE.BoxGeometry(0.12, 0.06, 0.06);
+      var anther = new THREE.Mesh(antherGeom, antherMat);
+      anther.position.set(Math.sin(sa) * 0.32, Math.cos(sa) * 0.32, 1.1);
+      anther.rotation.z = sa;
+      head.add(anther);
+    }
+
+    // Center pistil
+    var pistilGeom = new THREE.CylinderGeometry(0.035, 0.035, 1.25, 6);
+    var pistilMat = new THREE.MeshStandardMaterial({ color: 0xa5d6a7, roughness: 0.6 });
+    var pistil = new THREE.Mesh(pistilGeom, pistilMat);
+    pistil.position.set(0, 0, 0.62);
+    pistil.rotation.x = Math.PI / 2;
+    head.add(pistil);
+
+    group.add(head);
+    return group;
+  }
+
+  function buildPoppy(variantColorHex) {
+    var group = new THREE.Group();
+    var stem = createStem(10.4, 0.1, 0.12);
+    group.add(stem);
+    var leaf = createLeaf(0.62, 0.72, 0.62);
+    leaf.position.set(-0.12, 4.7, 0.05);
+    leaf.rotation.set(0.25, 0.35, 0.82);
+    group.add(leaf);
+    var head = new THREE.Group();
+    head.position.y = 10.4;
+    var color = toHex(variantColorHex || 0xf8bbd0);
+    var petalMat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.72, side: THREE.DoubleSide });
+    var centerMat = new THREE.MeshStandardMaterial({ color: 0x30241f, roughness: 0.95 });
+    for (var i = 0; i < 5; i++) {
+      var angle = i * Math.PI * 2 / 5;
+      var petal = createCurvedPetal(2.25, 0.78, petalMat, 0.32, 0.22);
+      petal.position.set(Math.sin(angle) * 0.2, 0, Math.cos(angle) * 0.2);
+      petal.rotation.set(0.12, angle, -0.12);
+      head.add(petal);
+    }
+    var center = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), centerMat);
+    center.position.z = 0.22;
+    head.add(center);
+    var stamenMat = new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.7 });
+    for (var j = 0; j < 12; j++) {
+      var a = j * Math.PI * 2 / 12;
+      var stamen = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), stamenMat);
+      stamen.position.set(Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0.48);
+      head.add(stamen);
+    }
+    group.add(head);
+    return group;
+  }
+
+  function buildLavender(variantColorHex) {
+    var group = new THREE.Group();
+    var stemLen = 11.5;
+    group.add(createStem(stemLen, 0.07, 0.09));
+    for (var side = -1; side <= 1; side += 2) {
+      var leaf = createLeaf(0.36, 0.58, 0.36);
+      leaf.position.set(side * 0.22, 3.2 + side * 0.3, 0);
+      leaf.rotation.set(0.1, 0.2, side * 0.85);
+      group.add(leaf);
+    }
+    var color = toHex(variantColorHex || 0x9575cd);
+    var bloomMat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.76 });
+    for (var i = 0; i < 13; i++) {
+      var t = i / 12;
+      var cluster = new THREE.Mesh(new THREE.SphereGeometry(0.22 * (1 - t * 0.35), 10, 8), bloomMat);
+      cluster.position.set(Math.sin(i * 2.1) * 0.14, 7.8 + t * 3.1, Math.cos(i * 2.1) * 0.14);
+      group.add(cluster);
+    }
+    return group;
+  }
+
+  // 6. EUCALYPTUS BUILDER
+  function buildEucalyptus(variantColorHex) {
+    var group = new THREE.Group();
+    var stemLen = 11.5;
+    var stemGeom = new THREE.CylinderGeometry(0.08, 0.11, stemLen, 8);
+    stemGeom.translate(0, stemLen / 2, 0);
+    var stemMat = new THREE.MeshStandardMaterial({
+      color: eucaStem,
+      roughness: 0.7,
+      metalness: 0.05
+    });
+    group.add(new THREE.Mesh(stemGeom, stemMat));
+
+    // Pairs of round silver-dollar coin leaves
+    var leafCol = toHex(variantColorHex || eucaSage);
+    var leafMat = new THREE.MeshStandardMaterial({
+      color: leafCol,
+      roughness: 0.6,
+      metalness: 0.05,
+      side: THREE.DoubleSide
+    });
+
+    var leafLevels = [3.8, 5.2, 6.6, 8.0, 9.4, 10.7];
+    leafLevels.forEach(function (y, idx) {
+      var scale = 1.0 - idx * 0.08;
+      // Leaf left
+      var disc1Geom = new THREE.CylinderGeometry(0.65 * scale, 0.65 * scale, 0.05, 14);
+      var l1 = new THREE.Mesh(disc1Geom, leafMat);
+      l1.position.set(-0.55 * scale, y, 0);
+      l1.rotation.set(-0.25, 0.35, 0.7 + idx * 0.05);
+      group.add(l1);
+
+      // Leaf right
+      var disc2Geom = new THREE.CylinderGeometry(0.62 * scale, 0.62 * scale, 0.05, 14);
+      var l2 = new THREE.Mesh(disc2Geom, leafMat);
+      l2.position.set(0.55 * scale, y + 0.15, 0);
+      l2.rotation.set(0.25, -0.35, -0.7 - idx * 0.05);
+      group.add(l2);
+    });
+
+    return group;
+  }
+
+  // Master flower factory dictionary
+  var flowerBuilders = {
+    rose: buildRose,
+    tulip: buildTulip,
+    sunflower: buildSunflower,
+    daisy: buildDaisy,
+    lily: buildLily,
+    poppy: buildPoppy,
+    lavender: buildLavender,
+    eucalyptus: buildEucalyptus
+  };
+
+  // -------------------------------------------------------------------------
+  // 3D Wrapping Paper Cone & Collar
+  // -------------------------------------------------------------------------
+  function buildWrapping(wrapColorHex, foldColorHex) {
+    var group = new THREE.Group();
+
+    var wrapColor = toHex(wrapColorHex || 0xfce4ec);
+    var foldColor = toHex(foldColorHex || 0xf8bbd0);
+
+    var paperMatMain = new THREE.MeshStandardMaterial({
+      color: wrapColor,
+      roughness: 0.85,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    });
+
+    var paperMatFold = new THREE.MeshStandardMaterial({
+      color: foldColor,
+      roughness: 0.88,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    });
+    var printCanvas = document.createElement("canvas");
+    printCanvas.width = 512;
+    printCanvas.height = 512;
+    var print = printCanvas.getContext("2d");
+    print.fillStyle = "#e8e0d0";
+    print.fillRect(0, 0, 512, 512);
+    print.fillStyle = "rgba(75, 65, 54, .42)";
+    print.font = "bold 18px Georgia";
+    for (var line = 0; line < 18; line++) {
+      print.fillText(line % 3 === 0 ? "THE DAILY FLOWER  ✿" : "LOVE  •  GARDEN  •  BOTANICAL", 12, 28 + line * 28);
+      print.fillRect(12, 34 + line * 28, 250 + (line % 4) * 38, 1);
+    }
+    var newspaperTexture = new THREE.CanvasTexture(printCanvas);
+    newspaperTexture.wrapS = THREE.RepeatWrapping;
+    newspaperTexture.wrapT = THREE.RepeatWrapping;
+
+    // 1. Back paper fan / cradle
+    // Cone geometry section behind the bouquet
+    var backConeGeom = new THREE.CylinderGeometry(5.8, 1.3, 10.5, 18, 1, true, -Math.PI * 0.85, Math.PI * 1.7);
+    var backCone = new THREE.Mesh(backConeGeom, paperMatMain);
+    backCone.position.set(0, 3.2, -0.5);
+    backCone.rotation.x = -0.08;
+    group.add(backCone);
+
+    // 2. Front Wrap Left Lapel
+    var lapelLGeom = new THREE.CylinderGeometry(4.2, 1.25, 8.5, 12, 1, true, Math.PI * 0.15, Math.PI * 0.65);
+    var lapelL = new THREE.Mesh(lapelLGeom, paperMatFold);
+    lapelL.position.set(-0.25, 2.4, 0.45);
+    lapelL.rotation.set(0.12, 0.25, -0.15);
+    group.add(lapelL);
+
+    // 3. Front Wrap Right Lapel
+    var lapelRGeom = new THREE.CylinderGeometry(4.3, 1.25, 8.5, 12, 1, true, Math.PI * 0.75, Math.PI * 0.65);
+    var lapelR = new THREE.Mesh(lapelRGeom, paperMatMain);
+    lapelR.position.set(0.25, 2.3, 0.55);
+    lapelR.rotation.set(0.12, -0.25, 0.15);
+    group.add(lapelR);
+
+    // 4. Lower Stem Handle / Base cone wrap
+    var handleGeom = new THREE.CylinderGeometry(1.2, 0.85, 3.8, 14, 1, true);
+    var handle = new THREE.Mesh(handleGeom, paperMatMain);
+    handle.position.set(0, -1.9, 0.0);
+    group.add(handle);
+
+    // Store references for dynamic color updates
+    group.userData = {
+      paperMatMain: paperMatMain,
+      paperMatFold: paperMatFold,
+      newspaperTexture: newspaperTexture
+    };
+
+    return group;
+  }
+
+  // -------------------------------------------------------------------------
+  // 3D Satin Ribbon & Looped Bow
+  // -------------------------------------------------------------------------
+  function buildRibbon(ribbonColorHex) {
+    var group = new THREE.Group();
+    group.position.set(0, 0.0, 1.35);
+
+    var col = toHex(ribbonColorHex || 0xd4a373);
+    var ribbonMat = new THREE.MeshStandardMaterial({
+      color: col,
+      roughness: 0.38,
+      metalness: 0.22,
+      side: THREE.DoubleSide
+    });
+
+    // Center knot
+    var knotGeom = new THREE.SphereGeometry(0.38, 12, 10);
+    knotGeom.scale(1.2, 0.9, 0.9);
+    var knot = new THREE.Mesh(knotGeom, ribbonMat);
+    group.add(knot);
+
+    // Left bow loop
+    var loopLGeom = new THREE.TorusGeometry(0.65, 0.16, 10, 20, Math.PI * 1.55);
+    var loopL = new THREE.Mesh(loopLGeom, ribbonMat);
+    loopL.position.set(-0.65, 0.08, 0.05);
+    loopL.rotation.set(-0.25, -0.5, 0.7);
+    group.add(loopL);
+
+    // Right bow loop
+    var loopRGeom = new THREE.TorusGeometry(0.65, 0.16, 10, 20, Math.PI * 1.55);
+    var loopR = new THREE.Mesh(loopRGeom, ribbonMat);
+    loopR.position.set(0.65, 0.08, 0.05);
+    loopR.rotation.set(-0.25, 0.5, -0.7);
+    group.add(loopR);
+
+    // Left ribbon tail (flat satin ribbon)
+    var tailLGeom = new THREE.BoxGeometry(0.32, 2.3, 0.05);
+    var tailL = new THREE.Mesh(tailLGeom, ribbonMat);
+    tailL.position.set(-0.52, -1.25, 0.08);
+    tailL.rotation.set(0.08, 0.12, 0.34);
+    group.add(tailL);
+
+    // Right ribbon tail (flat satin ribbon)
+    var tailRGeom = new THREE.BoxGeometry(0.32, 2.3, 0.05);
+    var tailR = new THREE.Mesh(tailRGeom, ribbonMat);
+    tailR.position.set(0.52, -1.25, 0.08);
+    tailR.rotation.set(0.08, -0.12, -0.34);
+    group.add(tailR);
+
+    // Satin waist collar band hugging the paper wrap
+    var waistGeom = new THREE.CylinderGeometry(1.36, 1.28, 0.34, 24, 1, true);
+    var waistBand = new THREE.Mesh(waistGeom, ribbonMat);
+    waistBand.position.set(0, 0.05, -1.35);
+    group.add(waistBand);
+
+    var labelCanvas = document.createElement("canvas");
+    labelCanvas.width = 512;
+    labelCanvas.height = 128;
+    var labelContext = labelCanvas.getContext("2d");
+    labelContext.fillStyle = "#fffdf8";
+    labelContext.fillRect(0, 0, 512, 128);
+    labelContext.strokeStyle = "#b78b97";
+    labelContext.lineWidth = 3;
+    for (var laceX = 12; laceX < 512; laceX += 18) {
+      labelContext.beginPath(); labelContext.arc(laceX, 8, 8, 0, Math.PI * 2); labelContext.stroke();
+      labelContext.beginPath(); labelContext.arc(laceX, 120, 8, 0, Math.PI * 2); labelContext.stroke();
+    }
+    labelContext.fillStyle = "#473a36";
+    labelContext.font = "italic bold 52px Georgia";
+    labelContext.textAlign = "center";
+    labelContext.fillText("JUST FOR YOU", 256, 82);
+    var labelTexture = new THREE.CanvasTexture(labelCanvas);
+    var label = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.48), new THREE.MeshStandardMaterial({ map: labelTexture, transparent: true, roughness: 0.8, side: THREE.DoubleSide }));
+    label.position.set(0, -1.15, 0.25);
+    group.add(label);
+
+    group.userData = {
+      ribbonMat: ribbonMat
+    };
+
+    return group;
+  }
+
+  // -------------------------------------------------------------------------
+  // 3D Greeting Card with CanvasTexture & Pin
+  // -------------------------------------------------------------------------
+  function buildGreetingCard(initialMessage) {
+    var group = new THREE.Group();
+    // Position on front-right collar
+    group.position.set(1.9, 2.8, 1.45);
+    group.rotation.set(0.1, -0.22, 0.14);
+
+    // Offscreen Canvas for crisp text rendering
+    var canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 360;
+    var ctx = canvas.getContext("2d");
+
+    var texture = new THREE.CanvasTexture(canvas);
+    texture.minFilter = THREE.LinearFilter;
+    texture.wrapS = THREE.ClampToEdgeWrapping;
+    texture.wrapT = THREE.ClampToEdgeWrapping;
+
+    function renderCardCanvas(msg) {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Card background
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Cute blush border
+      ctx.strokeStyle = "#f8bbd0";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+
+      // Inner dashed border
+      ctx.strokeStyle = "#eadde2";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+      ctx.setLineDash([]);
+
+      // Top To:
+      ctx.fillStyle = "#725d65";
+      ctx.font = "bold 24px 'Segoe UI', Tahoma, sans-serif";
+      ctx.fillText("💌 To: คนสำคัญ ✨", 38, 68);
+
+      // Message Text (wrapped)
+      ctx.fillStyle = "#2b2d42";
+      ctx.font = "bold 26px 'Segoe UI', Tahoma, sans-serif";
+      var text = msg || "สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐";
+
+      // Simple word wrapping for Thai / English
+      var maxWidth = 430;
+      var lineHeight = 38;
+      var words = text.split(" ");
+      var line = "";
+      var y = 135;
+
+      for (var n = 0; n < words.length; n++) {
+        var testLine = line + (line ? " " : "") + words[n];
+        var metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && n > 0) {
+          ctx.fillText(line, 38, y);
+          line = words[n];
+          y += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line, 38, y);
+
+      // Footer
+      ctx.fillStyle = "#a88190";
+      ctx.font = "bold 20px 'Segoe UI', Tahoma, sans-serif";
+      ctx.fillText("From: LoVe Gift 🌸", 270, 315);
+
+      texture.needsUpdate = true;
+    }
+
+    renderCardCanvas(initialMessage);
+
+    // Card Mesh
+    var cardGeom = new THREE.PlaneGeometry(3.0, 2.1);
+    var cardMat = new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.6,
+      metalness: 0.05,
+      side: THREE.DoubleSide
+    });
+    var cardMesh = new THREE.Mesh(cardGeom, cardMat);
+    group.add(cardMesh);
+
+    // Decorative Pin
+    var pinGeom = new THREE.SphereGeometry(0.18, 12, 10);
+    var pinMat = new THREE.MeshStandardMaterial({
+      color: 0xd4af37,
+      roughness: 0.25,
+      metalness: 0.85
+    });
+    var pin = new THREE.Mesh(pinGeom, pinMat);
+    pin.position.set(0, 0.95, 0.05);
+    group.add(pin);
+
+    group.userData = {
+      updateMessage: function (newMsg) {
+        renderCardCanvas(newMsg);
+      }
+    };
+
+    return group;
+  }
+
+  // -------------------------------------------------------------------------
+  // Main Bouquet3D Visualizer Controller
+  // -------------------------------------------------------------------------
+  function Visualizer(container, options) {
+    this.container = container;
+    this.options = options || {};
+    this.isSupported = isSupported();
+
+    if (!this.isSupported) {
+      console.warn("[LoVe Gift 3D] WebGL or Three.js is not available. Using SVG fallback.");
+      throw new Error("Three.js or WebGL not available");
+    }
+
+    this.scene = null;
+    this.camera = null;
+    this.renderer = null;
+    this.bouquetGroup = null;
+    this.stemsGroup = null;
+    this.wrapGroup = null;
+    this.ribbonGroup = null;
+    this.cardGroup = null;
+
+    // Interaction & Animation State
+    this.isDragging = false;
+    this.prevPointerX = 0;
+    this.prevPointerY = 0;
+    this.targetRotY = 0;
+    this.targetRotX = 0;
+    this.currentRotY = 0;
+    this.currentRotX = 0;
+    this.time = 0;
+    this.animationFrameId = null;
+
+    // Reduced motion preference
+    this.prefersReducedMotion = false;
+    if (typeof window !== "undefined" && window.matchMedia) {
+      var mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+      this.prefersReducedMotion = mq.matches;
+      var self = this;
+      if (mq.addEventListener) {
+        mq.addEventListener("change", function (e) {
+          self.prefersReducedMotion = e.matches;
+        });
+      }
+    }
+
+    this.init();
+  }
+
+  Visualizer.prototype.init = function () {
+    var width = this.container.clientWidth || 340;
+    var height = this.container.clientHeight || 380;
+
+    // 1. Scene
+    this.scene = new THREE.Scene();
+
+    // 2. Camera (framed so full bouquet + wrap + ribbon + XL/tall stems fit comfortably)
+    this.camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+    this.camera.position.set(0, 4.0, 31.5);
+    this.camera.lookAt(0, 2.7, 0);
+
+    // 3. Renderer with soft anti-aliasing
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance"
+    });
+    this.renderer.setSize(width, height);
+    this.renderer.setPixelRatio(Math.min(typeof window !== "undefined" ? window.devicePixelRatio : 1, 2));
+    this.renderer.outputEncoding = THREE.sRGBEncoding || 3001;
+
+    // Style the canvas to fit container smoothly
+    var canvas = this.renderer.domElement;
+    canvas.className = "bouquet-3d-canvas";
+    canvas.style.position = "absolute";
+    canvas.style.inset = "0";
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    canvas.style.touchAction = "none";
+    canvas.style.cursor = "grab";
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("tabindex", "0");
+    canvas.setAttribute(
+      "aria-label",
+      "โมเดลช่อดอกไม้ 3 มิติ ใช้ปุ่มลูกศรซ้ายขวาเพื่อหมุนช่อ ลูกศรขึ้นลงเพื่อปรับมุมมอง และปุ่ม Home เพื่อรีเซ็ตหน้าตรง"
+    );
+    this.container.appendChild(canvas);
+
+    // 4. Lighting: Soft Studio Blush/Cream Tone
+    var hemiLight = new THREE.HemisphereLight(0xfff7fa, 0xecd5dc, 0.85);
+    this.scene.add(hemiLight);
+
+    var dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+    dirLight.position.set(7, 14, 10);
+    this.scene.add(dirLight);
+
+    var backLight = new THREE.DirectionalLight(0xffe6ee, 0.45);
+    backLight.position.set(-8, 8, -9);
+    this.scene.add(backLight);
+
+    var frontFill = new THREE.PointLight(0xffccd5, 0.35, 30);
+    frontFill.position.set(0, 3, 10);
+    this.scene.add(frontFill);
+
+    // 5. Bouquet Master Group
+    this.bouquetGroup = new THREE.Group();
+    // Center of mass offset
+    this.bouquetGroup.position.set(0, -1.8, 0);
+    this.scene.add(this.bouquetGroup);
+
+    // Subgroups
+    this.stemsGroup = new THREE.Group();
+    this.bouquetGroup.add(this.stemsGroup);
+
+    // Initial placeholder wrapping and ribbon
+    this.wrapGroup = buildWrapping(0xfce4ec, 0xf8bbd0);
+    this.bouquetGroup.add(this.wrapGroup);
+
+    this.ribbonGroup = buildRibbon(0xd4a373);
+    this.bouquetGroup.add(this.ribbonGroup);
+
+    this.cardGroup = buildGreetingCard("สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐");
+    this.bouquetGroup.add(this.cardGroup);
+
+    // 6. Raycaster for direct stem picking
+    this.raycaster = new THREE.Raycaster();
+    this.pointerDownPos = { x: 0, y: 0 };
+    this.onStemSelect = null;
+    this.onEmptyClick = null;
+
+    // 7. Bind Interactions
+    this.bindEvents();
+
+    // 8. Start Render Loop
+    this.animate = this.animate.bind(this);
+    this.animate();
+  };
+
+  Visualizer.prototype.bindEvents = function () {
+    var self = this;
+    var canvas = this.renderer.domElement;
+
+    // Pointer Events for Mouse & Mobile Touch (drag to rotate, tap/click to pick stem)
+    canvas.addEventListener("pointerdown", function (e) {
+      self.isDragging = true;
+      self.prevPointerX = e.clientX;
+      self.prevPointerY = e.clientY;
+      self.pointerDownPos = { x: e.clientX, y: e.clientY };
+      canvas.style.cursor = "grabbing";
+      if (canvas.setPointerCapture) {
+        canvas.setPointerCapture(e.pointerId);
+      }
+      // Hide hint if present
+      var hint = document.getElementById("drag-hint-pill");
+      if (hint) {
+        hint.classList.add("is-faded");
+      }
+    });
+
+    canvas.addEventListener("pointermove", function (e) {
+      if (!self.isDragging) return;
+      var dx = e.clientX - self.prevPointerX;
+      var dy = e.clientY - self.prevPointerY;
+      self.prevPointerX = e.clientX;
+      self.prevPointerY = e.clientY;
+
+      // Rotate Y (yaw) around 360 degrees
+      self.targetRotY += dx * 0.009;
+
+      // Tilt X (pitch) clamped between comfortable view angles
+      self.targetRotX += dy * 0.007;
+      self.targetRotX = Math.max(-0.35, Math.min(0.55, self.targetRotX));
+    });
+
+    var endDrag = function (e) {
+      var wasDragging = self.isDragging;
+      self.isDragging = false;
+      canvas.style.cursor = "grab";
+      if (canvas.releasePointerCapture && e.pointerId) {
+        try {
+          canvas.releasePointerCapture(e.pointerId);
+        } catch (err) {}
+      }
+      if (wasDragging && self.raycaster && self.stemsGroup && self.camera) {
+        var moved = Math.hypot(e.clientX - self.pointerDownPos.x, e.clientY - self.pointerDownPos.y);
+        if (moved < 6) {
+          var rect = canvas.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            var nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            var ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            self.raycaster.setFromCamera(new THREE.Vector2(nx, ny), self.camera);
+            var hits = self.raycaster.intersectObjects(self.stemsGroup.children, true);
+            var pickedIdx = null;
+            for (var h = 0; h < hits.length; h++) {
+              var obj = hits[h].object;
+              while (obj && obj !== self.stemsGroup) {
+                if (obj.userData && typeof obj.userData.stemIndex === "number") {
+                  pickedIdx = obj.userData.stemIndex;
+                  break;
+                }
+                obj = obj.parent;
+              }
+              if (pickedIdx !== null) break;
+            }
+            if (pickedIdx !== null) {
+              if (typeof self.onStemSelect === "function") self.onStemSelect(pickedIdx);
+            } else {
+              if (typeof self.onEmptyClick === "function") self.onEmptyClick();
+            }
+          }
+        }
+      }
+    };
+
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
+    // Keyboard Navigation & Accessibility Controls (Arrow keys to rotate, Home to reset)
+    canvas.addEventListener("keydown", function (e) {
+      var stepYaw = 0.12;
+      var stepPitch = 0.08;
+      var handled = false;
+
+      switch (e.key) {
+        case "ArrowLeft":
+          self.targetRotY -= stepYaw;
+          handled = true;
+          break;
+        case "ArrowRight":
+          self.targetRotY += stepYaw;
+          handled = true;
+          break;
+        case "ArrowUp":
+          self.targetRotX = Math.min(0.55, self.targetRotX + stepPitch);
+          handled = true;
+          break;
+        case "ArrowDown":
+          self.targetRotX = Math.max(-0.35, self.targetRotX - stepPitch);
+          handled = true;
+          break;
+        case "Home":
+          self.resetView();
+          handled = true;
+          break;
+      }
+
+      if (handled) {
+        e.preventDefault();
+        var hint = self.container.querySelector(".drag-hint-pill");
+        if (hint) {
+          hint.classList.add("is-faded");
+        }
+      }
+    });
+
+    // Handle Window / Container Resize
+    this.handleResize = function () {
+      if (!self.container || !self.renderer || !self.camera) return;
+      var w = self.container.clientWidth;
+      var h = self.container.clientHeight;
+      if (w === 0 || h === 0) return;
+      self.camera.aspect = w / h;
+      self.camera.updateProjectionMatrix();
+      self.renderer.setSize(w, h);
+    };
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("resize", this.handleResize);
+    }
+    if (typeof ResizeObserver !== "undefined" && this.container) {
+      this.resizeObserver = new ResizeObserver(function () {
+        self.handleResize();
+      });
+      this.resizeObserver.observe(this.container);
+    }
+  };
+
+  Visualizer.prototype.resetView = function () {
+    this.targetRotY = 0;
+    this.targetRotX = 0;
+  };
+
+  Visualizer.prototype.setStemTransform = function (index, stem) {
+    var flower = this.stemsGroup && this.stemsGroup.children[index];
+    if (flower) applyStemTransform(flower, stem);
+  };
+
+  // Color hex helper
+  function toHex(col) {
+    if (typeof col === "number") return col;
+    if (typeof col === "string") {
+      return parseInt(col.replace("#", "0x"), 16);
+    }
+    return 0xffffff;
+  }
+
+  // Update complete bouquet from state
+  Visualizer.prototype.update = function (state, flowerDefs, wrapColors, ribbonColors) {
+    if (!this.isSupported || !this.bouquetGroup) return;
+
+    // 1. Rebuild Flower Stems cleanly
+    clearGroup(this.stemsGroup);
+
+    // Empty Bouquet Protection: if 0 main flowers, keep stems empty
+    var mainCount = (state.stems || []).filter(function (stem) { return stem.type !== "eucalyptus"; }).length;
+
+    if (mainCount === 0) {
+      // Keep stems empty, continue to update wrap and ribbon
+      this.updatePackaging(state, wrapColors, ribbonColors);
+      return;
+    }
+
+    var stemList = state.stems || [];
+    for (var idx = 0; idx < Math.min(stemList.length, 9); idx++) {
+      var item = stemList[idx];
+      var def = flowerDefs[item.type];
+      var variantId = item.variantId || (def && def.activeVariant) || item.type;
+      var builder = flowerBuilders[item.type];
+      if (builder) {
+        var variantColor = null;
+        if (def && def.variants) {
+          var matched = def.variants.find(function (v) {
+            return v.id === item.variant;
+          });
+          if (!matched) matched = def.variants.find(function (v) { return v.id === variantId; });
+          if (matched) variantColor = matched.color;
+        }
+
+        var flowerMesh = builder(variantColor);
+        applyStemTransform(flowerMesh, item);
+        flowerMesh.userData.stemIndex = idx;
+        this.stemsGroup.add(flowerMesh);
+      }
+    }
+
+    // 2. Update Wrapping Paper Colors, Ribbon, and Card
+    this.updatePackaging(state, wrapColors, ribbonColors);
+  };
+
+  Visualizer.prototype.updatePackaging = function (state, wrapColors, ribbonColors) {
+    if (!state) return;
+    // Update Wrapping Paper Colors
+    var wrapId = state.wrap || "blush";
+    var wrapDef = (wrapColors && wrapColors.find(function (w) { return w.id === wrapId; })) || { color: 0xfce4ec, fold: 0xf8bbd0 };
+    if (this.wrapGroup && this.wrapGroup.userData) {
+      if (this.wrapGroup.userData.paperMatMain) {
+        this.wrapGroup.userData.paperMatMain.color.setHex(toHex(wrapDef.color));
+        this.wrapGroup.userData.paperMatMain.map = wrapId === "newspaper" ? this.wrapGroup.userData.newspaperTexture : null;
+        this.wrapGroup.userData.paperMatMain.needsUpdate = true;
+      }
+      if (this.wrapGroup.userData.paperMatFold) {
+        this.wrapGroup.userData.paperMatFold.color.setHex(toHex(wrapDef.fold || wrapDef.color));
+      }
+    }
+
+    // Update Ribbon Bow Color
+    var ribbonId = state.ribbon || "gold";
+    var ribbonDef = (ribbonColors && ribbonColors.find(function (r) { return r.id === ribbonId; })) || { color: 0xd4a373 };
+    if (this.ribbonGroup && this.ribbonGroup.userData && this.ribbonGroup.userData.ribbonMat) {
+      this.ribbonGroup.userData.ribbonMat.color.setHex(toHex(ribbonDef.color));
+    }
+
+    // Update 3D Pinned Card Message
+    if (this.cardGroup && this.cardGroup.userData && this.cardGroup.userData.updateMessage) {
+      this.cardGroup.userData.updateMessage(state.message);
+    }
+  };
+
+  Visualizer.prototype.animate = function () {
+    var self = this;
+    this.animationFrameId = requestAnimationFrame(this.animate);
+
+    this.time += 0.02;
+
+    // Smooth rotational damping toward user target
+    this.currentRotY += (this.targetRotY - this.currentRotY) * 0.12;
+    this.currentRotX += (this.targetRotX - this.currentRotX) * 0.12;
+
+    // Gentle wind swaying (disabled if prefers-reduced-motion)
+    var windSwayZ = 0;
+    var windSwayX = 0;
+    if (!this.prefersReducedMotion) {
+      windSwayZ = Math.sin(this.time * 1.5) * 0.032;
+      windSwayX = Math.cos(this.time * 1.2) * 0.02;
+    }
+
+    if (this.bouquetGroup) {
+      this.bouquetGroup.rotation.y = this.currentRotY;
+      this.bouquetGroup.rotation.x = this.currentRotX + windSwayX;
+      this.bouquetGroup.rotation.z = windSwayZ;
+    }
+
+    if (this.renderer && this.scene && this.camera) {
+      this.renderer.render(this.scene, this.camera);
+    }
+  };
+
+  Visualizer.prototype.destroy = function () {
+    if (this.animationFrameId) {
+      cancelAnimationFrame(this.animationFrameId);
+    }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("resize", this.handleResize);
+    }
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+    if (this.renderer && this.renderer.domElement && this.renderer.domElement.parentNode) {
+      this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
+    }
+  };
+
+  return {
+    isSupported: isSupported,
+    Visualizer: Visualizer,
+    applyStemTransform: applyStemTransform
+  };
+});

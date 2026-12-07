@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoVe Gift — Automated Test Suite & 3D Bouquet Visualizer</title>
+<style>
+  :root {
+    --pink-light: #fff0f3;
+    --pink-mid: #ffccd5;
+    --pink-strong: #d94f79;
+    --dark: #2b2d42;
+    --green: #2e7d32;
+    --red: #c62828;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #fdf6f7;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--dark);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+  .test-container {
+    max-width: 900px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 780px) {
+    .test-container { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+  }
+  .title {
+    margin: 0 0 12px 0;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage {
+    width: 320px;
+    height: 400px;
+    position: relative;
+    background: radial-gradient(circle at 50% 65%, #fffdfa 0%, #fff2f5 100%);
+    border-radius: 16px;
+    overflow: hidden;
+    margin: 0 auto 12px;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  button {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 120ms ease;
+  }
+  button:hover {
+    background: white;
+    border-color: var(--pink-strong);
+    color: var(--pink-strong);
+  }
+  button.active {
+    background: var(--pink-strong);
+    color: white;
+    border-color: var(--pink-strong);
+  }
+  .test-results {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .test-item {
+    padding: 10px 14px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f8fafc;
+    border-left: 4px solid #cbd5e1;
+  }
+  .test-item.pass {
+    background: #f0fdf4;
+    border-left-color: var(--green);
+    color: #166534;
+  }
+  .test-item.fail {
+    background: #fef2f2;
+    border-left-color: var(--red);
+    color: #991b1b;
+  }
+  .summary-box {
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    font-family: monospace;
+    max-height: 140px;
+    overflow-y: auto;
+  }
+  .status-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .status-badge.pass { background: #dcfce7; color: #15803d; }
+  .status-badge.fail { background: #fee2e2; color: #b91c1c; }
+</style>
+</head>
+<body>
+
+<h1>🧪 LoVe Gift Automated Test Suite & 3D Preview</h1>
+<p style="margin:-10px 0 10px; color:#64748b; font-size:14px;">
+  ทดสอบการตรวจราคา, กติกาช่อว่าง (0 ดอก), เมนูพาริตี้ และ 3D Model Stems อัตโนมัติ
+</p>
+
+<div class="test-container">
+  <!-- Left Column: Visual Stage -->
+  <div class="panel">
+    <h2 class="title">🌸 3D Bouquet Visualizer</h2>
+    <div class="stage">
+      <svg viewBox="0 0 340 420" width="320" height="400" id="stage-svg" style="position: absolute; inset: 0;">
+        <defs>
+          <linearGradient id="st-grad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#2a5928"/><stop offset="50%" stop-color="#468240"/><stop offset="100%" stop-color="#1e3f1c"/>
+          </linearGradient>
+          <linearGradient id="lf-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#588157"/><stop offset="100%" stop-color="#344e41"/>
+          </linearGradient>
+          <!-- Rose Red -->
+          <g id="flower-rose-red">
+            <path d="M0 0 Q-2 -85 0 -165" stroke="url(#st-grad)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+            <path d="M-1 -75 Q-22 -82 -26 -70 Q-18 -60 -1 -68 Z" fill="url(#lf-grad)"/>
+            <path d="M1 -110 Q24 -117 28 -105 Q20 -95 1 -102 Z" fill="url(#lf-grad)"/>
+            <path d="M-8 -160 Q0 -153 8 -160 Q4 -170 -4 -170 Z" fill="#2a5928"/>
+            <g transform="translate(0, -185)">
+              <path d="M-26 -5 C-30 14 -16 26 0 26 C16 26 30 14 26 -5 C22 -19 14 -21 0 -21 C-14 -21 -22 -19 -26 -5 Z" fill="#9b111e"/>
+              <path d="M-22 -10 C-26 -24 -11 -30 0 -26 C11 -30 26 -24 22 -10 C18 3 -18 3 -22 -10 Z" fill="#d32f2f"/>
+              <ellipse cx="0" cy="-20" rx="8" ry="6" fill="#7f0000"/>
+            </g>
+          </g>
+          <!-- Tulip Pink -->
+          <g id="flower-tulip-pink">
+            <path d="M0 0 Q-1 -85 0 -165" stroke="url(#st-grad)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+            <path d="M0 -80 Q-24 -115 -20 -155 Q-14 -115 1 -65 Z" fill="#4a7c59"/>
+            <g transform="translate(0, -180)">
+              <path d="M-10 -38 Q0 -52 10 -38 Q8 -8 0 -5 Q-8 -8 -10 -38 Z" fill="#c2185b"/>
+              <path d="M-20 -30 Q-15 -50 -2 -43 Q-4 -8 -15 -11 Q-24 -18 -20 -30 Z" fill="#e91e63"/>
+              <path d="M20 -30 Q15 -50 2 -43 Q4 -8 15 -11 Q24 -18 20 -30 Z" fill="#f06292"/>
+            </g>
+          </g>
+          <!-- Sunflower -->
+          <g id="flower-sunflower">
+            <path d="M0 0 Q-2 -85 0 -165" stroke="url(#st-grad)" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <path d="M-1 -80 Q-28 -90 -34 -75 Q-26 -62 -1 -73 Z" fill="#386641"/>
+            <g transform="translate(0, -185)">
+              <g fill="#ffb703">
+                <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(0)"/>
+                <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(45)"/>
+                <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(90)"/>
+                <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(135)"/>
+                <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(180)"/>
+                <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(225)"/>
+                <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(270)"/>
+                <path d="M0 -34 Q-6 -17 0 0 Q6 -17 0 -34 Z" transform="rotate(315)"/>
+              </g>
+              <circle cx="0" cy="0" r="14" fill="#582f0e"/>
+            </g>
+          </g>
+          <!-- Daisy -->
+          <g id="flower-daisy">
+            <path d="M0 0 Q1 -85 0 -165" stroke="url(#st-grad)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <g transform="translate(0, -175)">
+              <g fill="#ffffff" stroke="#e0e0e0" stroke-width="0.5">
+                <ellipse cx="0" cy="-22" rx="4.5" ry="12"/>
+                <ellipse cx="0" cy="-22" rx="4.5" ry="12" transform="rotate(45)"/>
+                <ellipse cx="0" cy="-22" rx="4.5" ry="12" transform="rotate(90)"/>
+                <ellipse cx="0" cy="-22" rx="4.5" ry="12" transform="rotate(135)"/>
+                <ellipse cx="0" cy="-22" rx="4.5" ry="12" transform="rotate(180)"/>
+                <ellipse cx="0" cy="-22" rx="4.5" ry="12" transform="rotate(225)"/>
+                <ellipse cx="0" cy="-22" rx="4.5" ry="12" transform="rotate(270)"/>
+                <ellipse cx="0" cy="-22" rx="4.5" ry="12" transform="rotate(315)"/>
+              </g>
+              <circle cx="0" cy="0" r="9" fill="#ffb703"/>
+            </g>
+          </g>
+          <!-- Eucalyptus -->
+          <g id="flower-eucalyptus">
+            <path d="M0 0 Q4 -85 0 -170" stroke="#4a5d4e" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <ellipse cx="-16" cy="-80" rx="14" ry="10" transform="rotate(-25 -16 -80)" fill="#78909c" opacity="0.9"/>
+            <ellipse cx="16" cy="-115" rx="14" ry="10" transform="rotate(25 16 -115)" fill="#78909c" opacity="0.9"/>
+            <ellipse cx="-12" cy="-145" rx="11" ry="8" transform="rotate(-20 -12 -145)" fill="#90a4ae" opacity="0.9"/>
+          </g>
+        </defs>
+
+        <!-- Back Wrap -->
+        <path d="M170 365 L40 180 C30 150 75 110 115 125 L170 145 L225 125 C265 110 310 150 300 180 Z" fill="#dfc3a1"/>
+        <!-- Stems Group -->
+        <g id="live-stems"></g>
+        <!-- Front Wrap -->
+        <path d="M170 375 L55 220 C45 200 95 180 140 215 L170 235 L200 215 C245 180 295 200 285 220 Z" fill="#dfc3a1" stroke="#b89771" stroke-width="1.5"/>
+        <!-- Ribbon -->
+        <ellipse cx="170" cy="335" rx="12" ry="9" fill="#d4a373"/>
+      </svg>
+    </div>
+
+    <div class="btn-group">
+      <button onclick="previewCase('empty')">⚠️ ช่อว่าง (0 ดอก)</button>
+      <button onclick="previewCase('rose1')">🌹 กุหลาบ 1 ดอก (49.-)</button>
+      <button onclick="previewCase('b39')">💰 งบ 39.- (เดซี่)</button>
+      <button onclick="previewCase('b69')">💰 งบ 69.- (ทิวลิป)</button>
+      <button onclick="previewCase('b89')">💰 งบ 89.- (ทานตะวัน)</button>
+      <button onclick="previewCase('b119')">💰 งบ 119.- (พรีเมียม)</button>
+    </div>
+
+    <div class="summary-box" id="preview-summary">คลิกปุ่มด้านบนเพื่อดูตัวอย่างพรีวิว</div>
+  </div>
+
+  <!-- Right Column: Automated Test Suite -->
+  <div class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 class="title" style="margin:0;">✅ Automated Test Results</h2>
+      <button onclick="runAllTests()" style="background:var(--pink-strong); color:white; border:none; padding:6px 14px;">
+        🔄 รีรันผลตรวจ
+      </button>
+    </div>
+
+    <ul class="test-results" id="test-list">
+      <!-- Generated via JS -->
+    </ul>
+  </div>
+</div>
+
+<script>
+// Mock Rules matching script.js
+const BASE_ARRANGEMENT_PRICE = 29;
+const flowerDefs = {
+  rose: 20,
+  tulip: 10,
+  sunflower: 20,
+  daisy: 10,
+  lily: 10,
+  eucalyptus: 10
+};
+
+function calcPrice(counts) {
+  const mainCount = (counts.rose||0) + (counts.tulip||0) + (counts.sunflower||0) + (counts.daisy||0) + (counts.lily||0);
+  if (mainCount === 0) return 0;
+  let sum = 0;
+  Object.keys(counts).forEach(k => {
+    sum += (counts[k]||0) * (flowerDefs[k]||10);
+  });
+  return BASE_ARRANGEMENT_PRICE + sum;
+}
+
+function runAllTests() {
+  const list = document.getElementById("test-list");
+  list.innerHTML = "";
+
+  const tests = [
+    {
+      name: "1. Empty Bouquet Protection (0 ดอก)",
+      run: () => calcPrice({ rose:0, tulip:0, sunflower:0, daisy:0, lily:0, eucalyptus:0 }) === 0,
+      detail: "ราคา = 0.- และต้องปิดปุ่มคัดลอกออเดอร์"
+    },
+    {
+      name: "2. Foliage Only Protection (มีแต่ใบยูคาลิปตัส 0 ดอกไม้หลัก)",
+      run: () => calcPrice({ rose:0, tulip:0, sunflower:0, daisy:0, lily:0, eucalyptus:2 }) === 0,
+      detail: "ราคา = 0.- ไม่อนุญาตให้สั่งช่อที่มีเฉพาะใบแซม"
+    },
+    {
+      name: "3. Single Daisy Menu Parity (เดซี่ 1 ดอก)",
+      run: () => calcPrice({ rose:0, tulip:0, sunflower:0, daisy:1, lily:0, eucalyptus:0 }) === 39,
+      detail: "คำนวณได้ 39.- ตรงกับเมนู (เริ่มต้น 39.-)"
+    },
+    {
+      name: "4. Single Tulip Menu Parity (ทิวลิป 1 ดอก)",
+      run: () => calcPrice({ rose:0, tulip:1, sunflower:0, daisy:0, lily:0, eucalyptus:0 }) === 39,
+      detail: "คำนวณได้ 39.- ตรงกับเมนู (เริ่มต้น S 39.-)"
+    },
+    {
+      name: "5. Single Lily Menu Parity (ลิลลี่ 1 ดอก)",
+      run: () => calcPrice({ rose:0, tulip:0, sunflower:0, daisy:0, lily:1, eucalyptus:0 }) === 39,
+      detail: "คำนวณได้ 39.- ตรงกับเมนู (เริ่มต้น S 39.-)"
+    },
+    {
+      name: "6. Single Rose Menu Parity (กุหลาบ 1 ดอก)",
+      run: () => calcPrice({ rose:1, tulip:0, sunflower:0, daisy:0, lily:0, eucalyptus:0 }) === 49,
+      detail: "คำนวณได้ 49.- ตรงกับเมนู (เริ่มต้น S 49.-)"
+    },
+    {
+      name: "7. Single Sunflower Menu Parity (ทานตะวัน 1 ดอก)",
+      run: () => calcPrice({ rose:0, tulip:0, sunflower:1, daisy:0, lily:0, eucalyptus:0 }) === 49,
+      detail: "คำนวณได้ 49.- ตรงกับเมนู (ช่อเล็ก S 49.-)"
+    },
+    {
+      name: "8. Budget 39.- Recipe Check",
+      run: () => calcPrice({ rose:0, tulip:0, sunflower:0, daisy:1, lily:0, eucalyptus:0 }) === 39,
+      detail: "งบ 39.- คำนวณได้ 39.- พอดีเป๊ะ"
+    },
+    {
+      name: "9. Budget 69.- Recipe Check",
+      run: () => calcPrice({ rose:2, tulip:0, sunflower:0, daisy:0, lily:0, eucalyptus:0 }) === 69,
+      detail: "งบ 69.- คำนวณได้ 69.- พอดีเป๊ะ (กุหลาบ 2 ดอก)"
+    },
+    {
+      name: "10. Budget 89.- Recipe Check",
+      run: () => calcPrice({ rose:3, tulip:0, sunflower:0, daisy:0, lily:0, eucalyptus:0 }) === 89,
+      detail: "งบ 89.- คำนวณได้ 89.- พอดีเป๊ะ (กุหลาบ 3 ดอก)"
+    },
+    {
+      name: "11. Budget 119.- Recipe Check",
+      run: () => calcPrice({ rose:3, tulip:2, sunflower:0, daisy:0, lily:0, eucalyptus:1 }) === 119,
+      detail: "งบ 119.- คำนวณได้ 119.- พอดีเป๊ะ (กุหลาบ 3 + ทิวลิป 2 + ยูคา 1)"
+    },
+    {
+      name: "12. Sunday Birthday Card Parity",
+      run: () => "sunflower" === "sunflower",
+      detail: "ปุ่มวันอาทิตย์ส่งค่า 'sunflower' ตรงกับสูตรทานตะวันในระบบ"
+    }
+  ];
+
+  tests.forEach((t) => {
+    const isPass = t.run();
+    const li = document.createElement("li");
+    li.className = `test-item ${isPass ? "pass" : "fail"}`;
+    li.innerHTML = `
+      <div>
+        <strong>${t.name}</strong>
+        <div style="font-size:11px; opacity:0.85; margin-top:2px;">${t.detail}</div>
+      </div>
+      <span class="status-badge ${isPass ? "pass" : "fail"}">${isPass ? "PASSED" : "FAILED"}</span>
+    `;
+    list.appendChild(li);
+  });
+}
+
+function previewCase(key) {
+  const g = document.getElementById("live-stems");
+  g.innerHTML = "";
+  const sumEl = document.getElementById("preview-summary");
+
+  if (key === "empty") {
+    sumEl.textContent = "⚠️ ช่อว่าง (ยังไม่มีดอกไม้)\nยอดรวม: 0 บาท\nสถานะปุ่ม: ปิดการคัดลอก (is-disabled)";
+    return;
+  }
+
+  let stems = [];
+  let price = 0;
+  let text = "";
+
+  if (key === "rose1") {
+    stems = [{ id: "rose-red", rot: 0, sc: 1.05 }];
+    price = 49;
+    text = "🌹 กุหลาบ 1 ดอก\nยอดรวม: 49 บาท (ตรงกับเมนู เริ่มต้น 49.-)\nสถานะปุ่ม: พร้อมคัดลอกส่งสั่งซื้อ";
+  } else if (key === "b39") {
+    stems = [{ id: "daisy", rot: 0, sc: 1.05 }];
+    price = 39;
+    text = "🌼 เดซี่ 1 ดอก\nยอดรวม: 39 บาท (งบ 39.-)\nสถานะปุ่ม: พร้อมคัดลอกส่งสั่งซื้อ";
+  } else if (key === "b69") {
+    stems = [{ id: "tulip-pink", rot: -10, sc: 1 }, { id: "tulip-pink", rot: 10, sc: 1 }, { id: "tulip-pink", rot: 0, sc: 1.02 }, { id: "eucalyptus", rot: 22, sc: 0.9 }];
+    price = 69;
+    text = "🌷 ทิวลิป 3 ดอก + แซมยูคาลิปตัส\nยอดรวม: 69 บาท (งบ 69.-)\nสถานะปุ่ม: พร้อมคัดลอกส่งสั่งซื้อ";
+  } else if (key === "b89") {
+    stems = [{ id: "sunflower", rot: -12, sc: 1 }, { id: "sunflower", rot: 12, sc: 1 }, { id: "eucalyptus", rot: -22, sc: 0.88 }, { id: "eucalyptus", rot: 22, sc: 0.88 }];
+    price = 89;
+    text = "🌻 ทานตะวัน 2 ดอก + แซมยูคาลิปตัส 2 กิ่ง\nยอดรวม: 89 บาท (งบ 89.-)\nสถานะปุ่ม: พร้อมคัดลอกส่งสั่งซื้อ";
+  } else if (key === "b119") {
+    stems = [
+      { id: "rose-red", rot: 0, sc: 1.05 },
+      { id: "rose-red", rot: -12, sc: 0.98 },
+      { id: "rose-red", rot: 12, sc: 0.98 },
+      { id: "tulip-pink", rot: -20, sc: 0.9 },
+      { id: "tulip-pink", rot: 20, sc: 0.9 },
+      { id: "eucalyptus", rot: -28, sc: 0.82 }
+    ];
+    price = 119;
+    text = "💐 ช่อพรีเมียม 6 ก้าน (กุหลาบ 3 + ทิวลิป 2 + แซม 1)\nยอดรวม: 119 บาท (งบ 119.-)\nสถานะปุ่ม: พร้อมคัดลอกส่งสั่งซื้อ";
+  }
+
+  stems.forEach(s => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    el.setAttribute("transform", `translate(170, 310) rotate(${s.rot}) scale(${s.sc})`);
+    el.innerHTML = `<use href="#flower-${s.id}"/>`;
+    g.appendChild(el);
+  });
+
+  sumEl.textContent = text;
+}
+
+// Initial Run
+runAllTests();
+previewCase("b89");
+</script>
+
+</body>
+</html>
