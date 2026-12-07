@@ -1,5 +1,6 @@
 # Raw source archives and design backups
 _archive/
+sunflower/
 *.zip
 *.skp
 *.skb

@@ -500,6 +500,29 @@ assert(
 );
 assert(currentBranch === "main", "Git current branch is 'main'", `Got '${currentBranch}'`);
 
+// 10. Realistic Chenille Sunflower 3D Model
+console.log("\n🌻 Section 10: Realistic Chenille Sunflower 3D Model");
+assert(
+  bouquet3dJs.includes("function createChenilleSunflowerPetal"),
+  "bouquet3d.js defines createChenilleSunflowerPetal helper"
+);
+assert(
+  bouquet3dJs.includes("vertexColors: true") && bouquet3dJs.includes("createChenilleSunflowerPetal"),
+  "Sunflower petals use vertex color gradient (golden center to warm amber rim)"
+);
+assert(
+  bouquet3dJs.includes("goldenAngle") || bouquet3dJs.includes("2.39996"),
+  "Sunflower center disc uses phyllotaxis spiral nubs for fluffy chenille texture"
+);
+assert(
+  bouquet3dJs.includes("calyxCount = 6"),
+  "Sunflower back calyx has 6 plump green sepal loops"
+);
+assert(
+  bouquet3dJs.includes("sunflowerLeafRight") && bouquet3dJs.includes("sunflowerLeafLeft"),
+  "Sunflower stem includes 2 broad opposite leaves"
+);
+
 console.log("\n=========================================");
 console.log(`Summary: ${passed} PASSED, ${failed} FAILED`);
 console.log("=========================================\n");

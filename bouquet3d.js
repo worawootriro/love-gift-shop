@@ -315,90 +315,176 @@
     return group;
   }
 
-  // 3. SUNFLOWER BUILDER
+  // 3. SUNFLOWER BUILDER (Realistic handmade chenille / pipe-cleaner sunflower)
+  function createChenilleSunflowerPetal(length, halfWidth, material, options) {
+    var opts = options || {};
+    var cupArch = opts.cupArch !== undefined ? opts.cupArch : 0.22;
+    var tipDroop = opts.tipDroop !== undefined ? opts.tipDroop : 0.34;
+    var baseColor = new THREE.Color(opts.baseColor !== undefined ? opts.baseColor : 0xffb703);
+    var rimColor = new THREE.Color(opts.rimColor !== undefined ? opts.rimColor : 0xe67700);
+    var rows = 16;
+    var columns = 14;
+    var positions = [];
+    var colors = [];
+    var indices = [];
+    var tmpColor = new THREE.Color();
+
+    for (var row = 0; row <= rows; row++) {
+      var t = row / rows;
+      var taper = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, 0.72))), 0.56);
+      var width = halfWidth * Math.max(0.08, taper);
+
+      for (var column = 0; column <= columns; column++) {
+        var across = (column / columns) * 2 - 1;
+        var curve = Math.sin(Math.PI * t);
+        var rib = 0.032 * Math.cos(across * Math.PI * 3.5) * curve;
+        var cup = 0.11 * curve * (1 - across * across);
+        var archZ = Math.sin(t * Math.PI * 0.85) * cupArch - Math.pow(t, 2.2) * tipDroop;
+        positions.push(across * width, t * length, archZ + cup + rib);
+
+        var edgeMix = Math.min(1, Math.pow(Math.abs(across), 1.6) * 0.65 + Math.pow(t, 2.0) * 0.45);
+        tmpColor.copy(baseColor).lerp(rimColor, edgeMix);
+        colors.push(tmpColor.r, tmpColor.g, tmpColor.b);
+      }
+    }
+
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < columns; c++) {
+        var a = r * (columns + 1) + c;
+        var b = a + columns + 1;
+        var d = a + 1;
+        var next = b + 1;
+        indices.push(a, d, b, d, next, b);
+      }
+    }
+
+    var geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return new THREE.Mesh(geometry, material);
+  }
+
   function buildSunflower(variantColorHex) {
     var group = new THREE.Group();
     var stemLen = 10.8;
-    var stem = createStem(stemLen, 0.16, 0.19);
+    var stem = createStem(stemLen, 0.09, 0.11);
     group.add(stem);
 
-    // Broad sunflower leaf
-    var leaf = createLeaf(0.9, 0.85, 0.9);
-    leaf.position.set(-0.2, 4.8, 0.1);
-    leaf.rotation.set(0.3, 0.6, 0.95);
-    group.add(leaf);
+    // 2 broad matte-green chenille leaves (left & right)
+    var leafMat = new THREE.MeshStandardMaterial({
+      color: 0x2f5e24,
+      roughness: 0.92,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    });
+    var sunflowerLeafLeft = createCurvedPetal(2.75, 0.55, leafMat, 0.1, 0.09);
+    sunflowerLeafLeft.position.set(-0.14, 8.5, 0.08);
+    sunflowerLeafLeft.rotation.set(0.32, 0.5, 0.98);
+    group.add(sunflowerLeafLeft);
 
-    // Flower head group
+    var sunflowerLeafRight = createCurvedPetal(2.65, 0.52, leafMat, 0.1, 0.09);
+    sunflowerLeafRight.position.set(0.14, 9.0, 0.06);
+    sunflowerLeafRight.rotation.set(0.28, -0.45, -0.95);
+    group.add(sunflowerLeafRight);
+
+    // Flower head group facing slightly toward viewer
     var head = new THREE.Group();
     head.position.y = stemLen;
-    // Sunflower faces slightly toward viewer
-    head.rotation.x = 0.35;
+    head.rotation.x = 0.36;
 
-    // Center Disc Floret (Seeds)
-    var discGeom = new THREE.CylinderGeometry(0.98, 0.9, 0.25, 24);
-    var discMat = new THREE.MeshStandardMaterial({
-      color: 0x3e2723,
-      roughness: 0.9,
-      metalness: 0.05
+    // Fluffy coiled dark-brown center dome
+    var discBaseGeom = new THREE.SphereGeometry(0.88, 20, 14);
+    discBaseGeom.scale(1, 1, 0.36);
+    var discBaseMat = new THREE.MeshStandardMaterial({
+      color: 0x321b12,
+      roughness: 0.96,
+      metalness: 0.02
     });
-    var disc = new THREE.Mesh(discGeom, discMat);
-    disc.rotation.x = Math.PI / 2;
-    head.add(disc);
+    var discBase = new THREE.Mesh(discBaseGeom, discBaseMat);
+    discBase.position.z = 0.14;
+    head.add(discBase);
 
-    // Concentric inner ring
-    var innerDiscGeom = new THREE.CylinderGeometry(0.65, 0.65, 0.28, 20);
-    var innerDiscMat = new THREE.MeshStandardMaterial({
-      color: 0x2b1810,
-      roughness: 0.95
-    });
-    var innerDisc = new THREE.Mesh(innerDiscGeom, innerDiscMat);
-    innerDisc.rotation.x = Math.PI / 2;
-    head.add(innerDisc);
-
-    // Golden Ray Florets (Petals)
-    var petalCol1 = toHex(variantColorHex || 0xffb703);
-    var petalCol2 = 0xf4a261;
-    var petalMat1 = new THREE.MeshStandardMaterial({
-      color: petalCol1,
-      roughness: 0.45,
-      metalness: 0.05,
-      side: THREE.DoubleSide
-    });
-    var petalMat2 = new THREE.MeshStandardMaterial({
-      color: petalCol2,
-      roughness: 0.5,
-      metalness: 0.05,
-      side: THREE.DoubleSide
-    });
-
-    var petalCount = 18;
-    // Outer ray layer
-    for (var i = 0; i < petalCount; i++) {
-      var a = (i * Math.PI * 2) / petalCount;
-      var p = createCurvedPetal(1.62, 0.27, petalMat1, 0.16, 0.12);
-      p.position.set(Math.sin(a) * 0.88, Math.cos(a) * 0.88, 0.02);
-      p.rotation.z = -a;
-      p.rotation.x = 0.08;
-      head.add(p);
-    }
-    // Inner ray layer offset
-    for (var j = 0; j < petalCount; j++) {
-      var aj = (j * Math.PI * 2) / petalCount + Math.PI / petalCount;
-      var pj = createCurvedPetal(1.42, 0.24, petalMat2, 0.14, 0.12);
-      pj.position.set(Math.sin(aj) * 0.82, Math.cos(aj) * 0.82, 0.08);
-      pj.rotation.z = -aj;
-      pj.rotation.x = 0.12;
-      pj.scale.set(0.9, 0.92, 0.9);
-      head.add(pj);
+    var nubMat1 = new THREE.MeshStandardMaterial({ color: 0x3b2116, roughness: 0.96, metalness: 0.02 });
+    var nubMat2 = new THREE.MeshStandardMaterial({ color: 0x29150d, roughness: 0.97, metalness: 0.02 });
+    var nubGeom = new THREE.SphereGeometry(0.155, 8, 6);
+    nubGeom.scale(1.15, 0.9, 0.85);
+    var goldenAngle = 2.39996323;
+    var nubCount = 34;
+    for (var n = 0; n < nubCount; n++) {
+      var nr = 0.78 * Math.sqrt((n + 0.5) / nubCount);
+      var na = n * goldenAngle;
+      var nz = 0.22 + (1 - (nr / 0.82) * (nr / 0.82)) * 0.24;
+      var nub = new THREE.Mesh(nubGeom, n % 2 === 0 ? nubMat1 : nubMat2);
+      nub.position.set(Math.cos(na) * nr, Math.sin(na) * nr, nz);
+      nub.rotation.z = na;
+      head.add(nub);
     }
 
-    // Back Calyx star
-    var calyxGeom = new THREE.CylinderGeometry(1.05, 0.4, 0.25, 12);
-    var calyxMat = new THREE.MeshStandardMaterial({ color: stemDark, roughness: 0.8 });
-    var calyx = new THREE.Mesh(calyxGeom, calyxMat);
-    calyx.position.z = -0.15;
-    calyx.rotation.x = Math.PI / 2;
-    head.add(calyx);
+    // Two staggered tiers of broad, cupped, warm-rimmed chenille petals (7 + 7)
+    var baseHex = toHex(variantColorHex || 0xffb703);
+    var rimHex = new THREE.Color(baseHex).lerp(new THREE.Color(0xe67700), 0.72).getHex();
+    var petalMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.82,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    });
+
+    var tierCount = 7;
+    // Inner ray layer (cupped slightly forward)
+    for (var i = 0; i < tierCount; i++) {
+      var a = (i * Math.PI * 2) / tierCount;
+      var pInner = createChenilleSunflowerPetal(1.72, 0.62, petalMat, {
+        cupArch: 0.24,
+        tipDroop: 0.28,
+        baseColor: baseHex,
+        rimColor: rimHex
+      });
+      pInner.position.set(Math.sin(a) * 0.74, Math.cos(a) * 0.74, 0.14);
+      pInner.rotation.z = -a;
+      pInner.rotation.x = 0.24;
+      head.add(pInner);
+    }
+    // Outer ray layer (staggered, broader, graceful outward droop)
+    for (var j = 0; j < tierCount; j++) {
+      var aj = (j * Math.PI * 2) / tierCount + Math.PI / tierCount;
+      var pOuter = createChenilleSunflowerPetal(1.92, 0.68, petalMat, {
+        cupArch: 0.20,
+        tipDroop: 0.42,
+        baseColor: baseHex,
+        rimColor: rimHex
+      });
+      pOuter.position.set(Math.sin(aj) * 0.82, Math.cos(aj) * 0.82, 0.02);
+      pOuter.rotation.z = -aj;
+      pOuter.rotation.x = -0.02;
+      head.add(pOuter);
+    }
+
+    // Back Calyx: 6 plump green chenille sepal loops + wrapped stem collar
+    var calyxMat = new THREE.MeshStandardMaterial({
+      color: 0x3a6b28,
+      roughness: 0.92,
+      metalness: 0.02
+    });
+    var sepalGeom = new THREE.SphereGeometry(0.29, 10, 8);
+    sepalGeom.scale(1.18, 2.35, 0.7);
+    var calyxCount = 6;
+    for (var k = 0; k < calyxCount; k++) {
+      var ak = (k * Math.PI * 2) / calyxCount;
+      var sepal = new THREE.Mesh(sepalGeom, calyxMat);
+      sepal.position.set(Math.sin(ak) * 0.62, Math.cos(ak) * 0.62, -0.14);
+      sepal.rotation.z = -ak;
+      sepal.rotation.x = 0.48;
+      head.add(sepal);
+    }
+
+    var collarGeom = new THREE.CylinderGeometry(0.24, 0.12, 0.42, 10);
+    var collar = new THREE.Mesh(collarGeom, calyxMat);
+    collar.position.set(0, 0, -0.34);
+    collar.rotation.x = Math.PI / 2;
+    head.add(collar);
 
     group.add(head);
     return group;
