@@ -2313,6 +2313,58 @@ footer strong {
   }
 }
 
+@media (min-width: 721px) and (max-width: 850px) {
+  .site-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand cart"
+      "nav nav";
+    gap: 8px 12px;
+    min-height: 0;
+    padding: 10px 24px;
+  }
+
+  .site-nav {
+    grid-area: nav;
+    justify-content: flex-start;
+    gap: 18px;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+
+  .site-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .site-nav > * {
+    flex: 0 0 auto;
+  }
+
+  .header-actions {
+    grid-area: cart;
+  }
+
+  .hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "copy"
+      "photo";
+    gap: 24px;
+  }
+
+  .hero-copy {
+    width: min(100%, 520px);
+    margin: 0 auto;
+  }
+
+  .hero-image {
+    width: min(100%, 440px);
+    max-height: 56svh;
+    justify-self: center;
+  }
+}
+
 /* =========================================================
    Shop Presets Section (ช่อสำเร็จรูปจากรูปจริงของร้าน)
    ========================================================= */
