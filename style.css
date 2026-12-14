@@ -2152,16 +2152,25 @@ footer strong {
 
   .site-nav {
     grid-area: nav;
+    min-width: 0;
     justify-content: flex-start;
+    flex-wrap: wrap;
     gap: 18px;
-    overflow-x: auto;
+    overflow: visible;
     font-size: 12px;
     white-space: nowrap;
-    scrollbar-width: none;
   }
 
-  .site-nav::-webkit-scrollbar {
-    display: none;
+  .site-nav > * { flex: 0 0 auto; }
+
+  .nav-dropdown {
+    position: static;
+  }
+
+  .nav-dropdown-menu {
+    top: calc(100% + 1px);
+    right: 18px;
+    width: min(210px, calc(100vw - 36px));
   }
 
   .header-actions {
@@ -2326,19 +2335,26 @@ footer strong {
 
   .site-nav {
     grid-area: nav;
+    min-width: 0;
     justify-content: flex-start;
+    flex-wrap: wrap;
     gap: 18px;
-    overflow-x: auto;
+    overflow: visible;
     white-space: nowrap;
-    scrollbar-width: none;
-  }
-
-  .site-nav::-webkit-scrollbar {
-    display: none;
   }
 
   .site-nav > * {
     flex: 0 0 auto;
+  }
+
+  .nav-dropdown {
+    position: static;
+  }
+
+  .nav-dropdown-menu {
+    top: calc(100% + 1px);
+    right: 24px;
+    width: min(210px, calc(100vw - 48px));
   }
 
   .header-actions {
