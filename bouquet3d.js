@@ -366,33 +366,117 @@
     return new THREE.Mesh(geometry, material);
   }
 
+  var chenilleFiberTexture = null;
+  function createChenilleFiberTexture() {
+    if (chenilleFiberTexture) return chenilleFiberTexture;
+    if (typeof document === "undefined" || typeof THREE === "undefined") return null;
+    var canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, 128, 128);
+    for (var i = 0; i < 900; i++) {
+      var x = (i * 73) % 128;
+      var y = (i * 137) % 128;
+      var shade = 90 + ((i * 53) % 140);
+      ctx.fillStyle = "rgb(" + shade + "," + shade + "," + shade + ")";
+      ctx.fillRect(x, y, 2, 1);
+    }
+    chenilleFiberTexture = new THREE.CanvasTexture(canvas);
+    chenilleFiberTexture.wrapS = THREE.RepeatWrapping;
+    chenilleFiberTexture.wrapT = THREE.RepeatWrapping;
+    chenilleFiberTexture.repeat.set(3, 4);
+    return chenilleFiberTexture;
+  }
+
+  function createChenilleLeaf(length, halfWidth, material) {
+    var rows = 28;
+    var columns = 16;
+    var positions = [];
+    var uvs = [];
+    var indices = [];
+
+    for (var row = 0; row <= rows; row++) {
+      var t = row / rows;
+      var baseTaper = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, 0.72))), 0.58);
+      var scallop = 0.09 * Math.abs(Math.sin(t * Math.PI * 8)) * Math.sin(Math.PI * t);
+      var width = halfWidth * Math.max(0.06, baseTaper) + scallop;
+
+      for (var column = 0; column <= columns; column++) {
+        var across = (column / columns) * 2 - 1;
+        var curve = Math.sin(Math.PI * t);
+        // Herringbone V-chevron ribs angled outward toward leaf tip
+        var vCoord = t * 8 - Math.abs(across) * 2.4;
+        var ribZ = 0.055 * Math.cos(vCoord * Math.PI * 2) * curve;
+        var midribZ = 0.06 * Math.exp(-across * across * 18) * curve;
+        var archZ = Math.sin(t * Math.PI * 0.85) * 0.14 - Math.pow(t, 2.1) * 0.22;
+        positions.push(across * width, t * length, archZ + ribZ + midribZ);
+        uvs.push((across + 1) * 0.5, t);
+      }
+    }
+
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < columns; c++) {
+        var a = r * (columns + 1) + c;
+        var b = a + columns + 1;
+        var d = a + 1;
+        var next = b + 1;
+        indices.push(a, d, b, d, next, b);
+      }
+    }
+
+    var geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return new THREE.Mesh(geometry, material);
+  }
+
   function buildSunflower(variantColorHex) {
     var group = new THREE.Group();
     var stemLen = 10.8;
-    var stem = createStem(stemLen, 0.09, 0.11);
+    var bumpTex = createChenilleFiberTexture();
+
+    // Wrapped matte dark-green chenille stem extending into calyx joint
+    var stemGeom = new THREE.CylinderGeometry(0.11, 0.13, stemLen + 0.08, 10);
+    stemGeom.translate(0, (stemLen + 0.08) / 2, 0);
+    var stemMat = new THREE.MeshStandardMaterial({
+      color: 0x2b5320,
+      roughness: 0.94,
+      metalness: 0.02,
+      bumpMap: bumpTex,
+      bumpScale: 0.04
+    });
+    var stem = new THREE.Mesh(stemGeom, stemMat);
     group.add(stem);
 
-    // 2 broad matte-green chenille leaves (left & right)
+    // 2 broad herringbone chenille leaves just below the flower head (visible above wrapper rim)
     var leafMat = new THREE.MeshStandardMaterial({
       color: 0x2f5e24,
       roughness: 0.92,
       metalness: 0.02,
+      bumpMap: bumpTex,
+      bumpScale: 0.06,
       side: THREE.DoubleSide
     });
-    var sunflowerLeafLeft = createCurvedPetal(2.75, 0.55, leafMat, 0.1, 0.09);
-    sunflowerLeafLeft.position.set(-0.14, 8.5, 0.08);
-    sunflowerLeafLeft.rotation.set(0.32, 0.5, 0.98);
+    var sunflowerLeafLeft = createChenilleLeaf(2.65, 0.62, leafMat);
+    sunflowerLeafLeft.position.set(-0.08, 6.45, 0.04);
+    sunflowerLeafLeft.rotation.set(0.26, 0.42, 0.98);
     group.add(sunflowerLeafLeft);
 
-    var sunflowerLeafRight = createCurvedPetal(2.65, 0.52, leafMat, 0.1, 0.09);
-    sunflowerLeafRight.position.set(0.14, 9.0, 0.06);
-    sunflowerLeafRight.rotation.set(0.28, -0.45, -0.95);
+    var sunflowerLeafRight = createChenilleLeaf(2.55, 0.58, leafMat);
+    sunflowerLeafRight.position.set(0.08, 6.95, 0.04);
+    sunflowerLeafRight.rotation.set(0.24, -0.4, -0.95);
     group.add(sunflowerLeafRight);
 
-    // Flower head group facing slightly toward viewer
+    // Flower head group pivoted at stem-calyx joint, tilted slightly upward
     var head = new THREE.Group();
-    head.position.y = stemLen;
-    head.rotation.x = 0.36;
+    head.position.set(0, stemLen, 0);
+    head.rotation.x = -0.64;
 
     // Fluffy coiled dark-brown center dome
     var discBaseGeom = new THREE.SphereGeometry(0.88, 20, 14);
@@ -403,7 +487,7 @@
       metalness: 0.02
     });
     var discBase = new THREE.Mesh(discBaseGeom, discBaseMat);
-    discBase.position.z = 0.14;
+    discBase.position.z = 0.46;
     head.add(discBase);
 
     var nubMat1 = new THREE.MeshStandardMaterial({ color: 0x3b2116, roughness: 0.96, metalness: 0.02 });
@@ -415,7 +499,7 @@
     for (var n = 0; n < nubCount; n++) {
       var nr = 0.78 * Math.sqrt((n + 0.5) / nubCount);
       var na = n * goldenAngle;
-      var nz = 0.22 + (1 - (nr / 0.82) * (nr / 0.82)) * 0.24;
+      var nz = 0.54 + (1 - (nr / 0.82) * (nr / 0.82)) * 0.24;
       var nub = new THREE.Mesh(nubGeom, n % 2 === 0 ? nubMat1 : nubMat2);
       nub.position.set(Math.cos(na) * nr, Math.sin(na) * nr, nz);
       nub.rotation.z = na;
@@ -442,7 +526,7 @@
         baseColor: baseHex,
         rimColor: rimHex
       });
-      pInner.position.set(Math.sin(a) * 0.74, Math.cos(a) * 0.74, 0.14);
+      pInner.position.set(Math.sin(a) * 0.74, Math.cos(a) * 0.74, 0.46);
       pInner.rotation.z = -a;
       pInner.rotation.x = 0.24;
       head.add(pInner);
@@ -456,17 +540,19 @@
         baseColor: baseHex,
         rimColor: rimHex
       });
-      pOuter.position.set(Math.sin(aj) * 0.82, Math.cos(aj) * 0.82, 0.02);
+      pOuter.position.set(Math.sin(aj) * 0.82, Math.cos(aj) * 0.82, 0.34);
       pOuter.rotation.z = -aj;
       pOuter.rotation.x = -0.02;
       head.add(pOuter);
     }
 
-    // Back Calyx: 6 plump green chenille sepal loops + wrapped stem collar
+    // Back Calyx: 6 plump green chenille sepal loops + seamless stem-collar joint
     var calyxMat = new THREE.MeshStandardMaterial({
       color: 0x3a6b28,
       roughness: 0.92,
-      metalness: 0.02
+      metalness: 0.02,
+      bumpMap: bumpTex,
+      bumpScale: 0.05
     });
     var sepalGeom = new THREE.SphereGeometry(0.29, 10, 8);
     sepalGeom.scale(1.18, 2.35, 0.7);
@@ -474,17 +560,22 @@
     for (var k = 0; k < calyxCount; k++) {
       var ak = (k * Math.PI * 2) / calyxCount;
       var sepal = new THREE.Mesh(sepalGeom, calyxMat);
-      sepal.position.set(Math.sin(ak) * 0.62, Math.cos(ak) * 0.62, -0.14);
+      sepal.position.set(Math.sin(ak) * 0.62, Math.cos(ak) * 0.62, 0.2);
       sepal.rotation.z = -ak;
       sepal.rotation.x = 0.48;
       head.add(sepal);
     }
 
-    var collarGeom = new THREE.CylinderGeometry(0.24, 0.12, 0.42, 10);
+    var collarGeom = new THREE.CylinderGeometry(0.26, 0.14, 0.44, 10);
     var collar = new THREE.Mesh(collarGeom, calyxMat);
-    collar.position.set(0, 0, -0.34);
+    collar.position.set(0, 0, 0.10);
     collar.rotation.x = Math.PI / 2;
     head.add(collar);
+
+    var jointGeom = new THREE.SphereGeometry(0.16, 10, 8);
+    var joint = new THREE.Mesh(jointGeom, calyxMat);
+    joint.position.set(0, 0, -0.02);
+    head.add(joint);
 
     group.add(head);
     return group;

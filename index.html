@@ -12,40 +12,56 @@
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href="#top" aria-label="กลับไปด้านบน">🌸 LoVe Gift</a>
+      <a class="brand" href="#top" aria-label="กลับไปด้านบน">🌸 LoVe Gift <span class="brand-pronunciation">(โลวี่ กิฟท์)</span></a>
       <nav class="site-nav" aria-label="เมนูหลัก">
-        <a href="#builder" class="nav-highlight">จัดช่อ</a>
+        <a href="#builder" class="nav-highlight">จัดช่อเอง</a>
         <a href="#presets-section">ช่อสำเร็จรูป</a>
-        <a href="#catalog">เมนู</a>
-        <a href="#birthday" class="nav-birthday">วันเกิด</a>
+        <a href="#catalog">เมนูยอดฮิต</a>
+        <details class="nav-dropdown">
+          <summary>สินค้าตามเทศกาล</summary>
+          <ul class="nav-dropdown-menu">
+            <li>วันเกิด</li>
+            <li>วาเลนไทน์</li>
+            <li>ปีใหม่</li>
+            <li>ครบรอบ</li>
+            <li>วันพ่อ</li>
+            <li>วันแม่</li>
+            <li>กระเช้า</li>
+          </ul>
+        </details>
       </nav>
       <div class="header-actions">
-        <button type="button" class="header-action-btn" id="btn-reset-bouquet" title="เริ่มจัดช่อใหม่">↺ รีเซ็ต</button>
-        <button type="button" class="header-action-btn" id="btn-surprise" title="สุ่มจัดช่อสวยๆ อัตโนมัติ">🎲 สุ่มช่อ</button>
-        <button type="button" class="top-price-pill" id="top-price-pill" title="ดูสรุปและสั่งซื้อ">ช่อนี้ ฿108</button>
+        <button type="button" class="top-price-pill" id="top-price-pill" title="เปิดตะกร้าสินค้า" aria-label="ตะกร้าสินค้า มี 0 ชิ้น">ตะกร้า (0)</button>
       </div>
     </header>
 
     <main id="top">
       <section class="hero" aria-labelledby="hero-title">
-        <img
-          class="hero-image"
-          src="assets/images/hero-flowers.webp"
-          alt="ช่อดอกไม้แฮนด์เมดหลากสีจากร้าน LoVe Gift"
-          width="400"
-          height="500"
-        />
-        <div class="hero-copy">
-          <p class="eyebrow">ช่อดอกไม้ราคานักศึกษา</p>
-          <h1 id="hero-title">LoVe Gift</h1>
-          <p>
-            ของขวัญชิ้นเล็กที่ตั้งใจทำให้ทุกวันพิเศษขึ้น เลือกสีได้
-            ห่อช่อฟรี และนัดรับในมหาวิทยาลัย
-          </p>
-          <div class="hero-actions">
-            <a class="button button-primary" href="#builder">ลองจัดช่อเอง ✨</a>
-            <a class="button button-secondary" href="#catalog">ดูสินค้า</a>
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <p class="eyebrow">🌸 ช่อดอกไม้ราคานักศึกษา · เริ่มต้น 39฿</p>
+            <h1 id="hero-title">LoVe Gift <span class="brand-pronunciation">(โลวี่ กิฟท์)</span></h1>
+            <p class="hero-tagline">
+              <span>ของขวัญแฮนด์เมด มีชิ้นเดียวบนโลก<br />มีทั้งแบบสั่งทำและแบบสำเร็จรูป</span>
+              <strong>ของขวัญน่ารัก ราคาน่ารัก<br />สำหรับคนที่เรารัก</strong>
+            </p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="#builder">ลองจัดช่อเอง</a>
+              <a class="button button-secondary" href="#presets-section">ดูช่อสำเร็จรูป</a>
+            </div>
+            <ul class="hero-proof" aria-label="จุดเด่นของร้าน">
+              <li>ห่อฟรี</li>
+              <li>นัดรับใน ม.</li>
+              <li>ราคาเริ่มต้น 39฿</li>
+            </ul>
           </div>
+          <img
+            class="hero-image"
+            src="assets/images/hero-love-gift.png"
+            alt="ช่อดอกไม้สีเหลืองและสีขาวห่อกระดาษสีชมพู"
+            width="316"
+            height="415"
+          />
         </div>
       </section>
 
@@ -113,6 +129,9 @@
                 <div class="stage-3d-controls" id="stage-3d-controls">
                   <button type="button" class="btn-reset-view" id="btn-reset-view" title="กลับมุมมองหน้าตรง" aria-label="กลับมุมมองหน้าตรง">
                     ↺ รีเซ็ตมุม
+                  </button>
+                  <button type="button" class="btn-camera-mode" id="btn-camera-mode" title="ซ่อนป้ายเพื่อถ่ายรูปช่อ" aria-pressed="false">
+                    📷 โหมดถ่ายรูป
                   </button>
                   <div class="drag-hint-pill" id="drag-hint-pill" aria-hidden="true">
                     <span>ลากหมุนเพื่อดูรอบทิศ · คลิกดอกเพื่อปรับ</span>
@@ -361,6 +380,13 @@
                     <span class="stems-counter-badge" id="stems-counter-badge">🌸 ดอกไม้ในช่อ: 2 ดอก</span>
                     <span class="panel-limit-hint">สูงสุด 9 ก้าน</span>
                   </div>
+                  <div class="studio-action-bar" role="group" aria-label="เครื่องมือจัดช่อด่วน">
+                    <button type="button" class="studio-action-btn" id="btn-surprise" title="สุ่มจัดช่อสวยๆ อัตโนมัติ">🎲 สุ่มช่อ</button>
+                    <button type="button" class="studio-action-btn" id="btn-arrange" title="จัดเรียงดอกไม้อัตโนมัติ">💐 จัดทรง</button>
+                    <button type="button" class="studio-action-btn" id="btn-clear-bouquet" title="ล้างดอกไม้ทั้งหมดในช่อ">🗑 ล้างช่อ</button>
+                    <button type="button" class="studio-action-btn" id="btn-undo-bouquet" title="ย้อนกลับ 1 ขั้น" disabled>↶ ย้อนกลับ</button>
+                    <button type="button" class="studio-action-btn" id="btn-reset-bouquet" title="เริ่มจัดช่อใหม่">↺ รีเซ็ต</button>
+                  </div>
                   <div class="flower-filters" role="group" aria-label="กรองประเภทดอกไม้">
                     <button type="button" class="filter-pill is-active" data-filter="all">ทั้งหมด</button>
                     <button type="button" class="filter-pill" data-filter="single">เดี่ยว</button>
@@ -377,6 +403,7 @@
                         <div class="flower-row-meta">
                           <div class="flower-title-line"><strong>กุหลาบ</strong><span class="flower-price-tag" data-price-for="rose">69.-</span></div>
                           <div class="flower-size-picks" role="group" aria-label="เลือกขนาดกุหลาบ">
+                            <button type="button" class="size-pill" data-flower="rose" data-size="S">S 39.-</button>
                             <button type="button" class="size-pill is-active" data-flower="rose" data-size="M">M 69.-</button>
                             <button type="button" class="size-pill" data-flower="rose" data-size="L">L 89.-</button>
                           </div>
@@ -404,6 +431,7 @@
                           <div class="flower-size-picks" role="group" aria-label="เลือกขนาดทิวลิป">
                             <button type="button" class="size-pill is-active" data-flower="tulip" data-size="S">S 39.-</button>
                             <button type="button" class="size-pill" data-flower="tulip" data-size="M">M 69.-</button>
+                            <button type="button" class="size-pill" data-flower="tulip" data-size="L">L 89.-</button>
                           </div>
                           <div class="flower-color-picks">
                             <button type="button" class="color-dot is-active" data-flower="tulip" data-variant="tulip-pink" title="ชมพูละมุน" style="background: #e91e63;"></button>
@@ -548,7 +576,6 @@
                       </div>
                     </div>
                   </div>
-                  <p class="presets-note sidebar-note">⚠️ ซากุระ และ เยอบีร่า ยังไม่เปิดคำนวณราคา (ทักถามราคาทางแชตได้)</p>
                 </div>
 
                 <!-- TAB 2: Wrap Paper -->
@@ -557,6 +584,20 @@
                   <div class="swatch-subgroup">
                     <span class="swatch-label">สีกระดาษห่อ: <strong id="wrap-color-name">ชมพูบลัช</strong></span>
                     <div class="swatch-list" id="wrap-swatches"></div>
+                  </div>
+                  <div class="spread-control-box">
+                    <div class="spread-control-head">
+                      <span>ความบานทรงช่อ (Top Spread)</span>
+                      <div class="spread-control-actions">
+                        <output id="spread-output">1.20</output>
+                        <button type="button" class="btn-spread-auto" id="btn-spread-auto">Auto</button>
+                      </div>
+                    </div>
+                    <input type="range" id="spread-slider" min="0.4" max="2.4" step="0.05" value="1.2" aria-label="ปรับความบานทรงช่อ" />
+                  </div>
+                  <div class="swatch-subgroup">
+                    <span class="swatch-label">พื้นหลังเวที: <strong id="backdrop-color-name">ครีมอบอุ่น</strong></span>
+                    <div class="swatch-list" id="backdrop-swatches"></div>
                   </div>
                 </div>
 
@@ -633,6 +674,9 @@
                     <pre class="summary-text" id="summary-text">กำลังประมวลผลออเดอร์...</pre>
                   </div>
                   <div class="builder-actions">
+                    <button type="button" class="button button-add-custom" id="btn-add-custom-to-cart" disabled>
+                      เพิ่มช่อนี้ลงตะกร้า
+                    </button>
                     <button type="button" class="button button-copy-order" id="btn-copy-order">
                       📋 คัดลอกสรุปรายการสั่งซื้อ
                     </button>
@@ -670,7 +714,6 @@
           <p class="eyebrow">ช่อสำเร็จรูปจากร้านจริง</p>
           <h2 id="shop-presets-title">ช่อสำเร็จรูป 🏪</h2>
           <p>เลือกจากช่อที่ร้านเคยทำจริง กดเลือกแล้วปรับแต่งเพิ่มเติมได้ทันที</p>
-          <p class="presets-note">⚠️ ซากุระ และ เยอบีร่า — ยังไม่เปิดคำนวณราคา รอเจ้าของร้านแจ้งราคาต่อดอก</p>
         </div>
         <div class="shop-presets-grid" id="shop-presets-grid">
           <!-- filled by renderShopPresets() in script.js -->
@@ -702,49 +745,49 @@
         </div>
 
         <div class="product-grid" aria-label="รายการสินค้าและราคา">
-          <article id="product-daisy" class="product-card">
+          <article id="product-daisy" class="product-card" data-cart-flower="daisy">
             <span class="product-mark mark-blue" aria-hidden="true"></span>
             <h3>Daisy <small>เดซี่</small></h3>
             <p>ช่อดอกเล็กสดใส เหมาะกับของขวัญน่ารัก ๆ</p>
             <strong>เริ่มต้น 39 บาท (S) · สั่งจัดช่อ M/L ได้</strong>
           </article>
-          <article id="product-lily" class="product-card">
+          <article id="product-lily" class="product-card" data-cart-flower="lily">
             <span class="product-mark mark-pink" aria-hidden="true"></span>
             <h3>Lily <small>ลิลลี่</small></h3>
             <p>หวานละมุน เลือกสีให้เข้ากับคนสำคัญได้</p>
             <strong>M 69 · L 89 บาท (เริ่มต้น S 39.-)</strong>
           </article>
-          <article id="product-tulip" class="product-card">
+          <article id="product-tulip" class="product-card" data-cart-flower="tulip">
             <span class="product-mark mark-purple" aria-hidden="true"></span>
             <h3>Tulip <small>ทิวลิป</small></h3>
             <p>เรียบสวย ดูดี เหมาะกับวันพิเศษทุกโอกาส</p>
             <strong>M 69 บาท (เริ่มต้น S 39 · L 89.-)</strong>
           </article>
-          <article id="product-sunflowers" class="product-card">
+          <article id="product-sunflowers" class="product-card" data-cart-flower="sunflower">
             <span class="product-mark mark-yellow" aria-hidden="true"></span>
             <h3>Sunflowers <small>ทานตะวัน</small></h3>
             <p>สดใสและโดดเด่น ส่งกำลังใจได้ดีเสมอ</p>
             <strong>M 89 · L 119 · XL 149 บาท (ช่อเล็ก S 49.-)</strong>
           </article>
-          <article id="product-vegetables" class="product-card">
+          <article id="product-vegetables" class="product-card" data-cart-options="S:39|M:69|L:89" data-cart-name="ช่อผักและผลไม้">
             <span class="product-mark mark-green" aria-hidden="true"></span>
             <h3>Vegetables &amp; Fruits <small>ผักและผลไม้</small></h3>
             <p>ช่อแปลกใหม่ สนุก และไม่เหมือนใคร</p>
             <strong>S 39 · M 69 · L 89 บาท</strong>
           </article>
-          <article id="product-lavender" class="product-card">
+          <article id="product-lavender" class="product-card" data-cart-flower="lavender">
             <span class="product-mark mark-violet" aria-hidden="true"></span>
             <h3>Lavender <small>ลาเวนเดอร์</small></h3>
             <p>โทนสงบ ดูอบอุ่น และมีเสน่ห์แบบเรียบง่าย</p>
             <strong>S 39 บาท</strong>
           </article>
-          <article id="product-rose" class="product-card">
+          <article id="product-rose" class="product-card" data-cart-flower="rose">
             <span class="product-mark mark-red" aria-hidden="true"></span>
             <h3>Rose <small>กุหลาบ</small></h3>
             <p>คลาสสิกสำหรับการบอกความรู้สึกดี ๆ</p>
             <strong>M 69 · L 89 บาท (เริ่มต้น S 49.-)</strong>
           </article>
-          <article id="product-pipe" class="product-card">
+          <article id="product-pipe" class="product-card" data-cart-flower="poppy">
             <span class="product-mark mark-coral" aria-hidden="true"></span>
             <h3>Poppy</h3>
             <p>ดอกไม้สีสดสำหรับช่อที่โดดเด่นไม่เหมือนใคร</p>
@@ -809,14 +852,6 @@
             <button class="text-button builder-flower-link" data-flower="rose" type="button">ลองจัดช่อนี้ ✨</button>
           </article>
 
-          <article class="birthday-card day-wednesday">
-            <p class="day-label">🌿 วันพุธ (กลางวัน)</p>
-            <h3>เยอบีร่า</h3>
-            <p>คนเกิดวันพุธกลางวันเป็นคนฉลาด เรียนรู้ไว ปรับตัวเก่ง มีอารมณ์ขัน และมักสร้างรอยยิ้มให้คนรอบข้าง</p>
-            <p>🌼 เยอบีร่า เป็นดอกไม้แห่งความสดใส ความสุข และพลังบวก เหมาะกับบุคลิกของคนวันพุธที่สุด</p>
-            <button class="text-button builder-flower-link" data-flower="daisy" type="button">ลองจัดช่อเดซี่แทน ✨</button>
-          </article>
-
           <article class="birthday-card day-wednesday-night">
             <p class="day-label">🌙 วันพุธ (กลางคืน)</p>
             <h3>ลาเวนเดอร์</h3>
@@ -833,15 +868,6 @@
             <p>🌷 ทิวลิป เป็นสัญลักษณ์ของความสง่างาม ความมั่นคง และความสำเร็จที่ค่อย ๆ เติบโตอย่างงดงาม</p>
             <button class="text-button product-link" data-target="product-tulip" type="button">ดูสินค้า</button>
             <button class="text-button builder-flower-link" data-flower="tulip" type="button">ลองจัดช่อนี้ ✨</button>
-          </article>
-
-          <article class="birthday-card day-friday">
-            <p class="day-label">💖 วันศุกร์</p>
-            <h3>ซากุระ</h3>
-            <p>คนเกิดวันศุกร์มีเสน่ห์ อ่อนหวาน รักสวยรักงาม เข้ากับคนง่าย และมักเป็นที่รักของคนรอบข้าง</p>
-            <p>🌸 ซากุระ เป็นดอกไม้แห่งความรัก ความสุข และช่วงเวลาที่งดงาม เหมือนรอยยิ้มของคนวันศุกร์</p>
-            <a class="text-button" href="#order">ทักถามราคาและคิว</a>
-            <button class="text-button builder-flower-link" data-flower="lily" type="button">ลองจัดช่อโทนนี้ ✨</button>
           </article>
 
           <article class="birthday-card day-saturday">
@@ -883,6 +909,29 @@
       <a href="https://www.instagram.com/lo_ve_gift/" target="_blank" rel="noreferrer">Instagram</a>
       <a href="https://www.tiktok.com/@lovegift_1541" target="_blank" rel="noreferrer">TikTok</a>
     </div>
+
+    <dialog class="cart-dialog" id="cart-dialog" aria-labelledby="cart-title">
+      <div class="cart-panel">
+        <header class="cart-header">
+          <div>
+            <p class="eyebrow">LoVe Gift</p>
+            <h2 id="cart-title">ตะกร้าสินค้า</h2>
+          </div>
+          <button type="button" class="cart-close" id="btn-cart-close" aria-label="ปิดตะกร้า">×</button>
+        </header>
+        <p class="cart-empty" id="cart-empty">ตะกร้ายังว่างอยู่ เลือกช่อที่ชอบแล้วเพิ่มลงตะกร้าได้เลย</p>
+        <div class="cart-items" id="cart-items" hidden></div>
+        <footer class="cart-footer">
+          <div class="cart-total-row"><span>ยอดรวม</span><strong id="cart-total">0 บาท</strong></div>
+          <p class="cart-note">ยอดนี้เป็นราคาประเมิน ยังไม่รวมค่าส่ง ร้านจะยืนยันราคาและคิวทางแชต</p>
+          <button type="button" class="button button-copy-order cart-copy-button" id="btn-cart-copy" disabled>
+            คัดลอกรายการสั่งซื้อ
+          </button>
+          <p class="cart-status" id="cart-status" role="status" aria-live="polite"></p>
+          <button type="button" class="cart-continue-button" id="btn-cart-close-bottom">เลือกสินค้าต่อ</button>
+        </footer>
+      </div>
+    </dialog>
 
     <!-- Pinned Three.js r128 CDN & Procedural 3D Bouquet Visualizer -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

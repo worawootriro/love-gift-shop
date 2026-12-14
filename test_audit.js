@@ -101,6 +101,14 @@ const fn = new Function("document", scriptJs + `
     applyBudgetPreset,
     applyPreset,
     applyShopPreset,
+    rebuildStems,
+    buildFlowerSummaryLines: typeof buildFlowerSummaryLines === "function" ? buildFlowerSummaryLines : undefined,
+    archivedPendingFlowers: typeof archivedPendingFlowers === "object" ? archivedPendingFlowers : undefined,
+    clearBouquet: typeof clearBouquet === "function" ? clearBouquet : undefined,
+    undoBouquet: typeof undoBouquet === "function" ? undoBouquet : undefined,
+    applySpreadFactor: typeof applySpreadFactor === "function" ? applySpreadFactor : undefined,
+    selectStem,
+    applyColorToTargetStem: typeof applyColorToTargetStem === "function" ? applyColorToTargetStem : undefined,
     selectFlowerSize: typeof selectFlowerSize === "function" ? selectFlowerSize : undefined
   };
 `);
@@ -522,6 +530,222 @@ assert(
   bouquet3dJs.includes("sunflowerLeafRight") && bouquet3dJs.includes("sunflowerLeafLeft"),
   "Sunflower stem includes 2 broad opposite leaves"
 );
+assert(
+  bouquet3dJs.includes("function createChenilleLeaf") && bouquet3dJs.includes("function createChenilleFiberTexture"),
+  "bouquet3d.js defines createChenilleLeaf and createChenilleFiberTexture helpers"
+);
+assert(
+  bouquet3dJs.includes("vCoord") && bouquet3dJs.includes("bumpMap"),
+  "Chenille leaves use herringbone V-chevron ribs and procedural bumpMap texture"
+);
+assert(
+  bouquet3dJs.includes("createChenilleLeaf(2.65") && bouquet3dJs.includes("createChenilleLeaf(2.55"),
+  "buildSunflower uses createChenilleLeaf for both leaves"
+);
+assert(
+  bouquet3dJs.includes("head.rotation.x = -0.64"),
+  "Sunflower head tilts slightly upward (head.rotation.x = -0.64)"
+);
+
+// 11. Per-Stem Independent Color Selection
+console.log("\n🎨 Section 11: Per-Stem Independent Color Selection");
+assert(
+  typeof logic.applyColorToTargetStem === "function",
+  "script.js defines applyColorToTargetStem helper"
+);
+if (typeof logic.applyColorToTargetStem === "function") {
+  logic.bouquetState.counts = { rose: 1, tulip: 0, sunflower: 0, daisy: 0, lily: 0, eucalyptus: 0, lavender: 0, poppy: 0 };
+  logic.bouquetState.stems = [];
+  logic.flowerDefinitions.rose.activeVariant = "rose-pink";
+  logic.rebuildStems();
+  assert(logic.bouquetState.stems[0].variantId === "rose-pink", "Rose #1 starts as rose-pink");
+
+  // Add Rose #2, then change color to rose-red
+  logic.bouquetState.counts.rose = 2;
+  logic.rebuildStems();
+  logic.selectStem(1, { openInspector: false });
+  logic.applyColorToTargetStem("rose", "rose-red");
+  assert(
+    logic.bouquetState.stems[0].variantId === "rose-pink" && logic.bouquetState.stems[1].variantId === "rose-red",
+    "Changing Rose #2 to rose-red preserves Rose #1 as rose-pink",
+    `Got [${logic.bouquetState.stems.map((s) => s.variantId).join(", ")}]`
+  );
+
+  // Add a 3rd flower (tulip) -> rebuildStems must preserve existing rose colors
+  logic.bouquetState.counts.tulip = 1;
+  logic.rebuildStems();
+  const roses = logic.bouquetState.stems.filter((s) => s.type === "rose");
+  assert(
+    roses.length === 2 && roses[0].variantId === "rose-pink" && roses[1].variantId === "rose-red",
+    "rebuildStems() preserves existing per-stem colors when adding another flower",
+    `Got [${roses.map((s) => s.variantId).join(", ")}]`
+  );
+
+  // Select Rose #1 (index 0) and change its color to rose-white -> Rose #2 stays rose-red
+  logic.selectStem(0, { openInspector: false });
+  logic.applyColorToTargetStem("rose", "rose-white");
+  const rosesAfter = logic.bouquetState.stems.filter((s) => s.type === "rose");
+  assert(
+    rosesAfter[0].variantId === "rose-white" && rosesAfter[1].variantId === "rose-red",
+    "Selecting Rose #1 and changing color to rose-white does not overwrite Rose #2",
+    `Got [${rosesAfter.map((s) => s.variantId).join(", ")}]`
+  );
+
+  // Order summary groups by flower + color
+  const summaryLines = typeof logic.buildFlowerSummaryLines === "function" ? logic.buildFlowerSummaryLines().join("\n") : "";
+  assert(
+    summaryLines.includes("ขาวบริสุทธิ์") && summaryLines.includes("แดงคลาสสิก"),
+    "buildFlowerSummaryLines() lists both distinct Rose colors separately",
+    summaryLines
+  );
+}
+
+// 12. Per-Stem Independent Size Selection
+console.log("\n📏 Section 12: Per-Stem Independent Size Selection");
+{
+  logic.bouquetState.counts = { rose: 1, tulip: 0, sunflower: 0, daisy: 0, lily: 0, eucalyptus: 0, lavender: 0, poppy: 0 };
+  logic.bouquetState.stems = [];
+  logic.flowerDefinitions.rose.activeSize = "M";
+  logic.flowerDefinitions.rose.pricePerStem = 69;
+  logic.flowerDefinitions.rose.activeVariant = "rose-pink";
+  logic.rebuildStems();
+  assert(logic.bouquetState.stems[0].sizeId === "M", "Rose #1 starts with sizeId 'M'");
+
+  // Add Rose #2, select it, and change size to L
+  logic.bouquetState.counts.rose = 2;
+  logic.rebuildStems();
+  logic.selectStem(1, { openInspector: false });
+  logic.selectFlowerSize("rose", "L");
+  assert(
+    logic.bouquetState.stems[0].sizeId === "M" && logic.bouquetState.stems[1].sizeId === "L",
+    "Changing Rose #2 to L preserves Rose #1 as M",
+    `Got [${logic.bouquetState.stems.map((s) => s.sizeId).join(", ")}]`
+  );
+  assert(
+    logic.bouquetState.stems[0].sizeScale === 1.0 && logic.bouquetState.stems[1].sizeScale === 1.15,
+    "Rose #1 keeps sizeScale 1.0 while Rose #2 has sizeScale 1.15"
+  );
+  assert(
+    logic.calculatePrice() === 158,
+    "calculatePrice() sums per-stem sizes: M (69) + L (89) = 158",
+    `Got ${logic.calculatePrice()}`
+  );
+
+  // Add a 3rd flower (tulip) -> rebuildStems preserves Rose #1 (M) and Rose #2 (L)
+  logic.bouquetState.counts.tulip = 1;
+  logic.flowerDefinitions.tulip.activeSize = "S";
+  logic.rebuildStems();
+  const rosesSize = logic.bouquetState.stems.filter((s) => s.type === "rose");
+  assert(
+    rosesSize.length === 2 && rosesSize[0].sizeId === "M" && rosesSize[1].sizeId === "L",
+    "rebuildStems() preserves existing per-stem sizes when adding another flower"
+  );
+  const sizeSummary = typeof logic.buildFlowerSummaryLines === "function" ? logic.buildFlowerSummaryLines().join("\n") : "";
+  assert(
+    sizeSummary.includes("ไซซ์ M") && sizeSummary.includes("ไซซ์ L"),
+    "buildFlowerSummaryLines() lists both Rose sizes (M and L) separately",
+    sizeSummary
+  );
+}
+
+// 13. Canva Sync: Rose S / Tulip L, Unpriced Flowers Removed from UI (Data Preserved), & New Shop Presets
+console.log("\n🌸 Section 13: Canva Sync (Sizes, Archived Flowers, New Shop Presets)");
+{
+  const roseSizes = logic.flowerDefinitions.rose.sizes || [];
+  assert(
+    roseSizes.length === 3 && roseSizes.some((s) => s.id === "S" && s.price === 39),
+    "Rose has 3 sizes including S 39.-",
+    JSON.stringify(roseSizes)
+  );
+  assert(
+    indexHtml.includes('data-flower="rose" data-size="S"'),
+    "HTML has Rose S 39.- size pill"
+  );
+
+  const tulipSizes = logic.flowerDefinitions.tulip.sizes || [];
+  assert(
+    tulipSizes.length === 3 && tulipSizes.some((s) => s.id === "L" && s.price === 89),
+    "Tulip has 3 sizes including L 89.-",
+    JSON.stringify(tulipSizes)
+  );
+  assert(
+    indexHtml.includes('data-flower="tulip" data-size="L"'),
+    "HTML has Tulip L 89.- size pill"
+  );
+
+  assert(
+    !indexHtml.includes("ซากุระ") && !indexHtml.includes("เยอบีร่า"),
+    "index.html removes unavailable flowers (ซากุระ, เยอบีร่า) from visible UI"
+  );
+  assert(
+    logic.archivedPendingFlowers &&
+      logic.archivedPendingFlowers.sakura &&
+      logic.archivedPendingFlowers.gerbera,
+    "script.js preserves ซากุระ and เยอบีร่า data in archivedPendingFlowers"
+  );
+
+  assert(
+    Array.isArray(logic.shopPresets) && logic.shopPresets.length >= 19,
+    `shopPresets includes new Canva bouquets (>= 19, got ${logic.shopPresets.length})`
+  );
+  const missingPresetImgs = logic.shopPresets
+    .map((sp) => sp.image)
+    .filter((imgPath) => !fs.existsSync(path.join(__dirname, imgPath)));
+  assert(
+    missingPresetImgs.length === 0,
+    "All shopPresets image files exist on disk",
+    `Missing: ${missingPresetImgs.join(", ")}`
+  );
+}
+
+// 14. Posy Studio Controls (Spread, Arrange, Clear, Undo, Backdrop, Camera Mode)
+console.log("\n✨ Section 14: Posy Studio Controls");
+{
+  assert(
+    styleCss.includes("#builder") && styleCss.includes("scroll-margin-top"),
+    "CSS sets scroll-margin-top on #builder so sticky header does not overlap"
+  );
+  assert(
+    indexHtml.includes('id="spread-slider"') && indexHtml.includes('id="btn-spread-auto"'),
+    "HTML has Top Spread slider and Auto reset button"
+  );
+  assert(
+    indexHtml.includes('id="btn-arrange"') &&
+      indexHtml.includes('id="btn-clear-bouquet"') &&
+      indexHtml.includes('id="btn-undo-bouquet"'),
+    "HTML has Arrange, Clear, and Undo bouquet action buttons"
+  );
+  assert(
+    indexHtml.includes('id="btn-camera-mode"') && indexHtml.includes('id="backdrop-swatches"'),
+    "HTML has Camera Mode toggle and Canvas Backdrop swatches"
+  );
+  assert(
+    typeof logic.clearBouquet === "function" &&
+      typeof logic.undoBouquet === "function" &&
+      typeof logic.applySpreadFactor === "function",
+    "script.js defines clearBouquet, undoBouquet, and applySpreadFactor"
+  );
+  if (typeof logic.clearBouquet === "function" && typeof logic.undoBouquet === "function") {
+    logic.bouquetState.counts = { rose: 2, tulip: 1, sunflower: 0, daisy: 0, lily: 0, eucalyptus: 0, lavender: 0, poppy: 0 };
+    logic.bouquetState.stems = [];
+    logic.rebuildStems();
+    logic.applySpreadFactor(1.8);
+    assert(
+      Math.abs(logic.bouquetState.stems[0].x) > 0.5,
+      "applySpreadFactor(1.8) widens stem x spread"
+    );
+    logic.clearBouquet();
+    assert(
+      logic.getTotalStems() === 0 && logic.bouquetState.stems.length === 0,
+      "clearBouquet() clears all stems to 0"
+    );
+    logic.undoBouquet();
+    assert(
+      logic.getTotalStems() === 3 && logic.bouquetState.stems.length === 3,
+      "undoBouquet() restores previous bouquet state after Clear"
+    );
+  }
+}
 
 console.log("\n=========================================");
 console.log(`Summary: ${passed} PASSED, ${failed} FAILED`);
