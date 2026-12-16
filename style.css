@@ -398,21 +398,6 @@ a {
   background: var(--paper);
 }
 
-.catalog-visuals {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 400px));
-  justify-content: center;
-  gap: 24px;
-  margin-bottom: 42px;
-}
-
-.catalog-visuals img {
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-  box-shadow: 0 12px 32px rgba(76, 52, 64, 0.1);
-}
-
 .product-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -515,55 +500,6 @@ a {
   background: #fff4f7;
 }
 
-.featured-section {
-  background: #f7f2ed;
-}
-
-.compact-heading {
-  margin-bottom: 30px;
-}
-
-.featured-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 360px));
-  justify-content: center;
-  gap: 22px;
-}
-
-.featured-grid article {
-  position: relative;
-  overflow: hidden;
-  border-radius: 8px;
-  background: white;
-  box-shadow: 0 12px 34px rgba(76, 52, 64, 0.1);
-}
-
-.featured-grid img {
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-}
-
-.featured-grid article div {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  padding: 26px 20px 18px;
-  color: white;
-  background: linear-gradient(transparent, rgba(32, 24, 28, 0.86));
-}
-
-.featured-grid h3,
-.featured-grid p {
-  margin: 0;
-}
-
-.featured-grid p {
-  margin-top: 3px;
-  font-size: 13px;
-}
-
 .birthday-section {
   background: #fffdf9;
 }
@@ -578,7 +514,7 @@ a {
 
 .birthday-card {
   display: flex;
-  min-height: 440px;
+  min-height: 330px;
   flex-direction: column;
   padding: 24px;
   border-top: 5px solid var(--accent);
@@ -622,10 +558,8 @@ a {
 .day-sunday { --accent: #efb72b; --accent-dark: #805b00; --card-bg: #fff8df; }
 .day-monday { --accent: #c892b3; --accent-dark: #7b4767; --card-bg: #fbf1f8; }
 .day-tuesday { --accent: #dc5b65; --accent-dark: #8b2630; --card-bg: #fff0f1; }
-.day-wednesday { --accent: #74aa65; --accent-dark: #3e7234; --card-bg: #f0f8ee; }
 .day-wednesday-night { --accent: #8166a8; --accent-dark: #59417e; --card-bg: #f4f0fa; }
 .day-thursday { --accent: #dc8c56; --accent-dark: #8b4b25; --card-bg: #fff4ec; }
-.day-friday { --accent: #e78aa6; --accent-dark: #984664; --card-bg: #fff0f5; }
 .day-saturday { --accent: #52515a; --accent-dark: #2d2c32; --card-bg: #f1f1f3; }
 
 .order-section {
@@ -2261,17 +2195,10 @@ footer strong {
     font-size: 30px;
   }
 
-  .catalog-visuals,
-  .featured-grid,
   .product-grid,
   .birthday-grid,
   .order-section {
     grid-template-columns: 1fr;
-  }
-
-  .catalog-visuals img {
-    width: min(400px, 100%);
-    justify-self: center;
   }
 
   .product-card {
@@ -2280,11 +2207,6 @@ footer strong {
 
   .product-card p {
     min-height: 0;
-  }
-
-  .featured-grid article {
-    width: min(400px, 100%);
-    justify-self: center;
   }
 
   .birthday-card {

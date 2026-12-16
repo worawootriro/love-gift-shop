@@ -213,6 +213,18 @@ const bouquetPresets = {
     variantOverrides: {},
     meaning: "ลิลลี่: อ่อนหวาน บริสุทธิ์ และความจริงใจจากหัวใจ (1 ดอก + แซม · 69.-)"
   },
+  lavender: {
+    name: "ช่อลาเวนเดอร์",
+    counts: { rose: 0, tulip: 0, sunflower: 0, daisy: 0, lily: 0, poppy: 0, lavender: 1, eucalyptus: 0 },
+    variantOverrides: { lavender: "lavender" },
+    meaning: "ลาเวนเดอร์: ดอกโทนม่วงสำหรับช่อเรียบสงบ (1 ดอก · 39.-)"
+  },
+  poppy: {
+    name: "ช่อป๊อปปี้",
+    counts: { rose: 0, tulip: 0, sunflower: 0, daisy: 0, lily: 0, poppy: 1, lavender: 0, eucalyptus: 0 },
+    variantOverrides: { poppy: "poppy-pink" },
+    meaning: "ป๊อปปี้: ดอกสีสดสำหรับช่อที่มีจุดเด่น (1 ดอก · 89.-)"
+  },
   mixed: {
     name: "ช่อรวมมิตรยอดนิยม",
     counts: { rose: 1, tulip: 1, sunflower: 0, daisy: 0, lily: 0, poppy: 0, lavender: 0, eucalyptus: 0 },
@@ -1518,7 +1530,7 @@ function renderShopPresets() {
         <p class="shop-preset-desc">${sp.description}</p>
         <p class="shop-preset-price">${sp.price}.-</p>
         <div class="preset-actions">
-          <button type="button" class="btn-use-preset" data-preset-id="${sp.id}">ลองจัดแบบนี้ ✨</button>
+          <button type="button" class="btn-use-preset" data-preset-id="${sp.id}">ใช้แบบนี้จัดช่อ</button>
           <button type="button" class="btn-add-preset" data-preset-id="${sp.id}">เพิ่มลงตะกร้า</button>
         </div>
       </div>
