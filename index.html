@@ -680,6 +680,14 @@
                     <button type="button" class="button button-copy-order" id="btn-copy-order">
                       📋 คัดลอกสรุปรายการสั่งซื้อ
                     </button>
+                    <div class="share-save-row">
+                      <button type="button" class="button-secondary-pill" id="btn-save-bouquet-img">
+                        📸 เซฟรูปช่อ
+                      </button>
+                      <button type="button" class="button-secondary-pill" id="btn-share-link">
+                        🔗 แชร์ลิงก์ช่อ
+                      </button>
+                    </div>
                     <div class="social-order-group">
                       <a class="button button-instagram" href="https://www.instagram.com/lo_ve_gift/" target="_blank" rel="noreferrer">
                         สั่งทาง Instagram
@@ -732,25 +740,25 @@
             <span class="product-mark mark-blue" aria-hidden="true"></span>
             <h3>Daisy <small>เดซี่</small></h3>
             <p>ดอกเล็กสีสด เหมาะกับช่อเบา ๆ</p>
-            <strong>เริ่มต้น 39 บาท (S) · สั่งจัดช่อ M/L ได้</strong>
+            <strong>S 39 บาท</strong>
           </article>
           <article id="product-lily" class="product-card" data-cart-flower="lily">
             <span class="product-mark mark-pink" aria-hidden="true"></span>
             <h3>Lily <small>ลิลลี่</small></h3>
             <p>เลือกสีลิลลี่ให้เข้ากับโทนช่อได้</p>
-            <strong>M 69 · L 89 บาท (เริ่มต้น S 39.-)</strong>
+            <strong>M 69 · L 89 บาท</strong>
           </article>
           <article id="product-tulip" class="product-card" data-cart-flower="tulip">
             <span class="product-mark mark-purple" aria-hidden="true"></span>
             <h3>Tulip <small>ทิวลิป</small></h3>
             <p>ทรงเรียบ มีให้เลือกหลายสี</p>
-            <strong>M 69 บาท (เริ่มต้น S 39 · L 89.-)</strong>
+            <strong>S 39 · M 69 · L 89 บาท</strong>
           </article>
           <article id="product-sunflowers" class="product-card" data-cart-flower="sunflower">
             <span class="product-mark mark-yellow" aria-hidden="true"></span>
             <h3>Sunflowers <small>ทานตะวัน</small></h3>
             <p>สีเหลืองเด่น ใช้เป็นดอกหลักของช่อ</p>
-            <strong>M 89 · L 119 · XL 149 บาท (ช่อเล็ก S 49.-)</strong>
+            <strong>M 89 · L 119 · XL 149 บาท</strong>
           </article>
           <article id="product-vegetables" class="product-card" data-cart-options="S:39|M:69|L:89" data-cart-name="ช่อผักและผลไม้">
             <span class="product-mark mark-green" aria-hidden="true"></span>
@@ -768,11 +776,11 @@
             <span class="product-mark mark-red" aria-hidden="true"></span>
             <h3>Rose <small>กุหลาบ</small></h3>
             <p>มีสีให้เลือก เหมาะกับช่อคลาสสิก</p>
-            <strong>M 69 · L 89 บาท (เริ่มต้น S 49.-)</strong>
+            <strong>S 39 · M 69 · L 89 บาท</strong>
           </article>
           <article id="product-pipe" class="product-card" data-cart-flower="poppy">
             <span class="product-mark mark-coral" aria-hidden="true"></span>
-            <h3>Poppy</h3>
+            <h3>Poppy <small>ป๊อปปี้</small></h3>
             <p>ใช้เพิ่มสีสันและความเด่นให้ช่อ</p>
             <strong>M 89 · L 119 บาท</strong>
           </article>
@@ -837,10 +845,45 @@
         </div>
       </section>
 
+      <section id="reviews-section" class="section reviews-section" aria-labelledby="reviews-title">
+        <div class="section-heading">
+          <p class="eyebrow">LoVe Gift Moments · รีวิวจากลูกค้า</p>
+          <h2 id="reviews-title">เสียงจากคนที่เคยส่งมอบช่อจริง 💐</h2>
+          <p>งานลวดกำมะหยี่แฮนด์เมดทุกช่อ เก็บความทรงจำได้นานไม่เหี่ยว พร้อมห่อและเขียนการ์ดให้ฟรี</p>
+        </div>
+        <div class="reviews-grid">
+          <article class="review-card">
+            <img src="assets/images/shop/imgi_28_819470251_17952138696271286_5063456845261821943_n.jpg" alt="ช่อทานตะวันลวดกำมะหยี่ห่อขาวชมพู" loading="lazy" />
+            <div class="review-body">
+              <p class="review-stars" aria-label="5 ดาว">★★★★★</p>
+              <p class="review-quote">“ทานตะวันน่ารักมากก ลวดกำมะหยี่นุ่มละเอียด ห่อฟรีสวยเกินราคา นัดรับหน้าตึกสะดวกสุดๆ”</p>
+              <span class="review-author">— ลูกค้าวันรับปริญญา · ช่อทานตะวัน M</span>
+            </div>
+          </article>
+          <article class="review-card">
+            <img src="assets/images/shop/canva_lily_pink_130.png" alt="ช่อลิลลี่ชมพูคู่ห่อหนังสือพิมพ์" loading="lazy" />
+            <div class="review-body">
+              <p class="review-stars" aria-label="5 ดาว">★★★★★</p>
+              <p class="review-quote">“ชอบที่ลองจัดช่อ 3 มิติเลือกสีดอกเองก่อนได้ พอของจริงมาคือตรงปกมาก เพื่อนชอบจนเก็บตั้งโต๊ะเลย”</p>
+              <span class="review-author">— ลูกค้าวันเกิดเพื่อน · ช่อลิลลี่ชมพูคู่</span>
+            </div>
+          </article>
+          <article class="review-card">
+            <img src="assets/images/shop/imgi_16_836045322_17953840611271286_5231975374189671469_n.jpg" alt="ช่อทิวลิปชมพูและเดซี่" loading="lazy" />
+            <div class="review-body">
+              <p class="review-stars" aria-label="5 ดาว">★★★★★</p>
+              <p class="review-quote">“งบนักศึกษาก็ได้ช่อดูแพง แม่ค้าเขียนการ์ดให้เรียบร้อย ไม่ต้องวิ่งหาซื้อเพิ่มเลยครับ”</p>
+              <span class="review-author">— ลูกค้าวันครบรอบ · ช่อทิวลิป + เดซี่</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
       <section id="order" class="section order-section">
         <div class="order-copy">
           <p class="eyebrow">สั่งง่าย นัดรับสะดวก</p>
           <h2>วิธีสั่งซื้อ</h2>
+          <p class="queue-status-pill" id="queue-status-pill">🟢 เปิดรับคิวทำช่อ · สั่งล่วงหน้า 2-3 วัน · นัดรับใน ม. ฟรี</p>
           <ol class="order-steps">
             <li><span>1</span><p><strong>เลือกดอกไม้และไซซ์</strong> บอกสีหรือโทนที่ต้องการได้</p></li>
             <li><span>2</span><p><strong>ทักเช็กคิวล่วงหน้า 2-3 วัน</strong> ผ่าน Instagram หรือ TikTok</p></li>

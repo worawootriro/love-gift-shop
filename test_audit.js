@@ -107,6 +107,9 @@ const fn = new Function("document", scriptJs + `
     clearBouquet: typeof clearBouquet === "function" ? clearBouquet : undefined,
     undoBouquet: typeof undoBouquet === "function" ? undoBouquet : undefined,
     applySpreadFactor: typeof applySpreadFactor === "function" ? applySpreadFactor : undefined,
+    encodeBouquetToHash: typeof encodeBouquetToHash === "function" ? encodeBouquetToHash : undefined,
+    decodeBouquetFromHash: typeof decodeBouquetFromHash === "function" ? decodeBouquetFromHash : undefined,
+    showToast: typeof showToast === "function" ? showToast : undefined,
     selectStem,
     applyColorToTargetStem: typeof applyColorToTargetStem === "function" ? applyColorToTargetStem : undefined,
     selectFlowerSize: typeof selectFlowerSize === "function" ? selectFlowerSize : undefined
@@ -745,6 +748,94 @@ console.log("\n✨ Section 14: Posy Studio Controls");
       "undoBouquet() restores previous bouquet state after Clear"
     );
   }
+}
+
+// 15. Phase 1 Boutique Upgrade (Mobile Overflow, Camera Mode Z-Index, Save/Share, Toast, Consistency)
+console.log("\n🚀 Section 15: Phase 1 Boutique Upgrade");
+{
+  assert(
+    bouquet3dJs.includes("preserveDrawingBuffer: true"),
+    "bouquet3d.js enables preserveDrawingBuffer: true for 3D postcard capture"
+  );
+  assert(
+    indexHtml.includes('id="btn-save-bouquet-img"') && indexHtml.includes('id="btn-share-link"'),
+    "HTML has Save Bouquet Postcard and Share Bouquet Link buttons"
+  );
+  assert(
+    !scriptJs.includes("alert("),
+    "script.js replaces blocking alert() with non-blocking toast notifications"
+  );
+  assert(
+    styleCss.includes("object-fit: contain;") && styleCss.includes("z-index: 25;"),
+    "CSS uses object-fit: contain for preset cards and z-index: 25 for .stage-3d-controls"
+  );
+  assert(
+    !indexHtml.includes("S 49.-") && indexHtml.includes("Poppy <small>ป๊อปปี้</small>"),
+    "Catalog copy matches builder pricing (no S 49.-) and includes Thai Poppy subtitle"
+  );
+  assert(
+    typeof logic.encodeBouquetToHash === "function" && typeof logic.decodeBouquetFromHash === "function",
+    "script.js defines encodeBouquetToHash and decodeBouquetFromHash"
+  );
+  if (typeof logic.encodeBouquetToHash === "function" && typeof logic.decodeBouquetFromHash === "function") {
+    logic.bouquetState.counts = { rose: 1, tulip: 1, sunflower: 0, daisy: 0, lily: 0, eucalyptus: 0, lavender: 0, poppy: 0 };
+    logic.bouquetState.stems = [];
+    logic.bouquetState.wrap = "newspaper";
+    logic.bouquetState.ribbon = "wine";
+    logic.rebuildStems();
+    const hash = logic.encodeBouquetToHash();
+    const decoded = logic.decodeBouquetFromHash(hash);
+    assert(
+      decoded && decoded.wrap === "newspaper" && decoded.ribbon === "wine" && decoded.stems.length === 2,
+      "Share link hash encodes and decodes bouquet state accurately"
+    );
+  }
+}
+
+// 16. Phase 2 Viral 3D Chenille Craftsmanship, Studio Lighting & Zero-Clipping
+console.log("\n✨ Section 16: Phase 2 3D Chenille Craftsmanship & Clipping Fix");
+{
+  assert(
+    bouquet3dJs.includes("function createChenilleMaterial"),
+    "bouquet3d.js defines createChenilleMaterial helper for plush velvet/chenille texture"
+  );
+  assert(
+    bouquet3dJs.includes("polygonOffset: true"),
+    "buildWrapping uses polygonOffset: true to prevent paper lapel z-fighting"
+  );
+  assert(
+    bouquet3dJs.includes("group.position.set(0, -0.85, 2.35)"),
+    "buildRibbon positions bow cleanly in front of wrapper cone (no clipping)"
+  );
+  assert(
+    bouquet3dJs.includes("group.position.set(2.65, 2.5, 3.45)"),
+    "buildGreetingCard positions card cleanly in front of right lapel (no clipping)"
+  );
+  assert(
+    bouquet3dJs.includes("ACESFilmicToneMapping"),
+    "Visualizer configures ACESFilmicToneMapping for soft studio lighting"
+  );
+  assert(
+    bouquet3dJs.includes("createCurvedPetal(1.18 * scale, 0.56 * scale, leafMat"),
+    "buildEucalyptus uses cupped chenille leaves instead of flat cylinders"
+  );
+}
+
+// 17. Phase 3 Boutique Brand Polish (Social Proof, Queue Badge, Lookbook Alignment & Footer Contrast)
+console.log("\n💖 Section 17: Phase 3 Boutique Brand Polish");
+{
+  assert(
+    indexHtml.includes('id="reviews-section"') && indexHtml.includes("review-card"),
+    "HTML includes Social Proof reviews section (#reviews-section) with review cards"
+  );
+  assert(
+    indexHtml.includes('id="queue-status-pill"'),
+    "HTML includes Queue & Lead-Time status pill (#queue-status-pill)"
+  );
+  assert(
+    styleCss.includes(".reviews-grid") && styleCss.includes("footer span"),
+    "CSS styles .reviews-grid and improves footer span contrast"
+  );
 }
 
 console.log("\n=========================================");

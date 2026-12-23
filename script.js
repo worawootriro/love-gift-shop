@@ -139,7 +139,7 @@ const flowerDefinitions = {
     ],
     activeVariant: "eucalyptus",
     variants: [
-      { id: "eucalyptus", name: "เขียวเสจ", color: "#78909c" }
+      { id: "eucalyptus", name: "เขียวเสจ", color: "#6b9071" }
     ]
   }
 };
@@ -617,6 +617,153 @@ function renderBackdropSwatches() {
     });
     container.appendChild(btn);
   });
+}
+
+let globalToastTimer = null;
+function showToast(message) {
+  if (typeof document === "undefined" || !document.body) return;
+  let el = document.getElementById("global-toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "global-toast";
+    el.className = "global-toast";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+  el.classList.add("is-visible");
+  clearTimeout(globalToastTimer);
+  globalToastTimer = setTimeout(() => el.classList.remove("is-visible"), 3200);
+}
+
+function encodeBouquetToHash() {
+  const payload = {
+    w: bouquetState.wrap,
+    r: bouquetState.ribbon,
+    m: (bouquetState.message || "").slice(0, 60),
+    s: (bouquetState.stems || []).map((st) => ({
+      t: st.type,
+      v: st.variantId,
+      z: st.sizeId,
+      x: st.x,
+      y: st.y,
+      d: st.z,
+      sc: st.scale,
+      rt: st.rotation,
+      tl: st.tilt
+    }))
+  };
+  const json = JSON.stringify(payload);
+  const b64 = typeof btoa === "function"
+    ? btoa(unescape(encodeURIComponent(json)))
+    : Buffer.from(json, "utf8").toString("base64");
+  return "#b=" + encodeURIComponent(b64);
+}
+
+function decodeBouquetFromHash(hashStr) {
+  if (!hashStr || !hashStr.includes("b=")) return null;
+  try {
+    const raw = hashStr.split("b=")[1].split("&")[0];
+    const b64 = decodeURIComponent(raw);
+    const json = typeof atob === "function"
+      ? decodeURIComponent(escape(atob(b64)))
+      : Buffer.from(b64, "base64").toString("utf8");
+    const data = JSON.parse(json);
+    if (!data || !Array.isArray(data.s)) return null;
+    return {
+      wrap: data.w || "blush",
+      ribbon: data.r || "gold",
+      message: data.m || "",
+      stems: data.s.map((st) => {
+        const sizeObj = getFlowerSizeObj(st.t, st.z);
+        return {
+          type: st.t,
+          variantId: st.v,
+          sizeId: sizeObj.id,
+          x: Number(st.x) || 0,
+          y: Number(st.y) || 0,
+          z: Number(st.d) || 0,
+          scale: Number(st.sc) || 1,
+          sizeScale: sizeObj.sizeScale,
+          rotation: Number(st.rt) || 0,
+          tilt: Number(st.tl) || 0,
+          selected: false
+        };
+      })
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function applySharedBouquetFromHash() {
+  if (typeof window === "undefined" || !window.location || !window.location.hash) return false;
+  const decoded = decodeBouquetFromHash(window.location.hash);
+  if (!decoded || decoded.stems.length === 0) return false;
+  Object.keys(bouquetState.counts).forEach((k) => { bouquetState.counts[k] = 0; });
+  decoded.stems.forEach((st) => {
+    if (bouquetState.counts[st.type] !== undefined) bouquetState.counts[st.type] += 1;
+  });
+  bouquetState.stems = decoded.stems;
+  bouquetState.wrap = decoded.wrap;
+  bouquetState.ribbon = decoded.ribbon;
+  bouquetState.message = decoded.message;
+  bouquetState.activeShopPresetPrice = null;
+  if (cardMessageInput) cardMessageInput.value = decoded.message;
+  updateSwatchesSelection();
+  updateBouquet();
+  return true;
+}
+
+function saveBouquetPostcard() {
+  if (getMainFlowerCount() === 0) {
+    showToast("กรุณาเลือกดอกไม้อย่างน้อย 1 ดอกก่อนเซฟรูปช่อครับ 🌸");
+    return;
+  }
+  const srcCanvas = document.querySelector(".bouquet-3d-canvas");
+  if (!srcCanvas) {
+    showToast("ไม่พบภาพ 3D สำหรับเซฟรูปครับ");
+    return;
+  }
+  const out = document.createElement("canvas");
+  out.width = 900;
+  out.height = 1120;
+  const ctx = out.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, out.height);
+  grad.addColorStop(0, "#fdfcfb");
+  grad.addColorStop(1, "#f7ebf0");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, out.width, out.height);
+
+  ctx.fillStyle = "#20201c";
+  ctx.font = "700 34px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("LoVe Gift · Custom Bouquet", out.width / 2, 68);
+
+  const drawSize = 720;
+  ctx.drawImage(srcCanvas, (out.width - drawSize) / 2, 96, drawSize, drawSize);
+
+  ctx.fillStyle = "#b83b68";
+  ctx.font = "700 30px sans-serif";
+  ctx.fillText(`ยอดรวมประเมิน ${calculatePrice()} บาท (ห่อช่อ + การ์ดฟรี)`, out.width / 2, 872);
+
+  ctx.fillStyle = "#4d4548";
+  ctx.font = "500 20px sans-serif";
+  const lines = buildFlowerSummaryLines().slice(0, 5);
+  lines.forEach((line, i) => {
+    ctx.fillText(line.trim(), out.width / 2, 920 + i * 32);
+  });
+
+  ctx.fillStyle = "#8a787e";
+  ctx.font = "600 18px sans-serif";
+  ctx.fillText("IG: @lo_ve_gift  ·  TikTok: @lovegift_1541", out.width / 2, 1088);
+
+  const link = document.createElement("a");
+  link.download = `lovegift-bouquet-${calculatePrice()}b.png`;
+  link.href = out.toDataURL("image/png");
+  link.click();
+  showToast("📸 เซฟรูปช่อดอกไม้เรียบร้อย! ส่งเข้าแชต IG/TikTok ได้เลย");
 }
 
 function getTotalStemsFromCounts(counts) {
@@ -1727,7 +1874,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => {
       const flower = btn.dataset.flower;
       if (getTotalStems() >= 9) {
-        alert("ขออภัยครับ ช่อขนาดนี้จัดได้สูงสุด 9 ก้าน เพื่อให้ช่อสวยงามและทรงตัวได้ดีครับ 💐");
+        showToast("จัดได้สูงสุด 9 ก้าน เพื่อให้ช่อสวยงามและทรงตัวได้ดีครับ 💐");
         return;
       }
       bouquetState.counts[flower] = (bouquetState.counts[flower] || 0) + 1;
@@ -1839,7 +1986,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (copyBtn) {
     copyBtn.addEventListener("click", async () => {
       if (getMainFlowerCount() === 0) {
-        alert("กรุณาเลือกดอกไม้อย่างน้อย 1 ดอกในช่อก่อนคัดลอกสรุปออเดอร์ครับ 🌸");
+        showToast("กรุณาเลือกดอกไม้อย่างน้อย 1 ดอกก่อนคัดลอกสรุปออเดอร์ครับ 🌸");
         const builderSection = document.getElementById("builder");
         if (builderSection) {
           builderSection.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1974,9 +2121,34 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const btnSaveImg = document.getElementById("btn-save-bouquet-img");
+  if (btnSaveImg) {
+    btnSaveImg.addEventListener("click", saveBouquetPostcard);
+  }
+  const btnShareLink = document.getElementById("btn-share-link");
+  if (btnShareLink) {
+    btnShareLink.addEventListener("click", async () => {
+      if (getMainFlowerCount() === 0) {
+        showToast("กรุณาเลือกดอกไม้อย่างน้อย 1 ดอกก่อนแชร์ลิงก์ช่อครับ 🌸");
+        return;
+      }
+      const hash = encodeBouquetToHash();
+      const shareUrl = `${window.location.origin}${window.location.pathname}${hash}`;
+      window.history.replaceState(null, "", hash);
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast("🔗 คัดลอกลิงก์ช่อดอกไม้แล้ว! ส่งให้เพื่อนหรือร้านเปิดดูได้ทันที");
+      } catch (_) {
+        showToast("🔗 สร้างลิงก์ช่อในแถบที่อยู่แล้ว สามารถคัดลอกส่งได้เลย");
+      }
+    });
+  }
+
   syncCharCount();
   rebuildStems();
-  applyPreset("mixed");
+  if (!applySharedBouquetFromHash()) {
+    applyPreset("mixed");
+  }
 });
 
 function showCopyToast() {
