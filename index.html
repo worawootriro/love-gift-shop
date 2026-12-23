@@ -5,9 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="LoVe Gift ช่อดอกไม้ราคานักศึกษา เลือกสีได้ ห่อช่อฟรี และนัดรับในมหาวิทยาลัย"
+      content="LoVe Gift ช่อดอกไม้ลวดกำมะหยี่แฮนด์เมด เริ่มต้น 39฿ เลือกสีได้ ห่อช่อ+การ์ด+ไฟ LED ฟรี นัดรับฟรีใน มข. และส่งทั่วไทย (ครบ 200.- ส่งฟรี)"
     />
-    <title>LoVe Gift | ช่อดอกไม้สำหรับทุกวันพิเศษ</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="LoVe Gift (โลวี่ กิฟท์) | จัดช่อดอกไม้ 3 มิติ & ของขวัญแฮนด์เมด เริ่มต้น 39฿" />
+    <meta property="og:description" content="ทดลองจัดช่อดอกไม้ 3 มิติเลือกสีเองได้ทุกดอก ห่อช่อ+การ์ด+ไฟ LED ฟรี นัดรับฟรีใน มข. ตจว. ครบ 200.- ส่งฟรี" />
+    <meta property="og:image" content="https://worawootriro.github.io/love-gift-shop/assets/images/hero-bouquet-clean.png" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>" />
+    <title>LoVe Gift | ช่อดอกไม้สำหรับทุกวันพิเศษ (มข. ส่งฟรี · ส่งทั่วไทย)</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -16,17 +21,18 @@
       <nav class="site-nav" aria-label="เมนูหลัก">
         <a href="#builder" class="nav-highlight">จัดช่อเอง</a>
         <a href="#presets-section">ช่อสำเร็จรูป</a>
-        <a href="#catalog">เมนูยอดฮิต</a>
-        <details class="nav-dropdown">
+        <a href="#catalog">เมนูดอกไม้</a>
+        <a href="#more-gifts-section">ของขวัญอื่นๆ</a>
+        <details class="nav-dropdown" id="festival-nav-dropdown">
           <summary>สินค้าตามเทศกาล</summary>
           <ul class="nav-dropdown-menu">
-            <li>วันเกิด</li>
-            <li>วาเลนไทน์</li>
-            <li>ปีใหม่</li>
-            <li>ครบรอบ</li>
-            <li>วันพ่อ</li>
-            <li>วันแม่</li>
-            <li>กระเช้า</li>
+            <li><button type="button" class="festival-nav-btn" data-festival="birthday">🎂 วันเกิด</button></li>
+            <li><button type="button" class="festival-nav-btn" data-festival="valentine">🌹 วาเลนไทน์</button></li>
+            <li><button type="button" class="festival-nav-btn" data-festival="newyear">✨ ปีใหม่ &amp; รับปริญญา</button></li>
+            <li><button type="button" class="festival-nav-btn" data-festival="anniversary">💖 ครบรอบ</button></li>
+            <li><button type="button" class="festival-nav-btn" data-festival="father">🌻 วันพ่อ</button></li>
+            <li><button type="button" class="festival-nav-btn" data-festival="mother">🌸 วันแม่</button></li>
+            <li><button type="button" class="festival-nav-btn" data-festival="basket">🧺 กระถาง &amp; เค้กของขวัญ</button></li>
           </ul>
         </details>
       </nav>
@@ -50,26 +56,26 @@
               <a class="button button-secondary" href="#presets-section">ดูช่อสำเร็จรูป</a>
             </div>
             <ul class="hero-proof" aria-label="จุดเด่นของร้าน">
-              <li>ห่อฟรี</li>
-              <li>นัดรับใน ม.</li>
+              <li>ห่อ + การ์ด + ไฟ LED ฟรี</li>
+              <li>มข. ส่งฟรี · ตจว. ≥200.- ส่งฟรี</li>
               <li>ราคาเริ่มต้น 39฿</li>
             </ul>
           </div>
           <img
             class="hero-image"
-            src="assets/images/hero-love-gift.png"
-            alt="ช่อดอกไม้สีเหลืองและสีขาวห่อกระดาษสีชมพู"
-            width="316"
-            height="415"
+            src="assets/images/hero-bouquet-clean.png"
+            alt="ช่อดอกไม้ลวดกำมะหยี่แฮนด์เมด ลิลลี่ เยอบีร่า ทิวลิป และเดซี่ โทนชมพูพาสเทล"
+            width="640"
+            height="800"
           />
         </div>
       </section>
 
       <section class="benefits" aria-label="จุดเด่นของร้าน">
         <div><strong>39 บาท</strong><span>ราคาเริ่มต้น</span></div>
-        <div><strong>เลือกสีได้</strong><span>จัดให้เข้ากับคนรับ</span></div>
-        <div><strong>ห่อช่อฟรี</strong><span>พร้อมมอบเป็นของขวัญ</span></div>
-        <div><strong>นัดรับใน ม.</strong><span>ตกลงจุดรับทางแชต</span></div>
+        <div><strong>เลือกสีได้ทุกดอก</strong><span>จัดให้เข้ากับคนรับ</span></div>
+        <div><strong>แถมไฟ LED ฟรี</strong><span>ห่อช่อ + โบว์ + การ์ดฟรี</span></div>
+        <div><strong>มข. ส่งฟรี · ส่งทั่วไทย</strong><span>ตจว. 29.- (ครบ 200.- ส่งฟรี)</span></div>
       </section>
 
       <!-- Interactive & Auto Bouquet Builder Section -->
@@ -98,6 +104,14 @@
                     <button type="button" class="inspector-close-btn" id="btn-close-inspector" aria-label="ปิดหน้าต่างปรับแต่ง">✕</button>
                   </div>
                   <div class="stem-controls-body">
+                    <div class="inspector-pick-row" id="inspector-size-row">
+                      <span class="inspector-pick-label">ขนาดดอกนี้</span>
+                      <div class="flower-size-picks" id="inspector-size-picks" role="group" aria-label="เปลี่ยนขนาดดอกที่เลือก"></div>
+                    </div>
+                    <div class="inspector-pick-row" id="inspector-color-row">
+                      <span class="inspector-pick-label">สีดอกนี้</span>
+                      <div class="flower-color-picks" id="inspector-color-picks" role="group" aria-label="เปลี่ยนสีดอกที่เลือก"></div>
+                    </div>
                     <label class="inspector-slider-row">
                       <span>ความยาวก้าน</span>
                       <output data-stem-output="scale">1.00</output>
@@ -298,6 +312,33 @@
                     </g>
                     <g id="flower-poppy-red"><use href="#flower-poppy-pink"/></g>
                     <g id="flower-poppy-white"><use href="#flower-poppy-pink"/></g>
+                    <g id="flower-rose-white"><use href="#flower-rose-pink"/></g>
+                    <g id="flower-rose-blue"><use href="#flower-rose-pink"/></g>
+                    <g id="flower-tulip-white"><use href="#flower-tulip-pink"/></g>
+                    <g id="flower-tulip-orange"><use href="#flower-tulip-pink"/></g>
+                    <g id="flower-tulip-blue"><use href="#flower-tulip-purple"/></g>
+                    <g id="flower-tulip-red"><use href="#flower-tulip-pink"/></g>
+                    <g id="flower-sunflower-orange"><use href="#flower-sunflower"/></g>
+                    <g id="flower-sunflower-pink"><use href="#flower-sunflower"/></g>
+                    <g id="flower-daisy-pink"><use href="#flower-daisy"/></g>
+                    <g id="flower-daisy-blue"><use href="#flower-daisy"/></g>
+                    <g id="flower-lily-white"><use href="#flower-lily"/></g>
+                    <g id="flower-lily-purple"><use href="#flower-lily"/></g>
+                    <g id="flower-lily-red"><use href="#flower-lily"/></g>
+                    <g id="flower-lily-blue"><use href="#flower-lily"/></g>
+                    <g id="flower-gerbera-pink">
+                      <path d="M0 0 Q-1 -85 0 -165" stroke="url(#st-grad)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                      <path d="M-1 -75 Q-22 -86 -25 -73 Q-17 -62 -1 -69 Z" fill="url(#lf-grad)"/>
+                      <g transform="translate(0, -180)">
+                        <circle cx="0" cy="0" r="27" fill="#f497b6"/>
+                        <circle cx="0" cy="0" r="13" fill="#fffdf8"/>
+                        <circle cx="0" cy="0" r="8" fill="#f4c430"/>
+                      </g>
+                    </g>
+                    <g id="flower-gerbera-yellow"><use href="#flower-gerbera-pink"/></g>
+                    <g id="flower-gerbera-orange"><use href="#flower-gerbera-pink"/></g>
+                    <g id="flower-gerbera-white"><use href="#flower-gerbera-pink"/></g>
+                    <g id="flower-gerbera-red"><use href="#flower-gerbera-pink"/></g>
                     <g id="flower-lavender">
                       <path d="M0 0 Q-1 -88 0 -170" stroke="url(#st-grad)" stroke-width="4" fill="none" stroke-linecap="round"/>
                       <path d="M0 -65 Q-24 -81 -28 -68 Q-18 -58 0 -62Z" fill="url(#lf-grad)"/><path d="M0 -95 Q24 -112 29 -98 Q18 -89 0 -91Z" fill="url(#lf-grad)"/>
@@ -378,7 +419,7 @@
                 <div class="sidebar-panel-body is-active" id="tab-flowers" role="tabpanel">
                   <div class="panel-meta-row">
                     <span class="stems-counter-badge" id="stems-counter-badge">🌸 ดอกไม้ในช่อ: 2 ดอก</span>
-                    <span class="panel-limit-hint">สูงสุด 9 ก้าน</span>
+                    <span class="panel-limit-hint">ดอกหลักสูงสุด 12 · ใบแซมฟรี 4</span>
                   </div>
                   <div class="studio-action-bar" role="group" aria-label="เครื่องมือจัดช่อด่วน">
                     <button type="button" class="studio-action-btn" id="btn-surprise" title="สุ่มจัดช่อสวยๆ อัตโนมัติ">🎲 สุ่มช่อ</button>
@@ -438,6 +479,8 @@
                             <button type="button" class="color-dot" data-flower="tulip" data-variant="tulip-white" title="ขาวหวาน" style="background: #fafafa;"></button>
                             <button type="button" class="color-dot" data-flower="tulip" data-variant="tulip-purple" title="ม่วงพาสเทล" style="background: #8e24aa;"></button>
                             <button type="button" class="color-dot" data-flower="tulip" data-variant="tulip-orange" title="ส้มสดใส" style="background: #ff6d00;"></button>
+                            <button type="button" class="color-dot" data-flower="tulip" data-variant="tulip-blue" title="น้ำเงินละมุน" style="background: #5c85d6;"></button>
+                            <button type="button" class="color-dot" data-flower="tulip" data-variant="tulip-red" title="แดงคลาสสิก" style="background: #c9184a;"></button>
                           </div>
                         </div>
                       </div>
@@ -462,6 +505,7 @@
                           <div class="flower-color-picks">
                             <button type="button" class="color-dot is-active" data-flower="sunflower" data-variant="sunflower" title="เหลืองทอง" style="background: #ffb703;"></button>
                             <button type="button" class="color-dot" data-flower="sunflower" data-variant="sunflower-orange" title="ส้มอบอุ่น" style="background: #f4a261;"></button>
+                            <button type="button" class="color-dot" data-flower="sunflower" data-variant="sunflower-pink" title="ชมพูพาสเทล" style="background: #f497b6;"></button>
                           </div>
                         </div>
                       </div>
@@ -507,6 +551,7 @@
                             <button type="button" class="color-dot" data-flower="lily" data-variant="lily-white" title="ขาวบริสุทธิ์" style="background: #fafafa;"></button>
                             <button type="button" class="color-dot" data-flower="lily" data-variant="lily-purple" title="ม่วงอ่อน" style="background: #ce93d8;"></button>
                             <button type="button" class="color-dot" data-flower="lily" data-variant="lily-red" title="แดงสดใส" style="background: #e53935;"></button>
+                            <button type="button" class="color-dot" data-flower="lily" data-variant="lily-blue" title="น้ำเงินรอยัล" style="background: #1e4db7;"></button>
                           </div>
                         </div>
                       </div>
@@ -514,6 +559,32 @@
                         <button type="button" class="stepper-btn btn-minus" data-flower="lily" aria-label="ลดลิลลี่">-</button>
                         <span class="stepper-count" id="count-lily">0</span>
                         <button type="button" class="stepper-btn btn-plus" data-flower="lily" aria-label="เพิ่มลิลลี่">+</button>
+                      </div>
+                    </div>
+
+                    <!-- Gerbera (เยอบีร่า) -->
+                    <div class="flower-stepper-row" data-flower-id="gerbera" data-category="bouquet">
+                      <div class="flower-row-info">
+                        <span class="flower-emoji">🌼</span>
+                        <div class="flower-row-meta">
+                          <div class="flower-title-line"><strong>เยอบีร่า</strong><span class="flower-price-tag" data-price-for="gerbera">69.-</span></div>
+                          <div class="flower-size-picks" role="group" aria-label="เลือกขนาดเยอบีร่า">
+                            <button type="button" class="size-pill is-active" data-flower="gerbera" data-size="M">M 69.-</button>
+                            <button type="button" class="size-pill" data-flower="gerbera" data-size="L">L 89.-</button>
+                          </div>
+                          <div class="flower-color-picks">
+                            <button type="button" class="color-dot is-active" data-flower="gerbera" data-variant="gerbera-pink" title="ชมพูพาสเทล" style="background: #f497b6;"></button>
+                            <button type="button" class="color-dot" data-flower="gerbera" data-variant="gerbera-yellow" title="เหลืองสดใส" style="background: #ffd166;"></button>
+                            <button type="button" class="color-dot" data-flower="gerbera" data-variant="gerbera-orange" title="ส้มพีช" style="background: #f79d65;"></button>
+                            <button type="button" class="color-dot" data-flower="gerbera" data-variant="gerbera-white" title="ขาวครีม" style="background: #fff8f0;"></button>
+                            <button type="button" class="color-dot" data-flower="gerbera" data-variant="gerbera-red" title="แดงสด" style="background: #e53935;"></button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="stem-stepper">
+                        <button type="button" class="stepper-btn btn-minus" data-flower="gerbera" aria-label="ลดเยอบีร่า">-</button>
+                        <span class="stepper-count" id="count-gerbera">0</span>
+                        <button type="button" class="stepper-btn btn-plus" data-flower="gerbera" aria-label="เพิ่มเยอบีร่า">+</button>
                       </div>
                     </div>
 
@@ -641,6 +712,7 @@
                     <button type="button" class="preset-stem-btn" data-preset="rose">🌹 ช่อกุหลาบ</button>
                     <button type="button" class="preset-stem-btn" data-preset="tulip">🌷 ช่อทิวลิป</button>
                     <button type="button" class="preset-stem-btn" data-preset="sunflower">🌻 ช่อทานตะวัน</button>
+                    <button type="button" class="preset-stem-btn" data-preset="gerbera">🌼 ช่อเยอบีร่า</button>
                     <button type="button" class="preset-stem-btn" data-preset="daisy">🌼 ช่อเดซี่</button>
                     <button type="button" class="preset-stem-btn" data-preset="lily">🌸 ช่อลิลลี่</button>
                     <button type="button" class="preset-stem-btn is-active" data-preset="mixed">💐 ช่อรวมมิตร</button>
@@ -656,14 +728,22 @@
 
                 <!-- TAB 6: Order Summary & Checkout -->
                 <div class="sidebar-panel-body" id="tab-order" role="tabpanel" hidden>
+                  <div class="delivery-mode-box">
+                    <span class="delivery-mode-label">🚚 วิธีรับสินค้า:</span>
+                    <div class="delivery-mode-group" id="delivery-mode-group" role="radiogroup" aria-label="เลือกวิธีรับสินค้า">
+                      <button type="button" class="delivery-pill is-active" role="radio" aria-checked="true" data-delivery-mode="kku">📍 นัดรับใน มข. (ฟรี)</button>
+                      <button type="button" class="delivery-pill" role="radio" aria-checked="false" data-delivery-mode="postal">📦 ส่งพัสดุ ตจว. (≥200.- ส่งฟรี)</button>
+                    </div>
+                    <p class="shipping-upsell-banner" id="shipping-upsell-banner">📍 นัดรับใน มข. / กังสดาล ส่งฟรีไม่มีขั้นต่ำ (มีคิวด่วน 1 วัน)</p>
+                  </div>
                   <div class="order-form-grid">
                     <div class="form-field">
-                      <label for="pickup-date-input">📅 วันที่ต้องการรับ (ล่วงหน้า 2-3 วัน):</label>
+                      <label for="pickup-date-input">📅 วันที่ต้องการรับ / จัดส่ง (ด่วนวันนี้ทักเช็กของพร้อมส่งได้):</label>
                       <input type="date" id="pickup-date-input" />
                     </div>
                     <div class="form-field">
-                      <label for="pickup-location-input">📍 จุดนัดรับในมหาวิทยาลัย:</label>
-                      <input type="text" id="pickup-location-input" placeholder="เช่น ใต้ตึกคณะ, หอใน" value="ตกลงจุดรับทางแชต" />
+                      <label for="pickup-location-input" id="pickup-location-label">📍 จุดนัดรับใน มข. (มหาวิทยาลัยขอนแก่น):</label>
+                      <input type="text" id="pickup-location-input" placeholder="เช่น คอมเพล็กซ์ มข., หอใน, กังสดาล" value="นัดรับใน มข. (ตกลงจุดรับทางแชต)" />
                     </div>
                   </div>
                   <div class="order-summary-card">
@@ -675,7 +755,7 @@
                   </div>
                   <div class="builder-actions">
                     <button type="button" class="button button-add-custom" id="btn-add-custom-to-cart" disabled>
-                      เพิ่มช่อนี้ลงตะกร้า
+                      🛒 เพิ่มช่อนี้ลงตะกร้า (สั่งรวมหลายชิ้น)
                     </button>
                     <button type="button" class="button button-copy-order" id="btn-copy-order">
                       📋 คัดลอกสรุปรายการสั่งซื้อ
@@ -688,16 +768,23 @@
                         🔗 แชร์ลิงก์ช่อ
                       </button>
                     </div>
+                    <p class="social-order-hint">กดปุ่มแชตด้านล่าง ระบบจะคัดลอกใบออเดอร์ให้อัตโนมัติ กดวางส่งได้เลย ✨</p>
                     <div class="social-order-group">
-                      <a class="button button-instagram" href="https://www.instagram.com/lo_ve_gift/" target="_blank" rel="noreferrer">
-                        สั่งทาง Instagram
+                      <a class="button button-instagram" data-auto-copy-order="true" href="https://www.instagram.com/lo_ve_gift/" target="_blank" rel="noreferrer">
+                        สั่งทาง IG @lo_ve_gift
                       </a>
-                      <a class="button button-tiktok" href="https://www.tiktok.com/@lovegift_1541" target="_blank" rel="noreferrer">
-                        สั่งทาง TikTok
+                      <a class="button button-line" data-auto-copy-order="true" href="https://line.me/ti/p/~wika_1541" target="_blank" rel="noreferrer">
+                        สั่งทาง LINE (wika_1541)
+                      </a>
+                      <a class="button button-tiktok" data-auto-copy-order="true" href="https://www.tiktok.com/@lo_ve_gift" target="_blank" rel="noreferrer">
+                        สั่งทาง TikTok @lo_ve_gift
+                      </a>
+                      <a class="button button-shopee" href="https://s.shopee.co.th/4LIXxJYRlv" target="_blank" rel="noreferrer">
+                        สั่งผ่าน Shopee 🛍️
                       </a>
                     </div>
                     <div class="copy-toast" id="copy-toast" role="alert" aria-live="assertive">
-                      ✅ คัดลอกรายการสั่งซื้อแล้ว! เปิดแชต IG/TikTok แล้วกดวางส่งได้เลย
+                      ✅ คัดลอกรายการสั่งซื้อแล้ว! เปิดแชต IG / LINE / TikTok แล้วกดวางส่งได้เลย
                     </div>
                   </div>
                 </div>
@@ -706,7 +793,7 @@
               <!-- Sticky Sidebar Footer -->
               <div class="sidebar-footer" aria-live="polite">
                 <div class="sidebar-price-info">
-                  <span class="price-label">ยอดรวม (ห่อ + การ์ดฟรี)</span>
+                  <span class="price-label">ยอดรวม (ห่อ + การ์ด + ไฟ LED ฟรี)</span>
                   <strong class="price-val" id="preview-price-val">108 บาท</strong>
                 </div>
                 <button type="button" class="btn-sidebar-order" id="btn-go-order">สรุป &amp; สั่งซื้อ →</button>
@@ -730,75 +817,124 @@
 
       <section id="catalog" class="section catalog-section">
         <div class="section-heading">
-          <p class="eyebrow">เลือกช่อที่ใช่</p>
-          <h2>เมนูดอกไม้</h2>
-          <p>ทุกแบบเลือกสีได้ กรุณาสั่งล่วงหน้า 2-3 วันเพื่อเช็กคิวและสีที่ต้องการ</p>
+          <p class="eyebrow">เลือกดอกไม้เดี่ยวหรือจัดช่อฟรี</p>
+          <h2>เมนูดอกไม้ลวดกำมะหยี่</h2>
+          <p>ทุกแบบเลือกสีได้ แถมห่อช่อ + การ์ด + ไฟ LED ฟรี (ขนาดช่อโดยประมาณ: S ~22 ซม. · M ~32 ซม. · L ~42 ซม. · XL ~50 ซม.)</p>
         </div>
 
         <div class="product-grid" aria-label="รายการสินค้าและราคา">
           <article id="product-daisy" class="product-card" data-cart-flower="daisy">
+            <img class="catalog-thumb" src="assets/images/daisy.webp" alt="ช่อดอกเดซี่ลวดกำมะหยี่" loading="lazy" />
             <span class="product-mark mark-blue" aria-hidden="true"></span>
             <h3>Daisy <small>เดซี่</small></h3>
-            <p>ดอกเล็กสีสด เหมาะกับช่อเบา ๆ</p>
+            <p>ดอกเล็กสีสด ขาว/ชมพู/ฟ้า เหมาะกับช่อมินิมอลหรือแซมช่อใหญ่</p>
             <strong>S 39 บาท</strong>
           </article>
           <article id="product-lily" class="product-card" data-cart-flower="lily">
+            <img class="catalog-thumb" src="assets/images/lily.webp" alt="ช่อดอกลิลลี่ลวดกำมะหยี่" loading="lazy" />
             <span class="product-mark mark-pink" aria-hidden="true"></span>
             <h3>Lily <small>ลิลลี่</small></h3>
-            <p>เลือกสีลิลลี่ให้เข้ากับโทนช่อได้</p>
+            <p>กลีบดาว 6 แฉก มีชมพู ขาว ม่วง แดง และน้ำเงินรอยัล</p>
             <strong>M 69 · L 89 บาท</strong>
           </article>
           <article id="product-tulip" class="product-card" data-cart-flower="tulip">
+            <img class="catalog-thumb" src="assets/images/tulip.png" alt="ช่อดอกทิวลิปลวดกำมะหยี่" loading="lazy" />
             <span class="product-mark mark-purple" aria-hidden="true"></span>
             <h3>Tulip <small>ทิวลิป</small></h3>
-            <p>ทรงเรียบ มีให้เลือกหลายสี</p>
+            <p>ดอกตูมทรงละมุน มีชมพู ขาว ม่วง ส้ม น้ำเงิน และแดง</p>
             <strong>S 39 · M 69 · L 89 บาท</strong>
           </article>
           <article id="product-sunflowers" class="product-card" data-cart-flower="sunflower">
+            <img class="catalog-thumb" src="assets/images/sunflowers.webp" alt="ช่อดอกทานตะวันลวดกำมะหยี่" loading="lazy" />
             <span class="product-mark mark-yellow" aria-hidden="true"></span>
             <h3>Sunflowers <small>ทานตะวัน</small></h3>
-            <p>สีเหลืองเด่น ใช้เป็นดอกหลักของช่อ</p>
+            <p>ดอกหลักยอดฮิต มีสีเหลืองทอง ส้มอบอุ่น และทานตะวันสีชมพู</p>
             <strong>M 89 · L 119 · XL 149 บาท</strong>
           </article>
+          <article id="product-gerbera" class="product-card" data-cart-flower="gerbera">
+            <img class="catalog-thumb" src="assets/images/gerbera.png" alt="ช่อดอกเยอบีร่าลวดกำมะหยี่" loading="lazy" />
+            <span class="product-mark mark-coral" aria-hidden="true"></span>
+            <h3>Gerbera <small>เยอบีร่า</small></h3>
+            <p>กลีบซ้อนฟูวงเกสรขาวน่ารัก มีชมพู เหลือง ส้ม ขาว และแดง</p>
+            <strong>M 69 · L 89 บาท</strong>
+          </article>
           <article id="product-vegetables" class="product-card" data-cart-options="S:39|M:69|L:89" data-cart-name="ช่อผักและผลไม้">
+            <img class="catalog-thumb" src="assets/images/vegetables-fruits.png" alt="ช่อผักและผลไม้ลวดกำมะหยี่ แครอท พริก บรอกโคลี มะเขือเทศ" loading="lazy" />
             <span class="product-mark mark-green" aria-hidden="true"></span>
             <h3>Vegetables &amp; Fruits <small>ผักและผลไม้</small></h3>
-            <p>ช่อผักและผลไม้สำหรับคนชอบของขวัญไม่ซ้ำ</p>
+            <p>ช่อแครอท บรอกโคลี มะเขือเทศ พริก สุดกวนไม่ซ้ำใคร</p>
             <strong>S 39 · M 69 · L 89 บาท</strong>
           </article>
           <article id="product-lavender" class="product-card" data-cart-flower="lavender">
+            <img class="catalog-thumb" src="assets/images/lavender.png" alt="ช่อดอกลาเวนเดอร์ลวดกำมะหยี่" loading="lazy" />
             <span class="product-mark mark-violet" aria-hidden="true"></span>
             <h3>Lavender <small>ลาเวนเดอร์</small></h3>
-            <p>ดอกสีม่วง ใช้แซมหรือจัดเป็นช่อเดี่ยว</p>
+            <p>รวงถักสีม่วงและฟ้าน้ำเงิน ใช้แซมหรือจัดช่อเดี่ยวสุดเก๋</p>
             <strong>S 39 บาท</strong>
           </article>
           <article id="product-rose" class="product-card" data-cart-flower="rose">
+            <img class="catalog-thumb" src="assets/images/rose.png" alt="ช่อดอกกุหลาบลวดกำมะหยี่" loading="lazy" />
             <span class="product-mark mark-red" aria-hidden="true"></span>
             <h3>Rose <small>กุหลาบ</small></h3>
-            <p>มีสีให้เลือก เหมาะกับช่อคลาสสิก</p>
+            <p>มีสีแดง ชมพู ขาว และฟ้าโรแมนติก เหมาะกับทุกโอกาสพิเศษ</p>
             <strong>S 39 · M 69 · L 89 บาท</strong>
           </article>
           <article id="product-pipe" class="product-card" data-cart-flower="poppy">
+            <img class="catalog-thumb" src="assets/images/poppy.png" alt="ช่อดอกป๊อปปี้ลวดกำมะหยี่" loading="lazy" />
             <span class="product-mark mark-coral" aria-hidden="true"></span>
             <h3>Poppy <small>ป๊อปปี้</small></h3>
-            <p>ใช้เพิ่มสีสันและความเด่นให้ช่อ</p>
+            <p>กลีบใหญ่เกสรขดมุกขาว เพิ่มความโดดเด่นเต็มช่อ</p>
             <strong>M 89 · L 119 บาท</strong>
+          </article>
+        </div>
+      </section>
+
+      <section id="more-gifts-section" class="section catalog-section" aria-labelledby="more-gifts-title">
+        <div class="section-heading">
+          <p class="eyebrow">สินค้าฮิตจาก IG @lo_ve_gift</p>
+          <h2 id="more-gifts-title">ของขวัญแฮนด์เมดอื่นๆ นอกจากช่อดอกไม้ 🎁</h2>
+          <p>สั่งรวมในตะกร้าเดียวกันได้ครบ ทั้งกระถางตั้งโต๊ะ เค้กซ่อนรูป กรอบรูปโพลารอยด์ และช่อใส่ธนบัตร</p>
+        </div>
+        <div class="product-grid" aria-label="ของขวัญแฮนด์เมดอื่นๆ">
+          <article id="gift-flower-pot" class="product-card" data-cart-options="กระถาง S:69|กระถาง M:89" data-cart-name="กระถางดอกไม้/แคคตัสตั้งโต๊ะ">
+            <img class="catalog-thumb" src="assets/images/shop/gift_flower_pot.png" alt="กระถางดอกไม้และแคคตัสลวดกำมะหยี่" loading="lazy" />
+            <h3>Flower Pot &amp; Cactus <small>กระถางดอกไม้ &amp; แคคตัส</small></h3>
+            <p>เลือกเป็นทานตะวัน กุหลาบ ทิวลิป หรือแคคตัส ตั้งโต๊ะทำงานน่ารักไม่เหี่ยว</p>
+            <strong>S 69 · M 89 บาท</strong>
+          </article>
+          <article id="gift-memory-cake" class="product-card" data-cart-options="1/2 ปอนด์:159|1 ปอนด์:239" data-cart-name="Memory Cake เค้กซ่อนรูปความทรงจำ">
+            <img class="catalog-thumb" src="assets/images/shop/gift_memory_cake.png" alt="Memory Cake เค้กลวดกำมะหยี่เปิดฝาใส่รูปได้" loading="lazy" />
+            <h3>Memory Cake <small>เค้กซ่อนร้อยความทรงจำ</small></h3>
+            <p>เค้กลวดกำมะหยี่เปิดฝาซ่อนรูปและของขวัญด้านในได้ เลือกสีหน้าเค้กได้ตามใจ</p>
+            <strong>1/2 ปอนด์ 159 · 1 ปอนด์ 239 บาท</strong>
+          </article>
+          <article id="gift-photo-frame" class="product-card" data-cart-options="กรอบเดี่ยว 4x6:89|เซ็ทกรอบรูป+ไฟ+ถุงของขวัญ:119|อัดโพลารอยด์ 9 ใบ:45" data-cart-name="เซ็ทกรอบรูปของขวัญ & โพลารอยด์">
+            <img class="catalog-thumb" src="assets/images/shop/gift_polaroid_frame.png" alt="เซ็ทกรอบรูปของขวัญและรูปโพลารอยด์" loading="lazy" />
+            <h3>Photo Frame &amp; Polaroid <small>เซ็ทกรอบรูป &amp; โพลารอยด์</small></h3>
+            <p>กรอบรูป 4×6 พร้อมรูปโพลารอยด์ แถมฟรีถุงของขวัญ กล่อง โบว์ และไฟ LED</p>
+            <strong>89 · 119 บาท (โพลารอยด์ 5.-/ใบ)</strong>
+          </article>
+          <article id="gift-money-bouquet" class="product-card" data-cart-options="ช่อตุ๊กตาคัสตอม:199|ช่อใส่ธนบัตร 10 ซอง:350" data-cart-name="ช่อใส่ธนบัตรรับปริญญา / ช่อตุ๊กตา">
+            <img class="catalog-thumb" src="assets/images/shop/gift_special_bouquet.png" alt="ช่อตุ๊กตาและช่อใส่ธนบัตรรับปริญญา" loading="lazy" />
+            <h3>Money &amp; Plush Bouquet <small>ช่อใส่เงิน 10 ซอง &amp; ช่อตุ๊กตา</small></h3>
+            <p>ช่อใส่ธนบัตร 10 ซองพร้อมดอกไม้แซมเลือกโทนสีได้ สำหรับรับปริญญาและวันเกิด</p>
+            <strong>199 · 350 บาท (ส่งฟรี!)</strong>
           </article>
         </div>
       </section>
 
       <section id="birthday" class="section birthday-section">
         <div class="section-heading">
-          <p class="eyebrow">ไอเดียจับคู่ดอกไม้</p>
+          <p class="eyebrow">ไอเดียจับคู่ดอกไม้ครบทั้ง 7 วัน</p>
           <h2>เลือกช่อตามวันเกิด</h2>
-          <p>จับคู่เล่น ๆ ตามวันเกิด เลือกดอกไม้หรือสีที่คนรับชอบได้เลย</p>
+          <p>จับคู่ดอกไม้ประจำวันเกิดครบทุกวัน กดโหลดเข้าห้องจัดช่อ 3 มิติแล้วปรับสีที่คนรับชอบได้เลย</p>
         </div>
 
         <div class="birthday-grid">
           <article class="birthday-card day-sunday">
             <p class="day-label">วันอาทิตย์</p>
             <h3>ทานตะวัน</h3>
-            <p>สีเหลืองเด่น เหมาะกับช่อที่อยากให้ดูสดใส</p>
+            <p>สีเหลืองทองและชมพูพาสเทล สดใส มีพลังบวก เหมาะกับคนวันอาทิตย์</p>
             <button class="text-button product-link" data-target="product-sunflowers" type="button">ดูสินค้า</button>
             <button class="text-button builder-flower-link" data-flower="sunflower" type="button">ใช้แบบนี้จัดช่อ</button>
           </article>
@@ -806,7 +942,7 @@
           <article class="birthday-card day-monday">
             <p class="day-label">วันจันทร์</p>
             <h3>ลิลลี่</h3>
-            <p>ลิลลี่โทนอ่อนให้ช่อดูนุ่มนวลและเรียบง่าย</p>
+            <p>ลิลลี่โทนอ่อนละมุน ให้ช่อดูนุ่มนวล อ่อนโยน และจริงใจ</p>
             <button class="text-button product-link" data-target="product-lily" type="button">ดูสินค้า</button>
             <button class="text-button builder-flower-link" data-flower="lily" type="button">ใช้แบบนี้จัดช่อ</button>
           </article>
@@ -814,15 +950,23 @@
           <article class="birthday-card day-tuesday">
             <p class="day-label">วันอังคาร</p>
             <h3>กุหลาบ</h3>
-            <p>กุหลาบเหมาะกับช่อคลาสสิกสำหรับบอกความรู้สึก</p>
+            <p>กุหลาบคลาสสิกแทนความรักและความตั้งใจ มีทั้งแดง ชมพู ขาว ฟ้า</p>
             <button class="text-button product-link" data-target="product-rose" type="button">ดูสินค้า</button>
             <button class="text-button builder-flower-link" data-flower="rose" type="button">ใช้แบบนี้จัดช่อ</button>
+          </article>
+
+          <article class="birthday-card day-wednesday">
+            <p class="day-label">วันพุธ (กลางวัน)</p>
+            <h3>เยอบีร่า</h3>
+            <p>เยอบีร่ากลีบฟูสดใส ตัวแทนรอยยิ้ม ความสุข และพลังบวกของคนวันพุธ</p>
+            <button class="text-button product-link" data-target="product-gerbera" type="button">ดูสินค้า</button>
+            <button class="text-button builder-flower-link" data-flower="gerbera" type="button">ใช้แบบนี้จัดช่อ</button>
           </article>
 
           <article class="birthday-card day-wednesday-night">
             <p class="day-label">วันพุธ (กลางคืน)</p>
             <h3>ลาเวนเดอร์</h3>
-            <p>ลาเวนเดอร์เติมโทนม่วงและความสงบให้ช่อ</p>
+            <p>ลาเวนเดอร์เติมโทนม่วงละมุน มีเสน่ห์ น่าค้นหา และอบอุ่นใจ</p>
             <button class="text-button product-link" data-target="product-lavender" type="button">ดูสินค้า</button>
             <button class="text-button builder-flower-link" data-flower="lavender" type="button">ใช้แบบนี้จัดช่อ</button>
           </article>
@@ -830,15 +974,23 @@
           <article class="birthday-card day-thursday">
             <p class="day-label">วันพฤหัสบดี</p>
             <h3>ทิวลิป</h3>
-            <p>ทิวลิปทรงเรียบ เหมาะกับช่อสไตล์มินิมอล</p>
+            <p>ทิวลิปทรงเรียบหรู สดใส เข้ากับช่อสไตล์มินิมอลทุกโทนสี</p>
             <button class="text-button product-link" data-target="product-tulip" type="button">ดูสินค้า</button>
             <button class="text-button builder-flower-link" data-flower="tulip" type="button">ใช้แบบนี้จัดช่อ</button>
+          </article>
+
+          <article class="birthday-card day-friday">
+            <p class="day-label">วันศุกร์</p>
+            <h3>เดซี่พาสเทล</h3>
+            <p>เดซี่สีชมพู-ฟ้า-ขาว น่ารักอ่อนหวาน สดใสเหมือนรอยยิ้มของคนวันศุกร์</p>
+            <button class="text-button product-link" data-target="product-daisy" type="button">ดูสินค้า</button>
+            <button class="text-button builder-flower-link" data-flower="daisy" type="button">ใช้แบบนี้จัดช่อ</button>
           </article>
 
           <article class="birthday-card day-saturday">
             <p class="day-label">วันเสาร์</p>
             <h3>ป๊อปปี้</h3>
-            <p>ป๊อปปี้สีสดเป็นจุดเด่นของช่อที่มีสีสัน</p>
+            <p>ป๊อปปี้กลีบใหญ่สีสด เป็นจุดเด่นของช่อที่มีเอกลักษณ์ไม่ซ้ำใคร</p>
             <button class="text-button product-link" data-target="product-pipe" type="button">ดูสินค้า</button>
             <button class="text-button builder-flower-link" data-flower="poppy" type="button">ใช้แบบนี้จัดช่อ</button>
           </article>
@@ -879,34 +1031,63 @@
         </div>
       </section>
 
+      <section id="faq-section" class="section faq-section" aria-labelledby="faq-title">
+        <div class="section-heading">
+          <p class="eyebrow">คำถามที่พบบ่อย · อ่านก่อนสั่งอุ่นใจ 100%</p>
+          <h2 id="faq-title">รายละเอียดการจัดส่ง ชำระเงิน &amp; ของแถม</h2>
+        </div>
+        <div class="faq-grid">
+          <details class="faq-item" open>
+            <summary>📍 นัดรับฟรีที่ไหนบ้าง? และส่งต่างจังหวัดคิดค่าส่งยังไง?</summary>
+            <p>นัดรับฟรีไม่มีขั้นต่ำในเขต <strong>มข. (มหาวิทยาลัยขอนแก่น)</strong>, กังสดาล และตลาดเปิดท้ายขอนแก่น ส่วนลูกค้าต่างจังหวัดจัดส่งพัสดุทั่วไทย ค่าส่งเพียง <strong>29 บาท</strong> และ <strong>สั่งครบ 200 บาทขึ้นไป ส่งฟรีทั่วประเทศ!</strong></p>
+          </details>
+          <details class="faq-item">
+            <summary>🎁 สั่งช่อดอกไม้ 1 ดอก ได้ของแถมครบเลยไหม?</summary>
+            <p>ได้ครบทุกช่อไม่มีขั้นต่ำครับ! แถมฟรี <strong>ห่อกระดาษ + โบว์ริบบิ้น + การ์ดอวยพรเขียนข้อความได้ + ไฟประดับ LED วิบวับ</strong> พร้อมมอบเป็นของขวัญทันที</p>
+          </details>
+          <details class="faq-item">
+            <summary>⏰ ต้องสั่งล่วงหน้ากี่วัน? รับงานด่วนวันนี้ไหม?</summary>
+            <p>งานสั่งทำเลือกสีพิเศษแนะนำสั่งล่วงหน้า 2–3 วัน (จองคิวรับปริญญา/วาเลนไทน์ล่วงหน้าเป็นเดือนได้เลย) หากต้องการใช้ด่วนวันนี้หรือพรุ่งนี้ใน มข. ทักแชตเช็กช่อพร้อมส่งได้ตลอด 24 ชม. ครับ</p>
+          </details>
+          <details class="faq-item">
+            <summary>💳 ช่องทางชำระเงิน และการดูแลดอกไม้ลวดกำมะหยี่?</summary>
+            <p>รับโอนผ่านบัญชีธนาคาร / PromptPay ยืนยันคิวทางแชต (หรือสั่งผ่าน <strong>Shopee</strong> เพื่อใช้โค้ดส่งฟรีได้) ดอกไม้ลวดกำมะหยี่เก็บได้นานหลายปีไม่เหี่ยว หลีกเลี่ยงการแช่น้ำและใช้แปรงปัดฝุ่นเบาๆ ได้เลย</p>
+          </details>
+        </div>
+      </section>
+
       <section id="order" class="section order-section">
         <div class="order-copy">
-          <p class="eyebrow">สั่งง่าย นัดรับสะดวก</p>
+          <p class="eyebrow">เปิดรับออเดอร์ 24 ชม. · มข. ส่งฟรี · ตจว. ≥200.- ส่งฟรี</p>
           <h2>วิธีสั่งซื้อ</h2>
-          <p class="queue-status-pill" id="queue-status-pill">🟢 เปิดรับคิวทำช่อ · สั่งล่วงหน้า 2-3 วัน · นัดรับใน ม. ฟรี</p>
+          <p class="queue-status-pill" id="queue-status-pill">🟢 เปิดรับคิวทำช่อ &amp; มีของพร้อมส่ง · นัดรับ มข. ฟรี · ตจว. ≥200.- ส่งฟรี</p>
           <ol class="order-steps">
-            <li><span>1</span><p><strong>เลือกดอกไม้และไซซ์</strong> บอกสีหรือโทนที่ต้องการได้</p></li>
-            <li><span>2</span><p><strong>ทักเช็กคิวล่วงหน้า 2-3 วัน</strong> ผ่าน Instagram หรือ TikTok</p></li>
-            <li><span>3</span><p><strong>นัดวัน เวลา และจุดรับ</strong> ภายในมหาวิทยาลัยทางแชท</p></li>
+            <li><span>1</span><p><strong>จัดช่อ 3 มิติหรือหยิบใส่ตะกร้า</strong> เลือกสีดอก กระดาษห่อ โบว์ และคำอวยพร</p></li>
+            <li><span>2</span><p><strong>กดปุ่มสั่งซื้อด้านขวา</strong> ระบบจะคัดลอกใบสรุปออเดอร์ให้อัตโนมัติ (เซฟรูปช่อแนบไปด้วยยิ่งเป๊ะ!)</p></li>
+            <li><span>3</span><p><strong>ส่งในแชต IG / LINE / TikTok</strong> เพื่อคอนเฟิร์มคิว ยอดโอน หรือนัดจุดรับใน มข. / ที่อยู่จัดส่ง</p></li>
           </ol>
         </div>
         <div class="contact-panel">
-          <h3>พร้อมเลือกช่อแล้วหรือยัง?</h3>
-          <p>ส่งชื่อดอกไม้ ไซซ์ สี และวันที่ต้องการรับมาได้เลย</p>
+          <h3>พร้อมสั่งของขวัญแล้วหรือยัง?</h3>
+          <p>ทักได้ทุกช่องทาง แอดมินตอบไว แจ้งคิวและสีพร้อมส่งทันที</p>
           <a class="button button-instagram" href="https://www.instagram.com/lo_ve_gift/" target="_blank" rel="noreferrer">Instagram @lo_ve_gift</a>
-          <a class="button button-tiktok" href="https://www.tiktok.com/@lovegift_1541" target="_blank" rel="noreferrer">TikTok @lovegift_1541</a>
+          <a class="button button-line" href="https://line.me/ti/p/~wika_1541" target="_blank" rel="noreferrer">LINE ID: wika_1541</a>
+          <a class="button button-tiktok" href="https://www.tiktok.com/@lo_ve_gift" target="_blank" rel="noreferrer">TikTok @lo_ve_gift</a>
+          <a class="button button-shopee" href="https://s.shopee.co.th/4LIXxJYRlv" target="_blank" rel="noreferrer">Shopee ร้าน LoVe Gift</a>
         </div>
       </section>
     </main>
 
     <footer>
-      <strong>LoVe Gift</strong>
-      <span>ช่อดอกไม้สำหรับทุกวันพิเศษ</span>
+      <strong>LoVe Gift (โลวี่ กิฟท์)</strong>
+      <span>ของขวัญแฮนด์เมด · มข. ส่งฟรี · จัดส่งทั่วประเทศ (ครบ 200.- ส่งฟรี) · โทร 095-604-9507</span>
     </footer>
 
     <div class="mobile-contact" aria-label="ช่องทางสั่งซื้อด่วน">
-      <a href="https://www.instagram.com/lo_ve_gift/" target="_blank" rel="noreferrer">Instagram</a>
-      <a href="https://www.tiktok.com/@lovegift_1541" target="_blank" rel="noreferrer">TikTok</a>
+      <a href="https://www.instagram.com/lo_ve_gift/" target="_blank" rel="noreferrer">IG</a>
+      <a href="https://line.me/ti/p/~wika_1541" target="_blank" rel="noreferrer">LINE</a>
+      <a href="https://www.tiktok.com/@lo_ve_gift" target="_blank" rel="noreferrer">TikTok</a>
+      <a href="https://s.shopee.co.th/4LIXxJYRlv" target="_blank" rel="noreferrer">Shopee</a>
     </div>
 
     <dialog class="cart-dialog" id="cart-dialog" aria-labelledby="cart-title">
@@ -921,11 +1102,20 @@
         <p class="cart-empty" id="cart-empty">ตะกร้ายังว่างอยู่ เลือกช่อที่ชอบแล้วเพิ่มลงตะกร้าได้เลย</p>
         <div class="cart-items" id="cart-items" hidden></div>
         <footer class="cart-footer">
-          <div class="cart-total-row"><span>ยอดรวม</span><strong id="cart-total">0 บาท</strong></div>
-          <p class="cart-note">ยอดนี้เป็นราคาประเมิน ยังไม่รวมค่าส่ง ร้านจะยืนยันราคาและคิวทางแชต</p>
+          <div class="cart-delivery-toggle" role="group" aria-label="เลือกวิธีจัดส่งสำหรับตะกร้า">
+            <button type="button" class="delivery-pill is-active" data-delivery-mode="kku">📍 นัดรับ มข. (ฟรี)</button>
+            <button type="button" class="delivery-pill" data-delivery-mode="postal">📦 ส่ง ตจว. (≥200.- ฟรี)</button>
+          </div>
+          <div class="cart-total-row"><span>ยอดรวมประเมิน (รวมส่ง)</span><strong id="cart-total">0 บาท</strong></div>
+          <p class="cart-note" id="cart-shipping-note">📍 นัดรับใน มข. ส่งฟรี · แถมห่อช่อ การ์ด และไฟ LED ฟรี</p>
           <button type="button" class="button button-copy-order cart-copy-button" id="btn-cart-copy" disabled>
-            คัดลอกรายการสั่งซื้อ
+            📋 คัดลอกรายการสั่งซื้อในตะกร้า
           </button>
+          <div class="cart-social-actions" id="cart-social-actions" hidden>
+            <a class="button button-instagram" data-cart-social="true" href="https://www.instagram.com/lo_ve_gift/" target="_blank" rel="noreferrer">ส่งออเดอร์ทาง IG</a>
+            <a class="button button-line" data-cart-social="true" href="https://line.me/ti/p/~wika_1541" target="_blank" rel="noreferrer">ส่งทาง LINE</a>
+            <a class="button button-tiktok" data-cart-social="true" href="https://www.tiktok.com/@lo_ve_gift" target="_blank" rel="noreferrer">ส่งทาง TikTok</a>
+          </div>
           <p class="cart-status" id="cart-status" role="status" aria-live="polite"></p>
           <button type="button" class="cart-continue-button" id="btn-cart-close-bottom">เลือกสินค้าต่อ</button>
         </footer>

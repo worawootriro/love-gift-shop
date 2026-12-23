@@ -558,8 +558,10 @@ a {
 .day-sunday { --accent: #efb72b; --accent-dark: #805b00; --card-bg: #fff8df; }
 .day-monday { --accent: #c892b3; --accent-dark: #7b4767; --card-bg: #fbf1f8; }
 .day-tuesday { --accent: #dc5b65; --accent-dark: #8b2630; --card-bg: #fff0f1; }
+.day-wednesday { --accent: #589c68; --accent-dark: #2b5e38; --card-bg: #eff8f1; }
 .day-wednesday-night { --accent: #8166a8; --accent-dark: #59417e; --card-bg: #f4f0fa; }
 .day-thursday { --accent: #dc8c56; --accent-dark: #8b4b25; --card-bg: #fff4ec; }
+.day-friday { --accent: #68a4d8; --accent-dark: #285d8f; --card-bg: #eef6fd; }
 .day-saturday { --accent: #52515a; --accent-dark: #2d2c32; --card-bg: #f1f1f3; }
 
 .order-section {
@@ -3014,5 +3016,231 @@ footer span {
 
   .drag-hint-pill {
     display: none;
+  }
+}
+
+/* Phase 4: Picky-Customer Overhaul — Festival Nav, Delivery Engine, LINE/Shopee, Catalog Photos, Inspector Picks & FAQ */
+.nav-dropdown-menu li:has(.festival-nav-btn) {
+  padding: 0;
+}
+
+.nav-dropdown-menu li:has(.festival-nav-btn)::before {
+  display: none;
+}
+
+.festival-nav-btn {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 9px 12px;
+  border-radius: 8px;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3b3035;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.festival-nav-btn:hover,
+.festival-nav-btn:focus-visible {
+  background: #fff0f4;
+  color: var(--pink-strong);
+  outline: none;
+}
+
+.inspector-pick-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.inspector-pick-row[hidden] {
+  display: none;
+}
+
+.inspector-pick-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.delivery-mode-box {
+  background: #fff8fa;
+  border: 1px solid #f0d8e0;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.delivery-mode-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+.delivery-mode-group,
+.cart-delivery-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.cart-delivery-toggle {
+  margin-bottom: 6px;
+}
+
+.delivery-pill {
+  padding: 8px 8px;
+  border-radius: 9px;
+  border: 1.5px solid var(--line);
+  background: #ffffff;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 150ms ease;
+  text-align: center;
+}
+
+.delivery-pill.is-active {
+  border-color: var(--pink-strong);
+  background: var(--pink-strong);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(217, 79, 121, 0.22);
+}
+
+.shipping-upsell-banner {
+  margin: 8px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8f2d52;
+  line-height: 1.45;
+}
+
+.social-order-hint {
+  margin: 2px 0 -2px;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: center;
+  font-weight: 700;
+}
+
+.button-line {
+  background: #06c755;
+  color: #ffffff;
+}
+
+.button-line:hover {
+  background: #05b34c;
+  color: #ffffff;
+}
+
+.button-shopee {
+  background: #ee4d2d;
+  color: #ffffff;
+}
+
+.button-shopee:hover {
+  background: #d94122;
+  color: #ffffff;
+}
+
+.catalog-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #fff8fa;
+  border-radius: 12px;
+  padding: 6px;
+  margin-bottom: 12px;
+  border: 1px solid #f4e4ea;
+}
+
+.product-card .product-cart-controls {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.cart-social-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.cart-social-actions[hidden] {
+  display: none;
+}
+
+.cart-social-actions .button {
+  min-height: 40px;
+  padding: 8px 6px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.faq-section {
+  background: #fffdfb;
+  border-radius: 24px;
+}
+
+.faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.faq-item {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.faq-item summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.faq-item p {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+@media (max-width: 820px) {
+  .faq-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  body {
+    padding-bottom: 68px;
+  }
+
+  .bouquet-3d-viewport {
+    left: 16px;
+    right: 16px;
+  }
+
+  .delivery-mode-group,
+  .cart-delivery-toggle,
+  .cart-social-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mobile-contact {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

@@ -562,7 +562,8 @@
 
     // Two staggered tiers of broad, cupped, warm-rimmed chenille petals (7 + 7)
     var baseHex = toHex(variantColorHex || 0xffb703);
-    var rimHex = new THREE.Color(baseHex).lerp(new THREE.Color(0xe67700), 0.72).getHex();
+    var isPinkSunflower = baseHex === 0xf497b6 || baseHex === 0xf8bbd0;
+    var rimHex = new THREE.Color(baseHex).lerp(new THREE.Color(isPinkSunflower ? 0xd84b7e : 0xe67700), 0.68).getHex();
     var petalMat = new THREE.MeshStandardMaterial({
       vertexColors: true,
       roughness: 0.82,
@@ -880,6 +881,98 @@
     return group;
   }
 
+  // 8. GERBERA BUILDER (Real handmade chenille Gerbera daisy: 2 staggered rings of plump ribbed loop petals + fluffy white corona ring + golden center eye matching flowers-21_source-065)
+  function buildGerbera(variantColorHex) {
+    var group = new THREE.Group();
+    var stemLen = 10.6;
+    group.add(createStem(stemLen, 0.11, 0.13));
+
+    var leafL = createLeaf(0.62, 0.72, 0.62);
+    leafL.position.set(-0.14, 6.1, 0.04);
+    leafL.rotation.set(0.24, 0.35, 0.88);
+    group.add(leafL);
+
+    var leafR = createLeaf(0.58, 0.68, 0.58);
+    leafR.position.set(0.14, 6.6, 0.04);
+    leafR.rotation.set(0.22, -0.35, -0.84);
+    group.add(leafR);
+
+    var head = new THREE.Group();
+    head.position.y = stemLen;
+    head.rotation.x = -0.36;
+
+    var color = toHex(variantColorHex || 0xf497b6);
+    var petalMat = createChenilleMaterial(color, { roughness: 0.9, bumpScale: 0.05 });
+
+    // Outer ring: 12 plump radiating ribbed chenille loop petals
+    var outerCount = 12;
+    for (var i = 0; i < outerCount; i++) {
+      var aOut = (i * Math.PI * 2) / outerCount;
+      var pOut = createRibbedChenillePetal(1.58, 0.34, petalMat, {
+        ribCount: 2.5,
+        ribAmp: 0.04,
+        cupDepth: 0.09,
+        tipCurve: 0.08,
+        roundness: 0.34
+      });
+      pOut.position.set(Math.sin(aOut) * 0.48, Math.cos(aOut) * 0.48, 0.06);
+      pOut.rotation.z = -aOut;
+      pOut.rotation.x = 0.08;
+      head.add(pOut);
+    }
+
+    // Inner staggered ring: 10 slightly shorter plump chenille petals
+    var innerCount = 10;
+    for (var j = 0; j < innerCount; j++) {
+      var aIn = (j * Math.PI * 2) / innerCount + Math.PI / innerCount;
+      var pIn = createRibbedChenillePetal(1.28, 0.31, petalMat, {
+        ribCount: 2.5,
+        ribAmp: 0.038,
+        cupDepth: 0.1,
+        tipCurve: 0.05,
+        roundness: 0.36
+      });
+      pIn.position.set(Math.sin(aIn) * 0.44, Math.cos(aIn) * 0.44, 0.15);
+      pIn.rotation.z = -aIn;
+      pIn.rotation.x = 0.18;
+      head.add(pIn);
+    }
+
+    // Signature fluffy white coiled chenille corona ring around the center eye
+    var whiteCoronaMat = createChenilleMaterial(0xfffdf8, { roughness: 0.93, bumpScale: 0.05 });
+    var coronaRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.13, 10, 24), whiteCoronaMat);
+    coronaRing.position.z = 0.25;
+    head.add(coronaRing);
+
+    // Bright golden-yellow fuzzy center disc
+    var eyeMat = createChenilleMaterial(0xf4c430, { roughness: 0.94, bumpScale: 0.045 });
+    var eyeDomeGeom = new THREE.SphereGeometry(0.36, 16, 12);
+    eyeDomeGeom.scale(1, 1, 0.42);
+    var eyeDome = new THREE.Mesh(eyeDomeGeom, eyeMat);
+    eyeDome.position.z = 0.27;
+    head.add(eyeDome);
+
+    var eyeNubMat = createChenilleMaterial(0xffd54f, { roughness: 0.95 });
+    var eyeNubGeom = new THREE.SphereGeometry(0.075, 6, 5);
+    for (var n = 0; n < 14; n++) {
+      var nr = 0.27 * Math.sqrt((n + 0.5) / 14);
+      var na = n * 2.39996;
+      var nub = new THREE.Mesh(eyeNubGeom, eyeNubMat);
+      nub.position.set(Math.cos(na) * nr, Math.sin(na) * nr, 0.38);
+      head.add(nub);
+    }
+
+    // Back green chenille calyx collar
+    var calyxMat = createChenilleMaterial(0x3a6b28, { roughness: 0.92 });
+    var calyx = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.15, 0.36, 12), calyxMat);
+    calyx.rotation.x = Math.PI / 2;
+    calyx.position.z = -0.08;
+    head.add(calyx);
+
+    group.add(head);
+    return group;
+  }
+
   // Master flower factory dictionary
   var flowerBuilders = {
     rose: buildRose,
@@ -889,6 +982,7 @@
     lily: buildLily,
     poppy: buildPoppy,
     lavender: buildLavender,
+    gerbera: buildGerbera,
     eucalyptus: buildEucalyptus
   };
 
@@ -1103,25 +1197,51 @@
       ctx.font = "bold 26px 'Segoe UI', Tahoma, sans-serif";
       var text = msg || "สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐";
 
-      // Simple word wrapping for Thai / English
-      var maxWidth = 430;
-      var lineHeight = 38;
-      var words = text.split(" ");
-      var line = "";
-      var y = 135;
+      // Thai & English safe word/grapheme wrapping (handles continuous 60-char Thai strings without spaces)
+      var maxWidth = 436;
+      var lineHeight = 36;
+      var tokens = [];
+      if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
+        var segmenter = new Intl.Segmenter("th", { granularity: "word" });
+        var segs = segmenter.segment(text);
+        Array.from(segs).forEach(function (item) {
+          if (item && item.segment) tokens.push(item.segment);
+        });
+      } else {
+        tokens = Array.from(text);
+      }
 
-      for (var n = 0; n < words.length; n++) {
-        var testLine = line + (line ? " " : "") + words[n];
-        var metrics = ctx.measureText(testLine);
-        if (metrics.width > maxWidth && n > 0) {
-          ctx.fillText(line, 38, y);
-          line = words[n];
-          y += lineHeight;
+      var lines = [];
+      var line = "";
+      for (var n = 0; n < tokens.length; n++) {
+        var tok = tokens[n];
+        if (ctx.measureText(tok).width > maxWidth) {
+          var chars = Array.from(tok);
+          for (var c = 0; c < chars.length; c++) {
+            var testCharLine = line + chars[c];
+            if (ctx.measureText(testCharLine).width > maxWidth && line) {
+              lines.push(line);
+              line = chars[c];
+            } else {
+              line = testCharLine;
+            }
+          }
+          continue;
+        }
+        var testLine = line + tok;
+        if (ctx.measureText(testLine).width > maxWidth && line) {
+          lines.push(line);
+          line = tok.trimStart ? tok.trimStart() : tok;
         } else {
           line = testLine;
         }
       }
-      ctx.fillText(line, 38, y);
+      if (line) lines.push(line);
+
+      var y = lines.length >= 3 ? 124 : 135;
+      lines.slice(0, 4).forEach(function (ln, idx) {
+        ctx.fillText(ln, 38, y + idx * lineHeight);
+      });
 
       // Footer
       ctx.fillStyle = "#a88190";
@@ -1482,7 +1602,7 @@
     }
 
     var stemList = state.stems || [];
-    for (var idx = 0; idx < Math.min(stemList.length, 9); idx++) {
+    for (var idx = 0; idx < Math.min(stemList.length, 24); idx++) {
       var item = stemList[idx];
       var def = flowerDefs[item.type];
       var variantId = item.variantId || (def && def.activeVariant) || item.type;

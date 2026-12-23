@@ -112,7 +112,10 @@ const fn = new Function("document", scriptJs + `
     showToast: typeof showToast === "function" ? showToast : undefined,
     selectStem,
     applyColorToTargetStem: typeof applyColorToTargetStem === "function" ? applyColorToTargetStem : undefined,
-    selectFlowerSize: typeof selectFlowerSize === "function" ? selectFlowerSize : undefined
+    selectFlowerSize: typeof selectFlowerSize === "function" ? selectFlowerSize : undefined,
+    surpriseArrange: typeof surpriseArrange === "function" ? surpriseArrange : undefined,
+    calculateShippingFee: typeof calculateShippingFee === "function" ? calculateShippingFee : undefined,
+    updateSelectedStemXY: typeof updateSelectedStemXY === "function" ? updateSelectedStemXY : undefined
   };
 `);
 
@@ -296,16 +299,16 @@ if (Array.isArray(logic.shopPresets)) {
   assert(sp320 !== undefined, "shopPresets has ช่อทานตะวัน+เดซี่ 320.-");
 }
 
-// sakura/gerbera must NOT have price in shopPresets
+// sakura must NOT have price in shopPresets; gerbera IS restored and priced in shopPresets
 if (Array.isArray(logic.shopPresets)) {
   const noSakuraPriced = !logic.shopPresets.some((s) =>
     (s.name.includes("ซากุระ") || s.name.toLowerCase().includes("sakura")) && typeof s.price === "number" && s.price > 0
   );
-  const noGerberaPriced = !logic.shopPresets.some((s) =>
+  const hasGerberaPriced = logic.shopPresets.some((s) =>
     (s.name.includes("เยอบีร่า") || s.name.toLowerCase().includes("gerbera")) && typeof s.price === "number" && s.price > 0
   );
-  assert(noSakuraPriced, "ซากุระ NOT priced in shopPresets (pending confirmation)");
-  assert(noGerberaPriced, "เยอบีร่า NOT priced in shopPresets (pending confirmation)");
+  assert(noSakuraPriced, "ซากุระ NOT priced in shopPresets (archived)");
+  assert(hasGerberaPriced, "เยอบีร่า IS restored and priced in shopPresets");
 }
 
 console.log("\n🖼️  Section 7: Shop Images in assets/images/shop/");
@@ -677,14 +680,14 @@ console.log("\n🌸 Section 13: Canva Sync (Sizes, Archived Flowers, New Shop Pr
   );
 
   assert(
-    !indexHtml.includes("ซากุระ") && !indexHtml.includes("เยอบีร่า"),
-    "index.html removes unavailable flowers (ซากุระ, เยอบีร่า) from visible UI"
+    !indexHtml.includes("ซากุระ") && indexHtml.includes("เยอบีร่า"),
+    "index.html keeps ซากุระ hidden while restoring เยอบีร่า to visible UI"
   );
   assert(
     logic.archivedPendingFlowers &&
       logic.archivedPendingFlowers.sakura &&
-      logic.archivedPendingFlowers.gerbera,
-    "script.js preserves ซากุระ and เยอบีร่า data in archivedPendingFlowers"
+      logic.flowerDefinitions.gerbera,
+    "script.js preserves ซากุระ in archivedPendingFlowers and activates gerbera in flowerDefinitions"
   );
 
   assert(
@@ -864,6 +867,162 @@ console.log("\n🌷 Section 18: Real-Product 3D Flower Parity");
   assert(
     bouquet3dJs.includes("lavenderBraidCount = 24"),
     "buildLavender uses tightly stacked braided chenille spike (matching canva_lily_purple_150)"
+  );
+}
+
+// 19. Picky-Customer Overhaul & Gerbera (เยอบีร่า) Restoration
+console.log("\n🕵️‍♀️ Section 19: Picky-Customer Overhaul & Gerbera Restoration");
+{
+  // 19.1 Gerbera 3D + Flower Definition + UI + Complete 8 Birthday Cards
+  assert(
+    Boolean(logic.flowerDefinitions.gerbera) &&
+      logic.flowerDefinitions.gerbera.pricePerStem === 69 &&
+      Array.isArray(logic.flowerDefinitions.gerbera.sizes) &&
+      logic.flowerDefinitions.gerbera.sizes.length === 2,
+    "flowerDefinitions.gerbera exists with M 69.- and L 89.- sizes"
+  );
+  assert(
+    bouquet3dJs.includes("function buildGerbera") && bouquet3dJs.includes("gerbera: buildGerbera"),
+    "bouquet3d.js defines and registers buildGerbera 3D chenille model"
+  );
+  assert(
+    indexHtml.includes('data-flower-id="gerbera"') &&
+      indexHtml.includes('id="product-gerbera"') &&
+      indexHtml.includes("วันพุธ (กลางวัน)") &&
+      indexHtml.includes("วันศุกร์"),
+    "index.html includes Gerbera builder row, catalog card, Wednesday (day), and Friday birthday cards"
+  );
+  assert(
+    styleCss.includes(".day-wednesday {") && styleCss.includes(".day-friday {"),
+    "CSS defines pastel card themes (--accent, --accent-dark, --card-bg) for .day-wednesday and .day-friday"
+  );
+
+  // 19.2 Missing IG Flower Variants & Consistent Lily Sizes (M 69 / L 89 only)
+  assert(
+    logic.flowerDefinitions.sunflower.variants.some((v) => v.id === "sunflower-pink") &&
+      logic.flowerDefinitions.lily.variants.some((v) => v.id === "lily-blue") &&
+      logic.flowerDefinitions.tulip.variants.some((v) => v.id === "tulip-blue") &&
+      logic.flowerDefinitions.tulip.variants.some((v) => v.id === "tulip-red"),
+    "flowerDefinitions includes real IG color variants (sunflower-pink, lily-blue, tulip-blue, tulip-red)"
+  );
+  assert(
+    logic.flowerDefinitions.lily.sizes.every((s) => s.id !== "S"),
+    "Lily sizes are consistently M 69.- and L 89.- (no stray S 39.- mismatch)"
+  );
+
+  // 19.3 Shop Preset Exact Color Parity, 24-Daisy Dome & Promo Price Stability on Free Foliage
+  logic.applyShopPreset("preset-140-blue");
+  assert(
+    logic.bouquetState.stems.some((s) => s.variantId === "lily-blue") &&
+      logic.bouquetState.stems.some((s) => s.variantId === "lavender-blue"),
+    "preset-140-blue ('ช่อน้ำเงิน') renders blue lily and blue lavender in 3D"
+  );
+  // Adding free eucalyptus must NOT wipe bundle promo price 140.-
+  logic.bouquetState.counts.eucalyptus = (logic.bouquetState.counts.eucalyptus || 0) + 1;
+  logic.rebuildStems({ preserveTransforms: true });
+  assert(
+    logic.calculatePrice() === 140,
+    "Adding free ใบแซม preserves preset-140-blue bundle price at 140.-",
+    `Got ${logic.calculatePrice()}`
+  );
+
+  logic.applyShopPreset("preset-200-lily-purple");
+  assert(
+    logic.bouquetState.stems.filter((s) => s.type === "lily").every((s) => s.variantId === "lily-purple"),
+    "preset-200-lily-purple renders purple lilies (not pink)"
+  );
+
+  logic.applyShopPreset("preset-286-lily-red");
+  assert(
+    logic.bouquetState.stems.filter((s) => s.type === "lily").every((s) => s.variantId === "lily-red"),
+    "preset-286-lily-red renders red lilies (not pink)"
+  );
+
+  logic.applyShopPreset("preset-889-daisy");
+  assert(
+    logic.bouquetState.stems.length === 24 && logic.calculatePrice() === 889,
+    "preset-889-daisy loads full 24-daisy luxury dome at 889.-",
+    `Got stems=${logic.bouquetState.stems.length}, price=${logic.calculatePrice()}`
+  );
+
+  // 19.4 Budget Preset Resets Previously Clicked L/XL Sizes
+  logic.selectFlowerSize("rose", "L");
+  logic.applyBudgetPreset(69);
+  assert(
+    logic.calculatePrice() === 69,
+    "applyBudgetPreset(69) resets Rose size to M and calculates exact 69.- even after L was selected",
+    `Got ${logic.calculatePrice()}`
+  );
+
+  // 19.5 Custom 3D Stem Position Preserved When Adding Another Stem
+  logic.applyPreset("rose");
+  logic.selectStem(0, { openInspector: false });
+  if (typeof logic.updateSelectedStemXY === "function") {
+    logic.updateSelectedStemXY(1.75, 0.85);
+  }
+  logic.bouquetState.counts.eucalyptus = 1;
+  logic.rebuildStems({ preserveTransforms: true });
+  const movedRose = logic.bouquetState.stems.find((s) => s.type === "rose");
+  assert(
+    movedRose && movedRose.x === 1.75 && movedRose.y === 0.85,
+    "rebuildStems({ preserveTransforms: true }) preserves user-customized 3D stem coordinates when adding foliage",
+    `Got x=${movedRose ? movedRose.x : "none"}, y=${movedRose ? movedRose.y : "none"}`
+  );
+
+  // 19.6 Surprise Arrange Preserves Custom Card Message & Supports Undo
+  logic.bouquetState.message = "สุขสันต์วันครบรอบ 3 ปีนะที่รัก รักเธอที่สุดเลย";
+  if (typeof logic.surpriseArrange === "function") {
+    logic.surpriseArrange();
+  }
+  assert(
+    logic.bouquetState.message === "สุขสันต์วันครบรอบ 3 ปีนะที่รัก รักเธอที่สุดเลย",
+    "surpriseArrange() does not overwrite a custom user-written greeting card message",
+    `Got '${logic.bouquetState.message}'`
+  );
+
+  // 19.7 Share Link Hash Preserves Shop Preset Bundle Price
+  logic.applyShopPreset("preset-889-daisy");
+  const hash889 = logic.encodeBouquetToHash();
+  const decoded889 = logic.decodeBouquetFromHash(hash889);
+  assert(
+    decoded889 && decoded889.presetPrice === 889 && decoded889.stems.length === 24,
+    "Share hash #b=... preserves presetPrice=889 and all 24 stems",
+    JSON.stringify(decoded889 ? { presetPrice: decoded889.presetPrice, len: decoded889.stems.length } : null)
+  );
+
+  // 19.8 Thai Text Segmentation on 3D Greeting Card & Inspector Color/Size Controls
+  assert(
+    bouquet3dJs.includes("Segmenter") && bouquet3dJs.includes("Array.from"),
+    "bouquet3d.js wraps spaceless Thai greeting card text cleanly using Intl.Segmenter / grapheme fallback"
+  );
+  assert(
+    indexHtml.includes('id="inspector-color-picks"') && indexHtml.includes('id="inspector-size-picks"'),
+    "Floating Inspector (#stem-controls) includes direct per-stem color and size pickers"
+  );
+
+  // 19.9 IG Parity: Channels (@lo_ve_gift, LINE wika_1541, Shopee), KKU + Postal Shipping Engine, LED Freebie, Festival Nav, More Gifts & FAQ
+  assert(
+    !indexHtml.includes("tiktok.com/@lovegift_1541") &&
+      indexHtml.includes("tiktok.com/@lo_ve_gift") &&
+      indexHtml.includes("wika_1541") &&
+      indexHtml.includes("s.shopee.co.th/4LIXxJYRlv"),
+    "index.html syncs TikTok (@lo_ve_gift), LINE (wika_1541), and Shopee links with Instagram bio"
+  );
+  assert(
+    indexHtml.includes("มข.") &&
+      indexHtml.includes("LED") &&
+      indexHtml.includes('data-festival=') &&
+      indexHtml.includes('id="more-gifts-section"') &&
+      indexHtml.includes('id="faq-section"') &&
+      indexHtml.includes('property="og:title"'),
+    "index.html specifies มข., Free LED lights, interactive data-festival buttons, More IG Gifts section, FAQ, and OpenGraph tags"
+  );
+  assert(
+    typeof logic.calculateShippingFee === "function" &&
+      logic.calculateShippingFee("kku", 89) === 0 &&
+      logic.calculateShippingFee("postal", 150) === 29 &&
+      logic.calculateShippingFee("postal", 200) === 0,
+    "calculateShippingFee implements KKU free pickup and nationwide 29.- / >=200.- free shipping"
   );
 }
 
