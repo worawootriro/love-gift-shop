@@ -258,60 +258,110 @@
     return group;
   }
 
-  // 2. TULIP BUILDER
+  // Ribbed pipe-cleaner petal helper (authentic lengthwise chenille ridges)
+  function createRibbedChenillePetal(length, halfWidth, material, opts) {
+    var o = opts || {};
+    var ribCount = o.ribCount !== undefined ? o.ribCount : 4;
+    var ribAmp = o.ribAmp !== undefined ? o.ribAmp : 0.042;
+    var cupDepth = o.cupDepth !== undefined ? o.cupDepth : 0.16;
+    var tipCurve = o.tipCurve !== undefined ? o.tipCurve : 0.18;
+    var roundness = o.roundness !== undefined ? o.roundness : 0.56;
+    var rows = 16;
+    var columns = 16;
+    var positions = [];
+    var uvs = [];
+    var indices = [];
+
+    for (var row = 0; row <= rows; row++) {
+      var t = row / rows;
+      var taper = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, 0.76))), roundness);
+      var width = halfWidth * Math.max(0.14, taper);
+
+      for (var column = 0; column <= columns; column++) {
+        var across = (column / columns) * 2 - 1;
+        var curve = Math.sin(Math.PI * t);
+        var rib = ribAmp * Math.cos(across * Math.PI * ribCount) * curve;
+        var cup = -cupDepth * curve * across * across;
+        var arch = Math.sin(t * Math.PI * 0.85) * 0.14 - Math.pow(t, 2.2) * tipCurve;
+        positions.push(across * width, t * length, arch + cup + rib);
+        uvs.push((across + 1) * 0.5, t);
+      }
+    }
+
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < columns; c++) {
+        var a = r * (columns + 1) + c;
+        var b = a + columns + 1;
+        var d = a + 1;
+        var next = b + 1;
+        indices.push(a, d, b, d, next, b);
+      }
+    }
+
+    var geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return new THREE.Mesh(geometry, material);
+  }
+
+  // 2. TULIP BUILDER (Real handmade ribbed chenille closed teardrop bud + 2 upright leaves)
   function buildTulip(variantColorHex) {
     var group = new THREE.Group();
-    var stemLen = 11.0;
-    var stem = createStem(stemLen, 0.12, 0.14);
+    var stemLen = 10.6;
+    var stem = createStem(stemLen, 0.11, 0.13);
     group.add(stem);
 
-    // Upright slender tulip leaf
-    var leafMat = new THREE.MeshStandardMaterial({
-      color: 0x3d7039,
-      roughness: 0.65,
-      side: THREE.DoubleSide
-    });
-    var leaf = createCurvedPetal(6.8, 0.34, leafMat, 0.16, 0.08);
-    leaf.position.set(-0.15, 3.0, 0.1);
-    leaf.rotation.set(0.18, 0.2, 0.35);
-    group.add(leaf);
+    // 2 long slender upright green chenille leaves framing both sides (matching imgi_30)
+    var leafMat = createChenilleMaterial(0x3b6e28, { roughness: 0.9, bumpScale: 0.05 });
+    var tulipLeafLeft = createRibbedChenillePetal(5.8, 0.32, leafMat, { ribCount: 2, ribAmp: 0.03, cupDepth: 0.12, tipCurve: 0.32 });
+    tulipLeafLeft.position.set(-0.14, 5.2, 0.06);
+    tulipLeafLeft.rotation.set(0.12, 0.18, 0.42);
+    group.add(tulipLeafLeft);
 
-    // Tulip cup head
+    var tulipLeafRight = createRibbedChenillePetal(5.6, 0.32, leafMat, { ribCount: 2, ribAmp: 0.03, cupDepth: 0.12, tipCurve: 0.32 });
+    tulipLeafRight.position.set(0.14, 5.2, 0.06);
+    tulipLeafRight.rotation.set(0.12, -0.18, -0.42);
+    group.add(tulipLeafRight);
+
+    // Closed plump ribbed chenille teardrop tulip bud
     var head = new THREE.Group();
     head.position.y = stemLen;
 
     var tulipCol = toHex(variantColorHex || 0xe91e63);
-    var tulipMat = createChenilleMaterial(tulipCol, { roughness: 0.86, bumpScale: 0.045 });
+    var tulipMat = createChenilleMaterial(tulipCol, { roughness: 0.9, bumpScale: 0.05 });
 
-    // 6 chalice petals: 3 inner, 3 outer
-    function createTulipPetal(length, width, cupDepth) {
-      return createCurvedPetal(length, width, tulipMat, cupDepth, 0.12);
-    }
+    // Inner plump core so bud never looks hollow from top
+    var coreGeom = new THREE.SphereGeometry(0.56, 14, 12);
+    coreGeom.scale(0.85, 1.38, 0.85);
+    var core = new THREE.Mesh(coreGeom, tulipMat);
+    core.position.y = 0.82;
+    head.add(core);
 
-    // 3 Inner petals
+    // 3 Inner tightly cupped ribbed petals
     for (var i = 0; i < 3; i++) {
       var a1 = (i * Math.PI * 2) / 3;
-      var p1 = createTulipPetal(1.55, 0.49, 0.24);
-      p1.position.set(Math.sin(a1) * 0.28, 0.12, Math.cos(a1) * 0.28);
+      var p1 = createRibbedChenillePetal(1.78, 0.58, tulipMat, { ribCount: 3.5, ribAmp: 0.045, cupDepth: 0.32, tipCurve: -0.26, roundness: 0.5 });
+      p1.position.set(Math.sin(a1) * 0.24, 0.04, Math.cos(a1) * 0.24);
       p1.rotation.y = a1;
-      p1.rotation.x = 0.06;
+      p1.rotation.x = -0.06;
       head.add(p1);
     }
 
-    // 3 Outer petals
+    // 3 Outer overlapping ribbed petals hugging the teardrop bud
     for (var j = 0; j < 3; j++) {
       var a2 = (j * Math.PI * 2) / 3 + Math.PI / 3;
-      var p2 = createTulipPetal(1.72, 0.54, 0.32);
-      p2.position.set(Math.sin(a2) * 0.36, 0.04, Math.cos(a2) * 0.36);
+      var p2 = createRibbedChenillePetal(1.88, 0.64, tulipMat, { ribCount: 4, ribAmp: 0.048, cupDepth: 0.36, tipCurve: -0.22, roundness: 0.48 });
+      p2.position.set(Math.sin(a2) * 0.32, 0.0, Math.cos(a2) * 0.32);
       p2.rotation.y = a2;
-      p2.rotation.x = 0.12;
+      p2.rotation.x = -0.02;
       head.add(p2);
     }
 
-    // Small stem attachment ring
-    var baseRingGeom = new THREE.CylinderGeometry(0.3, 0.16, 0.35, 10);
-    var baseRingMat = new THREE.MeshStandardMaterial({ color: 0x3d7039, roughness: 0.7 });
-    var baseRing = new THREE.Mesh(baseRingGeom, baseRingMat);
+    // Green stem collar
+    var baseRingGeom = new THREE.CylinderGeometry(0.28, 0.14, 0.38, 10);
+    var baseRing = new THREE.Mesh(baseRingGeom, leafMat);
     baseRing.position.y = -0.1;
     head.add(baseRing);
 
@@ -585,185 +635,213 @@
     return group;
   }
 
-  // 4. DAISY BUILDER
+  // 4. DAISY BUILDER (Real handmade 7-petal plump chenille daisy matching imgi_45)
   function buildDaisy(variantColorHex) {
     var group = new THREE.Group();
     var stemLen = 10.6;
     var stem = createStem(stemLen, 0.09, 0.11);
     group.add(stem);
 
-    // Stem leaf
-    var leaf = createLeaf(0.45, 0.5, 0.45);
-    leaf.position.set(0.1, 5.0, -0.05);
-    leaf.rotation.set(-0.2, 0.3, -0.8);
+    var leaf = createLeaf(0.52, 0.56, 0.52);
+    leaf.position.set(0.12, 6.2, -0.04);
+    leaf.rotation.set(-0.2, 0.3, -0.82);
     group.add(leaf);
 
-    // Daisy head
     var head = new THREE.Group();
     head.position.y = stemLen;
-    head.rotation.x = 0.3;
+    head.rotation.x = -0.25;
 
-    // Central bright yellow button
-    var eyeGeom = new THREE.SphereGeometry(0.48, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
-    var eyeMat = new THREE.MeshStandardMaterial({
-      color: 0xffb703,
-      roughness: 0.5,
-      metalness: 0.05
-    });
+    // Coiled golden-orange chenille center button
+    var eyeGeom = new THREE.SphereGeometry(0.46, 16, 12);
+    eyeGeom.scale(1.0, 1.0, 0.52);
+    var eyeMat = createChenilleMaterial(0xffa700, { roughness: 0.92, bumpScale: 0.05 });
     var eye = new THREE.Mesh(eyeGeom, eyeMat);
-    eye.scale.set(1.0, 0.65, 1.0);
-    eye.rotation.x = Math.PI / 2;
+    eye.position.z = 0.12;
     head.add(eye);
 
-    // Inner orange rim dot
-    var centerPuckGeom = new THREE.CylinderGeometry(0.24, 0.24, 0.06, 12);
-    var centerPuckMat = new THREE.MeshStandardMaterial({ color: 0xfb8500, roughness: 0.6 });
-    var puck = new THREE.Mesh(centerPuckGeom, centerPuckMat);
-    puck.position.z = 0.24;
-    puck.rotation.x = Math.PI / 2;
-    head.add(puck);
+    var swirlGeom = new THREE.TorusGeometry(0.22, 0.09, 8, 18);
+    var swirlMat = createChenilleMaterial(0xfb8500, { roughness: 0.94, bumpScale: 0.05 });
+    var swirl = new THREE.Mesh(swirlGeom, swirlMat);
+    swirl.position.z = 0.28;
+    head.add(swirl);
 
-    // White radiating petals (warm ivory tint so petals stand out on pastel backdrops)
+    // 7 plump rounded chenille loop petals (matching imgi_45)
     var rawDaisyCol = toHex(variantColorHex || 0xfff8ee);
     var daisyCol = rawDaisyCol === 0xffffff ? 0xfff8ee : rawDaisyCol;
-    var petalMat = createChenilleMaterial(daisyCol, { roughness: 0.86, bumpScale: 0.04 });
+    var petalMat = createChenilleMaterial(daisyCol, { roughness: 0.9, bumpScale: 0.05 });
 
-    var daisyPetalCount = 18;
+    var daisyPetalCount = 7;
     for (var i = 0; i < daisyPetalCount; i++) {
       var a = (i * Math.PI * 2) / daisyPetalCount;
-      var p = createCurvedPetal(1.3, 0.18, petalMat, 0.1, 0.08);
-      p.position.set(Math.sin(a) * 0.42, Math.cos(a) * 0.42, 0.02);
+      var p = createRibbedChenillePetal(1.38, 0.44, petalMat, { ribCount: 2.5, ribAmp: 0.04, cupDepth: 0.08, tipCurve: 0.12, roundness: 0.42 });
+      p.position.set(Math.sin(a) * 0.36, Math.cos(a) * 0.36, 0.04);
       p.rotation.z = -a;
-      p.rotation.x = 0.05;
+      p.rotation.x = 0.08;
       head.add(p);
     }
 
-    var innerPetalMat = createChenilleMaterial(0xfff1d6, { roughness: 0.88, bumpScale: 0.04 });
-    for (var j = 0; j < daisyPetalCount; j++) {
-      var innerAngle = (j * Math.PI * 2) / daisyPetalCount + Math.PI / daisyPetalCount;
-      var innerPetal = createCurvedPetal(1.08, 0.15, innerPetalMat, 0.08, 0.07);
-      innerPetal.position.set(Math.sin(innerAngle) * 0.38, Math.cos(innerAngle) * 0.38, 0.08);
-      innerPetal.rotation.z = -innerAngle;
-      innerPetal.rotation.x = 0.04;
-      head.add(innerPetal);
-    }
+    // Small green backing calyx
+    var calyxMat = createChenilleMaterial(0x3a6b28, { roughness: 0.92 });
+    var calyx = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.14, 0.26, 10), calyxMat);
+    calyx.position.z = -0.14;
+    calyx.rotation.x = Math.PI / 2;
+    head.add(calyx);
 
     group.add(head);
     return group;
   }
 
-  // 5. LILY BUILDER
+  // 5. LILY BUILDER (Real handmade 6-petal broad ribbed chenille star lily + white pearl cluster matching imgi_16)
   function buildLily(variantColorHex) {
     var group = new THREE.Group();
-    var stemLen = 11.2;
-    var stem = createStem(stemLen, 0.12, 0.15);
+    var stemLen = 11.0;
+    var stem = createStem(stemLen, 0.11, 0.13);
     group.add(stem);
 
-    var leaf = createLeaf(0.5, 0.7, 0.5);
-    leaf.position.set(-0.1, 5.5, 0.1);
-    leaf.rotation.set(0.2, -0.4, 0.85);
+    var leaf = createLeaf(0.62, 0.78, 0.62);
+    leaf.position.set(-0.12, 6.4, 0.08);
+    leaf.rotation.set(0.22, -0.4, 0.88);
     group.add(leaf);
 
-    // Lily head
     var head = new THREE.Group();
     head.position.y = stemLen;
-    head.rotation.x = 0.25;
+    head.rotation.x = -0.22;
 
     var lilyCol = toHex(variantColorHex || 0xf8bbd0);
-    var lilyMat = createChenilleMaterial(lilyCol, { roughness: 0.85, bumpScale: 0.045 });
+    var lilyMat = createChenilleMaterial(lilyCol, { roughness: 0.9, bumpScale: 0.05 });
 
-    // 6 Star trumpet petals curving outward and tipping back
+    // 6 broad ribbed chenille star petals (3 inner + 3 outer staggered)
     for (var i = 0; i < 6; i++) {
       var a = (i * Math.PI * 2) / 6;
-      var p = createCurvedPetal(i % 2 === 0 ? 2.2 : 1.92, i % 2 === 0 ? 0.48 : 0.4, lilyMat, 0.2, 0.15);
-      p.position.set(Math.sin(a) * 0.16, Math.cos(a) * 0.16, 0.05);
+      var isOuter = i % 2 === 0;
+      var p = createRibbedChenillePetal(isOuter ? 2.15 : 1.98, isOuter ? 0.56 : 0.50, lilyMat, {
+        ribCount: 3.5,
+        ribAmp: 0.045,
+        cupDepth: 0.14,
+        tipCurve: 0.28,
+        roundness: 0.52
+      });
+      p.position.set(Math.sin(a) * 0.22, Math.cos(a) * 0.22, isOuter ? 0.04 : 0.12);
       p.rotation.z = -a;
-      p.rotation.x = 0.52; // flared backward
+      p.rotation.x = isOuter ? 0.16 : 0.26;
       head.add(p);
     }
 
-    // Stamens & Pistil
-    var stamenMat = new THREE.MeshStandardMaterial({ color: 0x81c784, roughness: 0.7 });
-    var antherMat = new THREE.MeshStandardMaterial({ color: 0xc2185b, roughness: 0.5 });
+    // Tight cluster of tiny white pearl-tipped stamens in the center (matching imgi_16)
+    var lilyPearlCluster = new THREE.Group();
+    var pearlMat = new THREE.MeshStandardMaterial({ color: 0xfffdf8, roughness: 0.28, metalness: 0.08 });
+    var stemThinMat = new THREE.MeshStandardMaterial({ color: 0xf7e9ed, roughness: 0.75 });
     for (var k = 0; k < 6; k++) {
       var sa = (k * Math.PI * 2) / 6;
-      var filamentGeom = new THREE.CylinderGeometry(0.025, 0.025, 1.1, 6);
-      var filament = new THREE.Mesh(filamentGeom, stamenMat);
-      filament.position.set(Math.sin(sa) * 0.18, Math.cos(sa) * 0.18, 0.55);
-      filament.rotation.x = Math.PI / 2 + 0.15;
-      filament.rotation.z = -sa;
-      head.add(filament);
+      var stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.42, 6), stemThinMat);
+      stalk.position.set(Math.sin(sa) * 0.12, Math.cos(sa) * 0.12, 0.26);
+      stalk.rotation.x = Math.PI / 2 - 0.15;
+      stalk.rotation.z = -sa;
+      lilyPearlCluster.add(stalk);
 
-      var antherGeom = new THREE.BoxGeometry(0.12, 0.06, 0.06);
-      var anther = new THREE.Mesh(antherGeom, antherMat);
-      anther.position.set(Math.sin(sa) * 0.32, Math.cos(sa) * 0.32, 1.1);
-      anther.rotation.z = sa;
-      head.add(anther);
+      var pearl = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), pearlMat);
+      pearl.position.set(Math.sin(sa) * 0.18, Math.cos(sa) * 0.18, 0.46);
+      lilyPearlCluster.add(pearl);
     }
-
-    // Center pistil
-    var pistilGeom = new THREE.CylinderGeometry(0.035, 0.035, 1.25, 6);
-    var pistilMat = new THREE.MeshStandardMaterial({ color: 0xa5d6a7, roughness: 0.6 });
-    var pistil = new THREE.Mesh(pistilGeom, pistilMat);
-    pistil.position.set(0, 0, 0.62);
-    pistil.rotation.x = Math.PI / 2;
-    head.add(pistil);
+    head.add(lilyPearlCluster);
 
     group.add(head);
     return group;
   }
 
+  // 6. POPPY BUILDER (Real handmade 5-petal broad ribbed saucer poppy + white coiled center & white pearls matching imgi_20)
   function buildPoppy(variantColorHex) {
     var group = new THREE.Group();
-    var stem = createStem(10.4, 0.1, 0.12);
+    var stem = createStem(10.5, 0.11, 0.13);
     group.add(stem);
-    var leaf = createLeaf(0.62, 0.72, 0.62);
-    leaf.position.set(-0.12, 4.7, 0.05);
-    leaf.rotation.set(0.25, 0.35, 0.82);
+
+    var leaf = createLeaf(0.65, 0.75, 0.65);
+    leaf.position.set(-0.12, 6.2, 0.05);
+    leaf.rotation.set(0.25, 0.35, 0.85);
     group.add(leaf);
+
     var head = new THREE.Group();
-    head.position.y = 10.4;
+    head.position.y = 10.5;
+    head.rotation.x = -0.28;
+
     var color = toHex(variantColorHex || 0xf8bbd0);
-    var petalMat = createChenilleMaterial(color, { roughness: 0.88, bumpScale: 0.05 });
-    var centerMat = new THREE.MeshStandardMaterial({ color: 0x30241f, roughness: 0.95 });
+    var petalMat = createChenilleMaterial(color, { roughness: 0.9, bumpScale: 0.052 });
+
+    // 5 wide, rounded, deeply ribbed chenille saucer petals
     for (var i = 0; i < 5; i++) {
-      var angle = i * Math.PI * 2 / 5;
-      var petal = createCurvedPetal(2.25, 0.78, petalMat, 0.32, 0.22);
-      petal.position.set(Math.sin(angle) * 0.2, 0, Math.cos(angle) * 0.2);
-      petal.rotation.set(0.12, angle, -0.12);
+      var angle = (i * Math.PI * 2) / 5;
+      var petal = createRibbedChenillePetal(2.05, 0.88, petalMat, {
+        ribCount: 5,
+        ribAmp: 0.05,
+        cupDepth: 0.22,
+        tipCurve: -0.18,
+        roundness: 0.38
+      });
+      petal.position.set(Math.sin(angle) * 0.34, Math.cos(angle) * 0.34, 0.06 + (i % 2) * 0.04);
+      petal.rotation.z = -angle;
+      petal.rotation.x = 0.32;
       head.add(petal);
     }
-    var center = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), centerMat);
-    center.position.z = 0.22;
-    head.add(center);
-    var stamenMat = new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.7 });
-    for (var j = 0; j < 12; j++) {
-      var a = j * Math.PI * 2 / 12;
-      var stamen = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), stamenMat);
-      stamen.position.set(Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0.48);
-      head.add(stamen);
+
+    // White coiled swirl center button (matching imgi_20)
+    var poppyCenterWhite = new THREE.Group();
+    var whiteCenterMat = createChenilleMaterial(0xfffdf8, { roughness: 0.92, bumpScale: 0.045 });
+    var baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.44, 0.18, 20), whiteCenterMat);
+    baseDisc.rotation.x = Math.PI / 2;
+    baseDisc.position.z = 0.24;
+    poppyCenterWhite.add(baseDisc);
+
+    var coilOuter = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.09, 8, 20), whiteCenterMat);
+    coilOuter.position.z = 0.33;
+    poppyCenterWhite.add(coilOuter);
+
+    var coilInner = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.075, 8, 16), whiteCenterMat);
+    coilInner.position.z = 0.35;
+    poppyCenterWhite.add(coilInner);
+
+    // Delicate white pearl-tipped stamens radiating around the white center
+    var pearlMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.08 });
+    for (var j = 0; j < 10; j++) {
+      var a = (j * Math.PI * 2) / 10;
+      var filament = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.42, 6), pearlMat);
+      filament.position.set(Math.sin(a) * 0.56, Math.cos(a) * 0.56, 0.36);
+      filament.rotation.z = -a;
+      filament.rotation.x = 0.45;
+      poppyCenterWhite.add(filament);
+
+      var tip = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 6), pearlMat);
+      tip.position.set(Math.sin(a) * 0.72, Math.cos(a) * 0.72, 0.44);
+      poppyCenterWhite.add(tip);
     }
+    head.add(poppyCenterWhite);
+
     group.add(head);
     return group;
   }
 
+  // 7. LAVENDER BUILDER (Real handmade tightly braided chenille tapered spike matching canva_lily_purple_150)
   function buildLavender(variantColorHex) {
     var group = new THREE.Group();
-    var stemLen = 11.5;
-    group.add(createStem(stemLen, 0.07, 0.09));
+    var stemLen = 11.4;
+    group.add(createStem(stemLen, 0.08, 0.10));
+
     for (var side = -1; side <= 1; side += 2) {
-      var leaf = createLeaf(0.36, 0.58, 0.36);
-      leaf.position.set(side * 0.22, 3.2 + side * 0.3, 0);
-      leaf.rotation.set(0.1, 0.2, side * 0.85);
+      var leaf = createLeaf(0.4, 0.62, 0.4);
+      leaf.position.set(side * 0.18, 5.2 + side * 0.3, 0);
+      leaf.rotation.set(0.12, 0.2, side * 0.78);
       group.add(leaf);
     }
+
     var color = toHex(variantColorHex || 0x9575cd);
-    var bloomMat = createChenilleMaterial(color, { roughness: 0.92, bumpScale: 0.055 });
-    for (var i = 0; i < 13; i++) {
-      var t = i / 12;
-      var cluster = new THREE.Mesh(new THREE.SphereGeometry(0.22 * (1 - t * 0.35), 10, 8), bloomMat);
-      cluster.position.set(Math.sin(i * 2.1) * 0.14, 7.8 + t * 3.1, Math.cos(i * 2.1) * 0.14);
-      group.add(cluster);
+    var bloomMat = createChenilleMaterial(color, { roughness: 0.94, bumpScale: 0.06 });
+    var lavenderBraidCount = 24;
+    for (var i = 0; i < lavenderBraidCount; i++) {
+      var t = i / (lavenderBraidCount - 1);
+      var r = 0.34 * (1 - t * 0.52);
+      var coil = new THREE.Mesh(new THREE.TorusGeometry(r, 0.13 * (1 - t * 0.3), 8, 12), bloomMat);
+      coil.position.set(Math.sin(i * 1.4) * 0.05, 7.6 + t * 3.7, Math.cos(i * 1.4) * 0.05);
+      coil.rotation.set(Math.PI / 2 + 0.28, i * 0.9, 0.22);
+      group.add(coil);
     }
     return group;
   }

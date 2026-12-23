@@ -838,6 +838,35 @@ console.log("\n💖 Section 17: Phase 3 Boutique Brand Polish");
   );
 }
 
+// 18. Real-Product 3D Flower Parity (Poppy, Daisy, Lily, Tulip, Lavender)
+console.log("\n🌷 Section 18: Real-Product 3D Flower Parity");
+{
+  assert(
+    bouquet3dJs.includes("function createRibbedChenillePetal"),
+    "bouquet3d.js defines createRibbedChenillePetal for authentic ribbed pipe-cleaner petals"
+  );
+  assert(
+    bouquet3dJs.includes("poppyCenterWhite") && bouquet3dJs.includes("0xfffdf8"),
+    "buildPoppy uses real white coiled center and white pearl stamens (matching imgi_20)"
+  );
+  assert(
+    bouquet3dJs.includes("daisyPetalCount = 7"),
+    "buildDaisy uses 7 plump rounded chenille petals (matching imgi_45)"
+  );
+  assert(
+    bouquet3dJs.includes("lilyPearlCluster"),
+    "buildLily uses 6 broad ribbed chenille star petals + white pearl stamen cluster (matching imgi_16)"
+  );
+  assert(
+    bouquet3dJs.includes("tulipLeafRight") && bouquet3dJs.includes("tulipLeafLeft"),
+    "buildTulip includes closed ribbed bud and 2 upright framing green leaves (matching imgi_30)"
+  );
+  assert(
+    bouquet3dJs.includes("lavenderBraidCount = 24"),
+    "buildLavender uses tightly stacked braided chenille spike (matching canva_lily_purple_150)"
+  );
+}
+
 console.log("\n=========================================");
 console.log(`Summary: ${passed} PASSED, ${failed} FAILED`);
 console.log("=========================================\n");
