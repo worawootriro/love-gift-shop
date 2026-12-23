@@ -1024,6 +1024,12 @@ console.log("\n🕵️‍♀️ Section 19: Picky-Customer Overhaul & Gerbera Re
       logic.calculateShippingFee("postal", 200) === 0,
     "calculateShippingFee implements KKU free pickup and nationwide 29.- / >=200.- free shipping"
   );
+  assert(
+    /style\.css\?v=\w+/.test(indexHtml) &&
+      /bouquet3d\.js\?v=\w+/.test(indexHtml) &&
+      /script\.js\?v=\w+/.test(indexHtml),
+    "index.html versions style.css, bouquet3d.js, and script.js with ?v=... cache-busting query strings"
+  );
 }
 
 console.log("\n=========================================");
