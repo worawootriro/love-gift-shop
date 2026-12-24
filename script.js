@@ -21,10 +21,10 @@ const flowerDefinitions = {
     defaultVariant: "rose-red",
     activeVariant: "rose-red",
     variants: [
-      { id: "rose-red", name: "แดงคลาสสิก", color: "#c9184a" },
-      { id: "rose-pink", name: "ชมพูหวาน", color: "#e05780" },
+      { id: "rose-red", name: "แดงคลาสสิก", color: "#8c0b1c" },
+      { id: "rose-pink", name: "ชมพูหวาน", color: "#d94b72" },
       { id: "rose-white", name: "ขาวบริสุทธิ์", color: "#f8f4f0" },
-      { id: "rose-blue", name: "ฟ้าโรแมนติก", color: "#7c9bb5" }
+      { id: "rose-blue", name: "ฟ้าโรแมนติก", color: "#2452a8" }
     ]
   },
   tulip: {

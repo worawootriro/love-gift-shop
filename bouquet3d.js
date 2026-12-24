@@ -168,89 +168,220 @@
     return flower;
   }
 
-  // 1. ROSE BUILDER
+  // Cylindrical barrel-cupped + 3D rolled-over ruffled-lip chenille rose petal builder (matching assets/images/rose.png)
+  function createRoseChenillePetal(cupHeight, arcSpan, radius, material, opts) {
+    var o = opts || {};
+    var ribCount = o.ribCount !== undefined ? o.ribCount : 5.5;
+    var ribAmp = o.ribAmp !== undefined ? o.ribAmp : 0.048;
+    var edgeCup = o.edgeCup !== undefined ? o.edgeCup : 0.12;
+    var rollRadius = o.rollRadius !== undefined ? o.rollRadius : 0.19;
+    var lipFlare = o.lipFlare !== undefined ? o.lipFlare : 0.16;
+    var ruffleAmp = o.ruffleAmp !== undefined ? o.ruffleAmp : 0.042;
+    var rows = 22;
+    var columns = 20;
+    var positions = [];
+    var uvs = [];
+    var indices = [];
+
+    for (var row = 0; row <= rows; row++) {
+      var s = row / rows;
+      var isRoll = s > 0.7;
+      var u = isRoll ? 1.0 : s / 0.7;
+      var v = isRoll ? (s - 0.7) / 0.3 : 0.0;
+
+      // Broad barrel petal width (stays wide across the rolled top instead of pinching to a pointed tip)
+      var baseSpread = 0.58 + 0.42 * Math.pow(Math.sin(Math.min(1, u * 0.85 + 0.15) * Math.PI * 0.5), 0.45);
+      var lipRound = 1.0 - 0.14 * v * v;
+      var halfAngle = 0.5 * arcSpan * baseSpread * lipRound;
+
+      // Plump rounded barrel belly from base up to neck
+      var barrel = 0.66 + 0.4 * Math.sin(u * Math.PI * 0.76 + 0.2);
+
+      for (var column = 0; column <= columns; column++) {
+        var across = (column / columns) * 2 - 1;
+        var cornerSoft = 1.0 - 0.14 * Math.pow(Math.abs(across), 2.4);
+        var theta = across * halfAngle;
+
+        // Thick lengthwise pipe-cleaner ribs up the cup wall
+        var rib = ribAmp * Math.cos(across * Math.PI * ribCount) * (0.35 + 0.65 * Math.sin(Math.min(1, s * 1.15) * Math.PI * 0.82));
+        var cupIn = -edgeCup * Math.pow(Math.abs(across), 1.8) * (1 - v * 0.4);
+
+        var rNeck = radius * barrel + cupIn + rib;
+        var yNeck = u * cupHeight * cornerSoft;
+
+        var r = rNeck;
+        var y = yNeck;
+        if (isRoll) {
+          var phi = v * Math.PI * 0.92;
+          var ruffle = ruffleAmp * Math.cos(across * Math.PI * 4.5) * Math.sin(v * Math.PI * 0.9);
+          var cornerRoll = 0.72 + 0.28 * (1 - across * across);
+          r = rNeck + (rollRadius * (1 - Math.cos(phi)) + lipFlare * v) * cornerRoll + ruffle;
+          y = yNeck + rollRadius * Math.sin(phi) * cornerRoll + ruffle * 0.4;
+        }
+
+        positions.push(Math.sin(theta) * r, y, Math.cos(theta) * r);
+        uvs.push((across + 1) * 0.5, s);
+      }
+    }
+
+    for (var rIdx = 0; rIdx < rows; rIdx++) {
+      for (var cIdx = 0; cIdx < columns; cIdx++) {
+        var a = rIdx * (columns + 1) + cIdx;
+        var b = a + columns + 1;
+        var d = a + 1;
+        var next = b + 1;
+        indices.push(a, d, b, d, next, b);
+      }
+    }
+
+    var geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return new THREE.Mesh(geometry, material);
+  }
+
+  // 1. ROSE BUILDER (Authentic handmade chenille barrel-goblet rose: plump vertical-ribbed cup + thick 3D rolled ruffled collar + coiled bud + fluffy green calyx & upper stem leaves matching assets/images/rose.png)
   function buildRose(variantColorHex) {
     var group = new THREE.Group();
-    var stemLen = 10.5;
+    var stemLen = 10.4;
+    var bumpTex = createChenilleFiberTexture();
     var stem = createStem(stemLen, 0.11, 0.13);
     group.add(stem);
 
-    // Stem leaves
-    var leaf1 = createLeaf(0.55, 0.65, 0.55);
-    leaf1.position.set(-0.1, 4.5, 0.1);
-    leaf1.rotation.set(0.3, 0.4, 0.9);
-    group.add(leaf1);
-
-    var leaf2 = createLeaf(0.5, 0.6, 0.5);
-    leaf2.position.set(0.1, 6.2, -0.1);
-    leaf2.rotation.set(-0.3, -0.5, -0.9);
-    group.add(leaf2);
-
-    // Rose head group positioned at top of stem
-    var head = new THREE.Group();
-    head.position.y = stemLen;
-
-    // Green Calyx / Sepals
-    var sepalMat = new THREE.MeshStandardMaterial({
-      color: stemDark,
-      roughness: 0.7,
+    // Opposite herringbone chenille rose leaves positioned just below the calyx (matching assets/images/rose.png)
+    var leafMat = new THREE.MeshStandardMaterial({
+      color: 0x4b7d2c,
+      roughness: 0.91,
+      metalness: 0.02,
+      bumpMap: bumpTex,
+      bumpScale: 0.06,
       side: THREE.DoubleSide
     });
-    for (var s = 0; s < 5; s++) {
-      var sepalGeom = new THREE.ConeGeometry(0.14, 0.75, 4);
-      var sepal = new THREE.Mesh(sepalGeom, sepalMat);
-      var sAngle = (s * Math.PI * 2) / 5;
-      sepal.position.set(Math.sin(sAngle) * 0.35, -0.2, Math.cos(sAngle) * 0.35);
-      sepal.rotation.set(
-        Math.cos(sAngle) * 0.5,
-        sAngle,
-        -Math.sin(sAngle) * 0.5
-      );
+    var roseLeafLeft = createChenilleLeaf(2.05, 0.58, leafMat);
+    roseLeafLeft.position.set(-0.09, 8.15, 0.05);
+    roseLeafLeft.rotation.set(0.2, 0.25, 1.18);
+    group.add(roseLeafLeft);
+
+    var roseLeafRight = createChenilleLeaf(2.0, 0.56, leafMat);
+    roseLeafRight.position.set(0.09, 8.2, 0.05);
+    roseLeafRight.rotation.set(0.18, -0.25, -1.16);
+    group.add(roseLeafRight);
+
+    // Rose head group positioned at top of stem, gently angled so viewer sees both plump ribbed barrel & fluffy rolled top whorls
+    var head = new THREE.Group();
+    head.position.y = stemLen;
+    head.rotation.x = 0.3;
+
+    // Plump green chenille receptacle base + 5 fluffy curved green chenille calyx loops sticking out under the cup
+    var sepalMat = createChenilleMaterial(0x558b35, { roughness: 0.93, bumpScale: 0.055 });
+    var receptacleGeom = new THREE.SphereGeometry(0.56, 14, 10);
+    receptacleGeom.scale(1.15, 0.62, 1.15);
+    var receptacle = new THREE.Mesh(receptacleGeom, sepalMat);
+    receptacle.position.y = 0.02;
+    head.add(receptacle);
+
+    var roseSepalCount = 5;
+    for (var s = 0; s < roseSepalCount; s++) {
+      var sAngle = (s * Math.PI * 2) / roseSepalCount + 0.32;
+      var sepal = createRibbedChenillePetal(1.38, 0.38, sepalMat, {
+        ribCount: 2.5,
+        ribAmp: 0.036,
+        cupDepth: 0.12,
+        tipCurve: 0.38,
+        roundness: 0.36
+      });
+      sepal.position.set(Math.sin(sAngle) * 0.38, 0.04, Math.cos(sAngle) * 0.38);
+      sepal.rotation.y = sAngle;
+      sepal.rotation.x = 1.32;
       head.add(sepal);
     }
 
-    // Petal materials (plush chenille finish)
-    var baseCol = toHex(variantColorHex || 0xc9184a);
-    var petalMatOuter = createChenilleMaterial(baseCol, { roughness: 0.9, bumpScale: 0.05 });
-    var petalMatInner = createChenilleMaterial(
-      new THREE.Color(baseCol).lerp(new THREE.Color(0xffffff), 0.12),
-      { roughness: 0.86, bumpScale: 0.045 }
-    );
+    // Hue-true velvety chenille shades (keeps red true deep crimson, pink soft rose, white creamy, blue rich)
+    var baseCol = toHex(variantColorHex || 0x8c0b1c);
+    var colMid = new THREE.Color(baseCol);
+    var hsl = { h: 0, s: 0, l: 0 };
+    colMid.getHSL(hsl);
+    var colDeep = hsl.l > 0.85
+      ? new THREE.Color(baseCol).lerp(new THREE.Color(0xe2d8c9), 0.36)
+      : new THREE.Color(baseCol).offsetHSL(0, 0.06, -0.1);
+    var colOuter = hsl.l > 0.85
+      ? new THREE.Color(baseCol)
+      : new THREE.Color(baseCol).offsetHSL(0, -0.02, 0.04);
 
-    // Central bud core
-    var coreGeom = new THREE.SphereGeometry(0.5, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.75);
-    var core = new THREE.Mesh(coreGeom, petalMatInner);
-    core.scale.set(0.85, 1.25, 0.85);
-    core.position.y = 0.2;
-    head.add(core);
+    var matCore = createChenilleMaterial(colDeep.getHex(), { roughness: 0.92, bumpScale: 0.052 });
+    var matInner = createChenilleMaterial(colMid.getHex(), { roughness: 0.91, bumpScale: 0.055 });
+    var matOuter = createChenilleMaterial(colOuter.getHex(), { roughness: 0.9, bumpScale: 0.058 });
 
-    // Whorl 1: 4 inner tight petals
+    // Coiled spiral center bud (plump rolled chenille tufts nestled inside the cup mouth)
+    var roseSpiralCenter = new THREE.Group();
+    var centerBase = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 10), matCore);
+    centerBase.scale.set(1.05, 0.95, 1.05);
+    centerBase.position.y = 0.56;
+    roseSpiralCenter.add(centerBase);
+
+    for (var sp = 0; sp < 3; sp++) {
+      var spYaw = (sp * Math.PI * 2) / 3 + 0.15;
+      var budPetal = createRoseChenillePetal(1.08, 2.35, 0.34 + sp * 0.045, matCore, {
+        ribCount: 4,
+        ribAmp: 0.035,
+        edgeCup: 0.08,
+        rollRadius: 0.14,
+        lipFlare: 0.05,
+        ruffleAmp: 0.028
+      });
+      budPetal.position.y = 0.18;
+      budPetal.rotation.y = spYaw;
+      roseSpiralCenter.add(budPetal);
+    }
+    head.add(roseSpiralCenter);
+
+    // Whorl 1: 4 inner rolled-rim petals
     for (var i = 0; i < 4; i++) {
-      var angle1 = (i * Math.PI * 2) / 4 + 0.2;
-      var p1 = createCurvedPetal(0.92, 0.34, petalMatInner, 0.16, 0.11);
-      p1.position.set(Math.sin(angle1) * 0.08, 0.2 + Math.cos(angle1) * 0.08, 0.22);
-      p1.rotation.z = -angle1;
-      p1.rotation.x = 0.12;
+      var a1 = (i * Math.PI * 2) / 4 + 0.42;
+      var p1 = createRoseChenillePetal(1.16, 1.95, 0.56 + (i % 2) * 0.035, matInner, {
+        ribCount: 4.5,
+        ribAmp: 0.042,
+        edgeCup: 0.1,
+        rollRadius: 0.17,
+        lipFlare: 0.1,
+        ruffleAmp: 0.035
+      });
+      p1.position.y = 0.12;
+      p1.rotation.y = a1;
       head.add(p1);
     }
 
-    // Whorl 2: 5 middle petals
+    // Whorl 2: 5 plump mid-cup rolled-collar petals
     for (var j = 0; j < 5; j++) {
-      var angle2 = (j * Math.PI * 2) / 5 + 0.5;
-      var p2 = createCurvedPetal(1.08, 0.43, petalMatOuter, 0.18, 0.13);
-      p2.position.set(Math.sin(angle2) * 0.22, 0.16 + Math.cos(angle2) * 0.22, 0.08);
-      p2.rotation.z = -angle2;
-      p2.rotation.x = 0.08;
+      var a2 = (j * Math.PI * 2) / 5 + 0.78;
+      var p2 = createRoseChenillePetal(1.22, 1.72, 0.78 + (j % 2) * 0.04, matInner, {
+        ribCount: 5.5,
+        ribAmp: 0.048,
+        edgeCup: 0.12,
+        rollRadius: 0.2,
+        lipFlare: 0.15,
+        ruffleAmp: 0.042
+      });
+      p2.position.y = 0.06;
+      p2.rotation.y = a2;
       head.add(p2);
     }
 
-    // Whorl 3: 6 outer lush flared petals
+    // Whorl 3: 6 broad barrel-plump outer chenille petals forming the thick rolled ruffled collar of rose.png
     for (var k = 0; k < 6; k++) {
-      var angle3 = (k * Math.PI * 2) / 6 + 0.1;
-      var p3 = createCurvedPetal(1.28, 0.5, petalMatOuter, 0.2, 0.14);
-      p3.position.set(Math.sin(angle3) * 0.4, 0.1 + Math.cos(angle3) * 0.4, -0.06);
-      p3.rotation.z = -angle3;
-      p3.rotation.x = 0.04;
+      var a3 = (k * Math.PI * 2) / 6 + 0.2;
+      var p3 = createRoseChenillePetal(1.2, 1.56, 0.98 + (k % 2) * 0.045, matOuter, {
+        ribCount: 6,
+        ribAmp: 0.052,
+        edgeCup: 0.14,
+        rollRadius: 0.22,
+        lipFlare: 0.2,
+        ruffleAmp: 0.048
+      });
+      p3.position.y = 0.02;
+      p3.rotation.y = a3;
       head.add(p3);
     }
 

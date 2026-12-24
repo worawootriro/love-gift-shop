@@ -1032,6 +1032,25 @@ console.log("\n🕵️‍♀️ Section 19: Picky-Customer Overhaul & Gerbera Re
   );
 }
 
+// 20. Realistic Handmade Chenille Rose 3D Model (Goblet Cup + Rolled Rim + Spiral Core)
+console.log("\n🌹 Section 20: Realistic Handmade Chenille Rose 3D Model");
+{
+  assert(
+    bouquet3dJs.includes("function createRoseChenillePetal"),
+    "bouquet3d.js defines createRoseChenillePetal cylindrical cupped/rolled-lip petal builder"
+  );
+  assert(
+    bouquet3dJs.includes("roseSpiralCenter") &&
+      bouquet3dJs.includes("roseSepalCount = 5") &&
+      !bouquet3dJs.includes("ConeGeometry(0.14, 0.75, 4)"),
+    "buildRose uses spiral inner bud and 5 curved chenille sepals (removes spiky 4-sided pyramid cones)"
+  );
+  assert(
+    bouquet3dJs.includes("roseLeafLeft") && bouquet3dJs.includes("roseLeafRight"),
+    "buildRose uses opposite herringbone chenille leaves visible above wrapper rim"
+  );
+}
+
 console.log("\n=========================================");
 console.log(`Summary: ${passed} PASSED, ${failed} FAILED`);
 console.log("=========================================\n");
