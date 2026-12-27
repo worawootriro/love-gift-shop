@@ -13,7 +13,7 @@
     <meta property="og:image" content="https://worawootriro.github.io/love-gift-shop/assets/images/hero-bouquet-clean.png" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>" />
     <title>LoVe Gift | ช่อดอกไม้สำหรับทุกวันพิเศษ (มข. ส่งฟรี · ส่งทั่วไทย)</title>
-    <link rel="stylesheet" href="style.css?v=20261227h" />
+    <link rel="stylesheet" href="style.css?v=20261227i" />
   </head>
   <body>
     <header class="site-header">
@@ -693,28 +693,72 @@
         <div class="section-heading">
           <p class="eyebrow">สินค้าฮิตจาก IG @lo_ve_gift</p>
           <h2 id="more-gifts-title">ของขวัญแฮนด์เมดอื่นๆ นอกจากช่อดอกไม้ 🎁</h2>
-          <p>สั่งรวมในตะกร้าเดียวกันได้ครบ ทั้งกระถางตั้งโต๊ะ เค้กซ่อนรูป กรอบรูปโพลารอยด์ และช่อใส่ธนบัตร</p>
+          <p>สั่งรวมในตะกร้าเดียวกันได้ครบ ทั้งโคมไฟลูกแก้วคริสตัล 3 มิติ กระถางตั้งโต๊ะ เค้กซ่อนรูป กรอบรูปโพลารอยด์ และช่อใส่ธนบัตร เลือกกรองตามเทศกาลด้านล่างได้เลย</p>
+        </div>
+        <div class="festival-filter-bar" id="festival-filter-bar" role="tablist" aria-label="กรองของขวัญตามเทศกาล">
+          <button type="button" class="festival-filter-btn is-active" data-festival-filter="all" aria-selected="true">✨ ทั้งหมด</button>
+          <button type="button" class="festival-filter-btn" data-festival-filter="birthday" aria-selected="false">🎂 วันเกิด</button>
+          <button type="button" class="festival-filter-btn" data-festival-filter="valentine" aria-selected="false">🌹 วาเลนไทน์</button>
+          <button type="button" class="festival-filter-btn" data-festival-filter="newyear" aria-selected="false">✨ ปีใหม่ &amp; รับปริญญา</button>
+          <button type="button" class="festival-filter-btn" data-festival-filter="anniversary" aria-selected="false">💖 ครบรอบ</button>
         </div>
         <div class="product-grid" aria-label="ของขวัญแฮนด์เมดอื่นๆ">
-          <article id="gift-flower-pot" class="product-card" data-cart-options="กระถาง S:69|กระถาง M:89" data-cart-name="กระถางดอกไม้/แคคตัสตั้งโต๊ะ">
+          <article id="gift-crystal-ball" class="product-card" data-festivals="birthday valentine newyear anniversary" data-cart-name="โคมไฟลูกแก้วคริสตัล 3 มิติ (ฐานไม้ LED)" data-cart-options="ลาย Happy Anniversary:179|ลายคู่รักปั่นจักรยาน:179|ลายนักบินอวกาศ & ดวงจันทร์:179|ลายดาวเสาร์:179|ลายระบบสุริยะ:179|ลายแมงกะพรุน:179|ลายลูกโลก:179|ลายโลมา:179|ลายใบโคลเวอร์ 4 แฉก:179">
+            <span class="gift-new-badge">✨ สินค้าใหม่ · 9 ลาย</span>
+            <img id="crystal-ball-preview" class="catalog-thumb" src="assets/images/gifts/crystal-ball/anniversary.jpg" alt="โคมไฟลูกแก้วคริสตัล 3 มิติ ฐานไม้ LED ลาย Happy Anniversary" loading="lazy" />
+            <div class="crystal-design-caption" id="crystal-design-caption">ลายที่เลือก: ลาย Happy Anniversary</div>
+            <div class="crystal-design-strip" id="crystal-design-strip" role="group" aria-label="เลือกลายโคมไฟลูกแก้วคริสตัล">
+              <button type="button" class="crystal-thumb-btn is-active" data-design-id="ลาย Happy Anniversary" data-design-img="assets/images/gifts/crystal-ball/anniversary.jpg" title="ลาย Happy Anniversary" aria-label="ลาย Happy Anniversary">
+                <img src="assets/images/gifts/crystal-ball/anniversary.jpg" alt="ลาย Happy Anniversary" loading="lazy" />
+              </button>
+              <button type="button" class="crystal-thumb-btn" data-design-id="ลายคู่รักปั่นจักรยาน" data-design-img="assets/images/gifts/crystal-ball/bicycle.jpg" title="ลายคู่รักปั่นจักรยาน" aria-label="ลายคู่รักปั่นจักรยาน">
+                <img src="assets/images/gifts/crystal-ball/bicycle.jpg" alt="ลายคู่รักปั่นจักรยาน" loading="lazy" />
+              </button>
+              <button type="button" class="crystal-thumb-btn" data-design-id="ลายนักบินอวกาศ & ดวงจันทร์" data-design-img="assets/images/gifts/crystal-ball/moon.jpg" title="ลายนักบินอวกาศ &amp; ดวงจันทร์" aria-label="ลายนักบินอวกาศและดวงจันทร์">
+                <img src="assets/images/gifts/crystal-ball/moon.jpg" alt="ลายนักบินอวกาศ &amp; ดวงจันทร์" loading="lazy" />
+              </button>
+              <button type="button" class="crystal-thumb-btn" data-design-id="ลายดาวเสาร์" data-design-img="assets/images/gifts/crystal-ball/saturn.jpg" title="ลายดาวเสาร์" aria-label="ลายดาวเสาร์">
+                <img src="assets/images/gifts/crystal-ball/saturn.jpg" alt="ลายดาวเสาร์" loading="lazy" />
+              </button>
+              <button type="button" class="crystal-thumb-btn" data-design-id="ลายระบบสุริยะ" data-design-img="assets/images/gifts/crystal-ball/solar-system.jpg" title="ลายระบบสุริยะ" aria-label="ลายระบบสุริยะ">
+                <img src="assets/images/gifts/crystal-ball/solar-system.jpg" alt="ลายระบบสุริยะ" loading="lazy" />
+              </button>
+              <button type="button" class="crystal-thumb-btn" data-design-id="ลายแมงกะพรุน" data-design-img="assets/images/gifts/crystal-ball/jellyfish.jpg" title="ลายแมงกะพรุน" aria-label="ลายแมงกะพรุน">
+                <img src="assets/images/gifts/crystal-ball/jellyfish.jpg" alt="ลายแมงกะพรุน" loading="lazy" />
+              </button>
+              <button type="button" class="crystal-thumb-btn" data-design-id="ลายลูกโลก" data-design-img="assets/images/gifts/crystal-ball/earth.jpg" title="ลายลูกโลก" aria-label="ลายลูกโลก">
+                <img src="assets/images/gifts/crystal-ball/earth.jpg" alt="ลายลูกโลก" loading="lazy" />
+              </button>
+              <button type="button" class="crystal-thumb-btn" data-design-id="ลายโลมา" data-design-img="assets/images/gifts/crystal-ball/dolphin.jpg" title="ลายโลมา" aria-label="ลายโลมา">
+                <img src="assets/images/gifts/crystal-ball/dolphin.jpg" alt="ลายโลมา" loading="lazy" />
+              </button>
+              <button type="button" class="crystal-thumb-btn" data-design-id="ลายใบโคลเวอร์ 4 แฉก" data-design-img="assets/images/gifts/crystal-ball/clover.jpg" title="ลายใบโคลเวอร์ 4 แฉก" aria-label="ลายใบโคลเวอร์ 4 แฉก">
+                <img src="assets/images/gifts/crystal-ball/clover.jpg" alt="ลายใบโคลเวอร์ 4 แฉก" loading="lazy" />
+              </button>
+            </div>
+            <h3>Crystal Ball LED <small>โคมไฟลูกแก้วคริสตัล 3 มิติ</small></h3>
+            <p>โคมไฟลูกแก้วคริสตัลฐานไม้พร้อมไฟ LED สุดละมุน เลือกได้ 9 ลาย เหมาะสำหรับของขวัญวันเกิด วาเลนไทน์ ปีใหม่ และวันครบรอบ</p>
+            <strong>179 บาท (ทุกลาย)</strong>
+          </article>
+          <article id="gift-flower-pot" class="product-card" data-festivals="birthday newyear valentine" data-cart-options="กระถาง S:69|กระถาง M:89" data-cart-name="กระถางดอกไม้/แคคตัสตั้งโต๊ะ">
             <img class="catalog-thumb" src="assets/images/shop/gift_flower_pot.png" alt="กระถางดอกไม้และแคคตัสลวดกำมะหยี่" loading="lazy" />
             <h3>Flower Pot &amp; Cactus <small>กระถางดอกไม้ &amp; แคคตัส</small></h3>
             <p>เลือกเป็นทานตะวัน กุหลาบ ทิวลิป หรือแคคตัส ตั้งโต๊ะทำงานน่ารักไม่เหี่ยว</p>
             <strong>S 69 · M 89 บาท</strong>
           </article>
-          <article id="gift-memory-cake" class="product-card" data-cart-options="1/2 ปอนด์:159|1 ปอนด์:239" data-cart-name="Memory Cake เค้กซ่อนรูปความทรงจำ">
+          <article id="gift-memory-cake" class="product-card" data-festivals="birthday anniversary valentine" data-cart-options="1/2 ปอนด์:159|1 ปอนด์:239" data-cart-name="Memory Cake เค้กซ่อนรูปความทรงจำ">
             <img class="catalog-thumb" src="assets/images/shop/gift_memory_cake.png" alt="Memory Cake เค้กลวดกำมะหยี่เปิดฝาใส่รูปได้" loading="lazy" />
             <h3>Memory Cake <small>เค้กซ่อนร้อยความทรงจำ</small></h3>
             <p>เค้กลวดกำมะหยี่เปิดฝาซ่อนรูปและของขวัญด้านในได้ เลือกสีหน้าเค้กได้ตามใจ</p>
             <strong>1/2 ปอนด์ 159 · 1 ปอนด์ 239 บาท</strong>
           </article>
-          <article id="gift-photo-frame" class="product-card" data-cart-options="กรอบเดี่ยว 4x6:89|เซ็ทกรอบรูป+ไฟ+ถุงของขวัญ:119|อัดโพลารอยด์ 9 ใบ:45" data-cart-name="เซ็ทกรอบรูปของขวัญ & โพลารอยด์">
+          <article id="gift-photo-frame" class="product-card" data-festivals="birthday valentine anniversary newyear" data-cart-options="กรอบเดี่ยว 4x6:89|เซ็ทกรอบรูป+ไฟ+ถุงของขวัญ:119|อัดโพลารอยด์ 9 ใบ:45" data-cart-name="เซ็ทกรอบรูปของขวัญ & โพลารอยด์">
             <img class="catalog-thumb" src="assets/images/shop/gift_polaroid_frame.png" alt="เซ็ทกรอบรูปของขวัญและรูปโพลารอยด์" loading="lazy" />
             <h3>Photo Frame &amp; Polaroid <small>เซ็ทกรอบรูป &amp; โพลารอยด์</small></h3>
             <p>กรอบรูป 4×6 พร้อมรูปโพลารอยด์ แถมฟรีถุงของขวัญ กล่อง โบว์ และไฟ LED</p>
             <strong>89 · 119 บาท (โพลารอยด์ 5.-/ใบ)</strong>
           </article>
-          <article id="gift-money-bouquet" class="product-card" data-cart-options="ช่อตุ๊กตาคัสตอม:199|ช่อใส่ธนบัตร 10 ซอง:350" data-cart-name="ช่อใส่ธนบัตรรับปริญญา / ช่อตุ๊กตา">
+          <article id="gift-money-bouquet" class="product-card" data-festivals="birthday newyear" data-cart-options="ช่อตุ๊กตาคัสตอม:199|ช่อใส่ธนบัตร 10 ซอง:350" data-cart-name="ช่อใส่ธนบัตรรับปริญญา / ช่อตุ๊กตา">
             <img class="catalog-thumb" src="assets/images/shop/gift_special_bouquet.png" alt="ช่อตุ๊กตาและช่อใส่ธนบัตรรับปริญญา" loading="lazy" />
             <h3>Money &amp; Plush Bouquet <small>ช่อใส่เงิน 10 ซอง &amp; ช่อตุ๊กตา</small></h3>
             <p>ช่อใส่ธนบัตร 10 ซองพร้อมดอกไม้แซมเลือกโทนสีได้ สำหรับรับปริญญาและวันเกิด</p>
@@ -734,7 +778,7 @@
           <article class="birthday-card day-sunday">
             <p class="day-label">วันอาทิตย์</p>
             <h3>ทานตะวัน</h3>
-            <p>สีเหลืองทองและชมพูพาสเทล สดใส มีพลังบวก เหมาะกับคนวันอาทิตย์</p>
+            <p>สีเหลืองทองและเหลืองอ่อนพาสเทล สดใส มีพลังบวก เหมาะกับคนวันอาทิตย์</p>
             <button class="text-button product-link" data-target="product-sunflowers" type="button">ดูสินค้า</button>
             <button class="text-button builder-flower-link" data-flower="sunflower" type="button">ใช้แบบนี้จัดช่อ</button>
           </article>
@@ -926,6 +970,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="assets/vendor/GLTFLoader.js"></script>
     <script src="bouquet3d.js?v=20261227g"></script>
-    <script src="script.js?v=20261227h"></script>
+    <script src="script.js?v=20261227i"></script>
   </body>
 </html>

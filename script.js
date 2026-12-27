@@ -2177,30 +2177,95 @@ function renderShopPresets() {
   });
 }
 
+function setupCrystalBallGallery() {
+  const card = document.getElementById("gift-crystal-ball");
+  const preview = document.getElementById("crystal-ball-preview");
+  const caption = document.getElementById("crystal-design-caption");
+  const strip = document.getElementById("crystal-design-strip");
+  if (!card || !preview || !strip) return;
+
+  const buttons = Array.from(strip.querySelectorAll(".crystal-thumb-btn[data-design-id]"));
+  const select = card.querySelector("select");
+
+  const applyDesign = (designId, syncSelect) => {
+    const match = buttons.find((b) => b.dataset.designId === designId);
+    if (!match) return;
+    preview.src = match.dataset.designImg || preview.src;
+    preview.alt = `โคมไฟลูกแก้วคริสตัล 3 มิติ ฐานไม้ LED ${designId}`;
+    if (caption) caption.textContent = `ลายที่เลือก: ${designId}`;
+    buttons.forEach((b) => b.classList.toggle("is-active", b === match));
+    if (syncSelect && select && select.value !== designId) {
+      select.value = designId;
+    }
+  };
+
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => applyDesign(btn.dataset.designId, true));
+  });
+
+  if (select) {
+    select.addEventListener("change", () => applyDesign(select.value, false));
+  }
+}
+
+function filterGiftsByFestival(festivalKey) {
+  const allowed = ["all", "birthday", "valentine", "newyear", "anniversary"];
+  const key = allowed.includes(festivalKey) ? festivalKey : "all";
+
+  document.querySelectorAll(".festival-filter-btn[data-festival-filter]").forEach((btn) => {
+    const active = btn.dataset.festivalFilter === key;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+
+  const section = document.getElementById("more-gifts-section");
+  if (section) {
+    section.querySelectorAll(".product-card").forEach((card) => {
+      if (key === "all") {
+        card.classList.remove("is-festival-hidden");
+      } else {
+        const tags = (card.dataset.festivals || "").split(/\s+/).filter(Boolean);
+        card.classList.toggle("is-festival-hidden", !tags.includes(key));
+      }
+    });
+  }
+
+  // Preview a fitting crystal ball engraving automatically per festival
+  const defaultDesignByFestival = {
+    anniversary: "ลาย Happy Anniversary",
+    valentine: "ลายคู่รักปั่นจักรยาน",
+    newyear: "ลายใบโคลเวอร์ 4 แฉก",
+    birthday: "ลายนักบินอวกาศ & ดวงจันทร์"
+  };
+  const targetDesign = defaultDesignByFestival[key];
+  if (targetDesign) {
+    const btn = document.querySelector(`#crystal-design-strip .crystal-thumb-btn[data-design-id="${targetDesign}"]`);
+    if (btn) btn.click();
+  }
+}
+
 function handleFestivalSelection(festivalKey) {
   const dropdown = document.getElementById("festival-nav-dropdown");
   if (dropdown) dropdown.removeAttribute("open");
 
-  if (festivalKey === "birthday") {
-    const el = document.getElementById("birthday");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    showToast("🎂 เลือกดอกไม้ประจำวันเกิดครบทั้ง 7 วันได้เลยครับ");
+  const giftsEl = document.getElementById("more-gifts-section");
+  const festivalToasts = {
+    birthday: "🎂 แสดงของขวัญวันเกิด (รวมโคมไฟลูกแก้วคริสตัล 9 ลาย 179.-)",
+    valentine: "🌹 แสดงของขวัญวาเลนไทน์ (รวมโคมไฟลูกแก้วคริสตัล 9 ลาย 179.-)",
+    newyear: "✨ แสดงของขวัญปีใหม่ & รับปริญญา (รวมโคมไฟลูกแก้วคริสตัล 9 ลาย 179.-)",
+    anniversary: "💖 แสดงของขวัญครบรอบ (รวมโคมไฟลูกแก้วคริสตัล 9 ลาย 179.-)"
+  };
+
+  if (festivalToasts[festivalKey]) {
+    filterGiftsByFestival(festivalKey);
+    if (giftsEl) giftsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    showToast(festivalToasts[festivalKey]);
     return;
   }
   if (festivalKey === "basket") {
-    const el = document.getElementById("more-gifts-section");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    showToast("🎁 เลือกชมกระถางดอกไม้ เค้กซ่อนรูป กรอบรูป และช่อธนบัตรได้เลยครับ");
-    return;
-  }
-  if (festivalKey === "valentine") {
-    applyShopPreset("preset-286-lily-red", { recordUndo: true });
-    showToast("🌹 โหลดช่อโทนแดงโรแมนติกสำหรับวันวาเลนไทน์แล้ว");
-    return;
-  }
-  if (festivalKey === "anniversary") {
-    applyShopPreset("preset-170-tulip-daisy", { recordUndo: true });
-    showToast("💖 โหลดช่อทิวลิปชมพู + ลิลลี่คู่สุดหวานสำหรับวันครบรอบแล้ว");
+    filterGiftsByFestival("all");
+    if (giftsEl) giftsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    showToast("🎁 เลือกชมของขวัญแฮนด์เมดทั้งหมดได้เลยครับ");
     return;
   }
   if (festivalKey === "father") {
@@ -2211,11 +2276,6 @@ function handleFestivalSelection(festivalKey) {
   if (festivalKey === "mother") {
     applyShopPreset("preset-140-blue", { recordUndo: true });
     showToast("🌸 โหลดช่อโทนฟ้า-ขาวละมุนสำหรับวันแม่แล้ว");
-    return;
-  }
-  if (festivalKey === "newyear") {
-    applyShopPreset("preset-399-sun-daisy-large", { recordUndo: true });
-    showToast("✨ โหลดช่อใหญ่พิเศษสำหรับปีใหม่และงานรับปริญญาแล้ว");
   }
 }
 
@@ -2327,6 +2387,10 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   renderProductCartControls();
+  setupCrystalBallGallery();
+  document.querySelectorAll(".festival-filter-btn[data-festival-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => filterGiftsByFestival(btn.dataset.festivalFilter));
+  });
   const goOrderBtn = document.getElementById("btn-go-order");
   if (goOrderBtn) goOrderBtn.addEventListener("click", goOrderHandler);
 

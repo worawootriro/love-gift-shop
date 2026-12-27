@@ -1223,6 +1223,70 @@ console.log("\n✏️ Section 27: Copy & Sunflower Pastel Yellow Updates");
   );
 }
 
+// 28. Crystal Ball LED Lamp (179.-) & Festival Dropdown Filter
+console.log("\n🔮 Section 28: Crystal Ball LED Lamp (179.-) & Festival Dropdown Filter");
+{
+  const crystalDir = path.join(__dirname, "assets/images/gifts/crystal-ball");
+  const expectedFiles = [
+    "anniversary.jpg",
+    "bicycle.jpg",
+    "moon.jpg",
+    "saturn.jpg",
+    "solar-system.jpg",
+    "jellyfish.jpg",
+    "earth.jpg",
+    "dolphin.jpg",
+    "clover.jpg"
+  ];
+  const allExist = expectedFiles.every((f) => fs.existsSync(path.join(crystalDir, f)) && fs.statSync(path.join(crystalDir, f)).size > 10000);
+  const noMov = !fs.existsSync(crystalDir) || fs.readdirSync(crystalDir).every((f) => !f.toLowerCase().endsWith(".mov"));
+  assert(
+    allExist && noMov,
+    "assets/images/gifts/crystal-ball contains all 9 crystal ball JPG images and no .mov video"
+  );
+
+  const expectedDesigns = [
+    "ลาย Happy Anniversary:179",
+    "ลายคู่รักปั่นจักรยาน:179",
+    "ลายนักบินอวกาศ & ดวงจันทร์:179",
+    "ลายดาวเสาร์:179",
+    "ลายระบบสุริยะ:179",
+    "ลายแมงกะพรุน:179",
+    "ลายลูกโลก:179",
+    "ลายโลมา:179",
+    "ลายใบโคลเวอร์ 4 แฉก:179"
+  ];
+  assert(
+    indexHtml.includes('id="gift-crystal-ball"') &&
+      indexHtml.includes('data-festivals="birthday valentine newyear anniversary"') &&
+      indexHtml.includes("179 บาท") &&
+      expectedDesigns.every((opt) => indexHtml.includes(opt)),
+    "index.html includes #gift-crystal-ball with all 4 festival tags and all 9 designs at 179.-"
+  );
+  assert(
+    indexHtml.includes('id="festival-filter-bar"') &&
+      indexHtml.includes('data-festival-filter="all"') &&
+      indexHtml.includes('data-festival-filter="birthday"') &&
+      indexHtml.includes('data-festival-filter="valentine"') &&
+      indexHtml.includes('data-festival-filter="newyear"') &&
+      indexHtml.includes('data-festival-filter="anniversary"'),
+    "index.html includes #festival-filter-bar with all/birthday/valentine/newyear/anniversary buttons"
+  );
+  assert(
+    scriptJs.includes("function filterGiftsByFestival") &&
+      scriptJs.includes("function setupCrystalBallGallery") &&
+      /handleFestivalSelection[\s\S]*?filterGiftsByFestival/.test(scriptJs),
+    "script.js defines filterGiftsByFestival, setupCrystalBallGallery, and wires handleFestivalSelection"
+  );
+  assert(
+    styleCss.includes(".festival-filter-bar") &&
+      styleCss.includes(".crystal-design-strip") &&
+      styleCss.includes(".crystal-thumb-btn") &&
+      styleCss.includes(".product-card.is-festival-hidden"),
+    "style.css styles festival filter bar, crystal design thumbnail strip, and hidden filter state"
+  );
+}
+
 console.log("\n=========================================");
 console.log(`Summary: ${passed} PASSED, ${failed} FAILED`);
 console.log("=========================================\n");
