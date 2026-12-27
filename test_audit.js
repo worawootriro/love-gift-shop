@@ -867,11 +867,11 @@ console.log("\n🕵️‍♀️ Section 19: Picky-Customer Overhaul & Gerbera Re
 
   // 19.2 Missing IG Flower Variants & Consistent Lily Sizes (M 69 / L 89 only)
   assert(
-    logic.flowerDefinitions.sunflower.variants.some((v) => v.id === "sunflower-pink") &&
+    logic.flowerDefinitions.sunflower.variants.some((v) => v.id === "sunflower-pastel-yellow" && v.name === "เหลืองอ่อนพาสเทล") &&
       logic.flowerDefinitions.lily.variants.some((v) => v.id === "lily-blue") &&
       logic.flowerDefinitions.tulip.variants.some((v) => v.id === "tulip-blue") &&
       logic.flowerDefinitions.tulip.variants.some((v) => v.id === "tulip-red"),
-    "flowerDefinitions includes real IG color variants (sunflower-pink, lily-blue, tulip-blue, tulip-red)"
+    "flowerDefinitions includes real IG color variants (sunflower-pastel-yellow, lily-blue, tulip-blue, tulip-red)"
   );
   assert(
     logic.flowerDefinitions.lily.sizes.every((s) => s.id !== "S"),
@@ -1185,6 +1185,41 @@ console.log("\n📌 Section 26: Center-Anchored Stem Base Pivot");
       bouquet3dJs.includes("baseAnchorY = 0.42") &&
       bouquet3dJs.includes("clone.position.y = -0.42"),
     "bouquet3d.js defines STEM_PIVOT_ARM and wraps createRoseFromGlb with baseAnchorY=0.42 pivot group"
+  );
+}
+
+// 27. Copy & Sunflower Pastel Yellow Updates
+console.log("\n✏️ Section 27: Copy & Sunflower Pastel Yellow Updates");
+{
+  assert(
+    !indexHtml.includes("ช่อสำเร็จรูปจากร้านจริง") &&
+      !indexHtml.includes('<h2 id="shop-presets-title">ช่อสำเร็จรูป</h2>'),
+    "index.html removes 'ช่อสำเร็จรูปจากร้านจริง' and replaces presets heading"
+  );
+  assert(
+    indexHtml.includes('<h2 id="shop-presets-title">ตัวอย่างช่อ</h2>') &&
+      indexHtml.includes('<p class="presets-subtitle-pink">สามารถปรับแต่งเพิ่มเติมได้</p>'),
+    "index.html displays 'ตัวอย่างช่อ' heading and pink subtitle 'สามารถปรับแต่งเพิ่มเติมได้'"
+  );
+  assert(
+    styleCss.includes(".presets-subtitle-pink") &&
+      styleCss.includes("var(--pink-strong)"),
+    "style.css styles .presets-subtitle-pink with --pink-strong"
+  );
+  assert(
+    indexHtml.includes("<h2>ราคาดอกไม้</h2>") &&
+      indexHtml.includes("ทุกแบบเลือกสีได้ ห่อช่อฟรีทุกดอก + การ์ด 10.- + ไฟ LED 10.-"),
+    "index.html displays 'ราคาดอกไม้' heading and updated card/LED subtitle"
+  );
+  assert(
+    indexHtml.includes('data-variant="sunflower-pastel-yellow"') &&
+      indexHtml.includes("เหลืองอ่อนพาสเทล") &&
+      indexHtml.includes("#fce883") &&
+      scriptJs.includes("sunflower-pastel-yellow") &&
+      !indexHtml.includes("ทานตะวันสีชมพู") &&
+      !indexHtml.includes("sunflower-pink") &&
+      !scriptJs.includes("sunflower-pink"),
+    "index.html and script.js replace sunflower-pink with sunflower-pastel-yellow (เหลืองอ่อนพาสเทล, #fce883)"
   );
 }
 

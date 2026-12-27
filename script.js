@@ -67,7 +67,7 @@ const flowerDefinitions = {
     variants: [
       { id: "sunflower", name: "เหลืองทอง", color: "#ffb703" },
       { id: "sunflower-orange", name: "ส้มอบอุ่น", color: "#f4a261" },
-      { id: "sunflower-pink", name: "ชมพูพาสเทล", color: "#f497b6" }
+      { id: "sunflower-pastel-yellow", name: "เหลืองอ่อนพาสเทล", color: "#fce883" }
     ]
   },
   gerbera: {
@@ -2158,7 +2158,7 @@ function renderShopPresets() {
   container.querySelectorAll(".btn-use-preset").forEach((btn) => {
     btn.addEventListener("click", () => {
       applyShopPreset(btn.dataset.presetId, { recordUndo: true });
-      showToast("✨ โหลดช่อสำเร็จรูปเข้าห้องจัดช่อ 3 มิติแล้ว ปรับสี/ข้อความการ์ดต่อได้เลย");
+      showToast("✨ โหลดตัวอย่างช่อเข้าห้องจัดช่อ 3 มิติแล้ว ปรับสี/ข้อความการ์ดต่อได้เลย");
     });
   });
   container.querySelectorAll(".btn-add-preset").forEach((btn) => {
@@ -2447,7 +2447,7 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
       } else if (getMainFlowerCount() >= MAX_MAIN_STEMS) {
-        showToast(`จัดดอกไม้หลักได้สูงสุด ${MAX_MAIN_STEMS} ดอก (ต้องการช่อใหญ่พิเศษเลือกจากช่อสำเร็จรูปหรือแจ้งในแชตได้เลยครับ) 💐`);
+        showToast(`จัดดอกไม้หลักได้สูงสุด ${MAX_MAIN_STEMS} ดอก (ต้องการช่อใหญ่พิเศษเลือกจากตัวอย่างช่อหรือแจ้งในแชตได้เลยครับ) 💐`);
         return;
       }
       pushUndoSnapshot();

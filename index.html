@@ -13,15 +13,15 @@
     <meta property="og:image" content="https://worawootriro.github.io/love-gift-shop/assets/images/hero-bouquet-clean.png" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>" />
     <title>LoVe Gift | ช่อดอกไม้สำหรับทุกวันพิเศษ (มข. ส่งฟรี · ส่งทั่วไทย)</title>
-    <link rel="stylesheet" href="style.css?v=20261225b" />
+    <link rel="stylesheet" href="style.css?v=20261227h" />
   </head>
   <body>
     <header class="site-header">
       <a class="brand" href="#top" aria-label="กลับไปด้านบน">🌸 LoVe Gift <span class="brand-pronunciation">(โลวี่ กิฟท์)</span></a>
       <nav class="site-nav" aria-label="เมนูหลัก">
         <a href="#builder" class="nav-highlight">จัดช่อเอง</a>
-        <a href="#presets-section">ช่อสำเร็จรูป</a>
-        <a href="#catalog">เมนูดอกไม้</a>
+        <a href="#presets-section">ตัวอย่างช่อ</a>
+        <a href="#catalog">ราคาดอกไม้</a>
         <a href="#more-gifts-section">ของขวัญอื่นๆ</a>
         <details class="nav-dropdown" id="festival-nav-dropdown">
           <summary>สินค้าตามเทศกาล</summary>
@@ -53,7 +53,7 @@
             </p>
             <div class="hero-actions">
               <a class="button button-primary" href="#builder">ลองจัดช่อเอง</a>
-              <a class="button button-secondary" href="#presets-section">ดูช่อสำเร็จรูป</a>
+              <a class="button button-secondary" href="#presets-section">ดูตัวอย่างช่อ</a>
             </div>
             <ul class="hero-proof" aria-label="จุดเด่นของร้าน">
               <li>ห่อ + การ์ด + ไฟ LED ฟรี</li>
@@ -306,7 +306,7 @@
                           <div class="flower-color-picks">
                             <button type="button" class="color-dot is-active" data-flower="sunflower" data-variant="sunflower" title="เหลืองทอง" style="background: #ffb703;"></button>
                             <button type="button" class="color-dot" data-flower="sunflower" data-variant="sunflower-orange" title="ส้มอบอุ่น" style="background: #f4a261;"></button>
-                            <button type="button" class="color-dot" data-flower="sunflower" data-variant="sunflower-pink" title="ชมพูพาสเทล" style="background: #f497b6;"></button>
+                            <button type="button" class="color-dot" data-flower="sunflower" data-variant="sunflower-pastel-yellow" title="เหลืองอ่อนพาสเทล" style="background: #fce883;"></button>
                           </div>
                         </div>
                       </div>
@@ -508,7 +508,7 @@
 
                 <!-- TAB 5: Shop & Quick Presets -->
                 <div class="sidebar-panel-body" id="tab-presets" role="tabpanel" hidden>
-                  <p class="box-desc">เลือกสูตรจัดช่อด่วน หรือดูช่อสำเร็จรูปจากร้านจริง</p>
+                  <p class="box-desc">เลือกสูตรจัดช่อด่วน หรือดูตัวอย่างช่อ</p>
                   <div class="stem-presets">
                     <button type="button" class="preset-stem-btn" data-preset="rose">🌹 ช่อกุหลาบ</button>
                     <button type="button" class="preset-stem-btn" data-preset="tulip">🌷 ช่อทิวลิป</button>
@@ -524,7 +524,7 @@
                     <button type="button" class="btn-quick" data-budget="89">งบ 89.-</button>
                     <button type="button" class="btn-quick" data-budget="119">งบ 128.- (ทานตะวัน+ลาเวนเดอร์)</button>
                   </div>
-                  <a href="#presets-section" class="btn-view-shop-presets">ดูช่อสำเร็จรูปจากร้าน ↓</a>
+                  <a href="#presets-section" class="btn-view-shop-presets">ดูตัวอย่างช่อ ↓</a>
                 </div>
 
                 <!-- TAB 6: Order Summary & Checkout -->
@@ -607,9 +607,8 @@
       <!-- Shop Presets Section: ช่อสำเร็จรูปจากรูปจริงของร้าน -->
       <section id="presets-section" class="section shop-presets-section" aria-labelledby="shop-presets-title">
         <div class="section-heading">
-          <p class="eyebrow">ช่อสำเร็จรูปจากร้านจริง</p>
-          <h2 id="shop-presets-title">ช่อสำเร็จรูป</h2>
-          <p>เลือกจากช่อที่ร้านเคยทำจริง กดเลือกแล้วปรับแต่งเพิ่มเติมได้ทันที</p>
+          <h2 id="shop-presets-title">ตัวอย่างช่อ</h2>
+          <p class="presets-subtitle-pink">สามารถปรับแต่งเพิ่มเติมได้</p>
         </div>
         <div class="shop-presets-grid" id="shop-presets-grid">
           <!-- filled by renderShopPresets() in script.js -->
@@ -619,8 +618,8 @@
       <section id="catalog" class="section catalog-section">
         <div class="section-heading">
           <p class="eyebrow">เลือกดอกไม้เดี่ยวหรือจัดช่อฟรี</p>
-          <h2>เมนูดอกไม้ลวดกำมะหยี่</h2>
-          <p>ทุกแบบเลือกสีได้ แถมห่อช่อ + การ์ด + ไฟ LED ฟรี (ขนาดช่อโดยประมาณ: S ~22 ซม. · M ~32 ซม. · L ~42 ซม. · XL ~50 ซม.)</p>
+          <h2>ราคาดอกไม้</h2>
+          <p>ทุกแบบเลือกสีได้ ห่อช่อฟรีทุกดอก + การ์ด 10.- + ไฟ LED 10.-</p>
         </div>
 
         <div class="product-grid" aria-label="รายการสินค้าและราคา">
@@ -649,7 +648,7 @@
             <img class="catalog-thumb" src="assets/images/sunflowers.webp" alt="ช่อดอกทานตะวันลวดกำมะหยี่" loading="lazy" />
             <span class="product-mark mark-yellow" aria-hidden="true"></span>
             <h3>Sunflowers <small>ทานตะวัน</small></h3>
-            <p>ดอกหลักยอดฮิต มีสีเหลืองทอง ส้มอบอุ่น และทานตะวันสีชมพู</p>
+            <p>ดอกหลักยอดฮิต มีสีเหลืองทอง ส้มอบอุ่น และเหลืองอ่อนพาสเทล</p>
             <strong>M 89 · L 119 · XL 149 บาท</strong>
           </article>
           <article id="product-gerbera" class="product-card" data-cart-flower="gerbera">
@@ -927,6 +926,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="assets/vendor/GLTFLoader.js"></script>
     <script src="bouquet3d.js?v=20261227g"></script>
-    <script src="script.js?v=20261225e"></script>
+    <script src="script.js?v=20261227h"></script>
   </body>
 </html>

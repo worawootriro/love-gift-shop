@@ -2327,6 +2327,11 @@ footer strong {
   background: linear-gradient(135deg, #fff9fb 0%, #fdf0f5 100%);
 }
 
+.shop-presets-section .section-heading > p.presets-subtitle-pink {
+  color: var(--pink-strong);
+  font-weight: 600;
+}
+
 .presets-note {
   font-size: 0.82rem;
   color: #c77090;
