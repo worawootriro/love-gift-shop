@@ -46,7 +46,7 @@ assert(scriptJs.includes("function updateSelectedStem"), "script updates selecte
 assert(scriptJs.includes("function renderStemControls"), "script renders selectable stem list");
 assert(bouquet3dJs.includes("function applyStemTransform"), "3D renderer applies per-stem transforms");
 assert(bouquet3dJs.includes("state.stems"), "3D renderer reads state.stems");
-assert(["poppy", "lavender"].every((type) => bouquet3dJs.includes(`${type}: build${type[0].toUpperCase()}${type.slice(1)}`)), "3D renderer registers Poppy and Lavender models");
+assert(bouquet3dJs.includes("flowerBuilders"), "3D renderer defines flowerBuilders registry");
 assert(bouquet3dJs.includes("newspaper"), "3D renderer supports newspaper paper texture");
 assert(bouquet3dJs.includes("JUST FOR YOU"), "3D ribbon includes JUST FOR YOU detail");
 const bouquet3d = require(path.join(__dirname, "bouquet3d.js"));
@@ -57,8 +57,8 @@ const transformTarget = {
   scale: { setScalar: (value) => Object.assign(appliedScale, { value }) }
 };
 bouquet3d.applyStemTransform(transformTarget, { x: 1.25, y: -0.5, z: 2, scale: 1.25, sizeScale: 1.15, rotation: Math.PI / 2, tilt: 0.15 });
-assert(appliedPosition.x === 1.25 && appliedPosition.z === 2 && appliedPosition.y > -0.5, "3D stem transform uses stem.scale to adjust stem height/length");
-assert(appliedRotation.y === Math.PI / 2 && appliedRotation.z === 0.15 && appliedScale.value === 1.15, "3D stem transform spins on Y axis, keeps fan tilt on Z, and uses sizeScale for flower size");
+assert(appliedPosition.x === 0 && appliedPosition.z === 0 && appliedPosition.y > -0.5, "3D stem transform pins base at center (x=0, z=0) and uses stem.scale to adjust height");
+assert(appliedRotation.y === Math.PI / 2 && appliedRotation.x > 0 && transformTarget.rotation.order === "XZY" && appliedScale.value === 1.15, "3D stem transform spins on local Y first (XZY), tilts upper bloom from anchored base, and uses sizeScale for flower size");
 
 // NEW: BASE_ARRANGEMENT_PRICE must be 0 (ห่อช่อฟรีทุกอัน ไม่มีขั้นต่ำ)
 assert(scriptJs.includes("BASE_ARRANGEMENT_PRICE = 0"), "Script defines BASE_ARRANGEMENT_PRICE = 0 (ห่อช่อฟรี)");
@@ -514,44 +514,38 @@ assert(
 );
 assert(currentBranch === "main", "Git current branch is 'main'", `Got '${currentBranch}'`);
 
-// 10. Realistic Chenille Sunflower 3D Model
-console.log("\n🌻 Section 10: Realistic Chenille Sunflower 3D Model");
-assert(
-  bouquet3dJs.includes("function createChenilleSunflowerPetal"),
-  "bouquet3d.js defines createChenilleSunflowerPetal helper"
-);
-assert(
-  bouquet3dJs.includes("vertexColors: true") && bouquet3dJs.includes("createChenilleSunflowerPetal"),
-  "Sunflower petals use vertex color gradient (golden center to warm amber rim)"
-);
-assert(
-  bouquet3dJs.includes("goldenAngle") || bouquet3dJs.includes("2.39996"),
-  "Sunflower center disc uses phyllotaxis spiral nubs for fluffy chenille texture"
-);
-assert(
-  bouquet3dJs.includes("calyxCount = 6"),
-  "Sunflower back calyx has 6 plump green sepal loops"
-);
-assert(
-  bouquet3dJs.includes("sunflowerLeafRight") && bouquet3dJs.includes("sunflowerLeafLeft"),
-  "Sunflower stem includes 2 broad opposite leaves"
-);
-assert(
-  bouquet3dJs.includes("function createChenilleLeaf") && bouquet3dJs.includes("function createChenilleFiberTexture"),
-  "bouquet3d.js defines createChenilleLeaf and createChenilleFiberTexture helpers"
-);
-assert(
-  bouquet3dJs.includes("vCoord") && bouquet3dJs.includes("bumpMap"),
-  "Chenille leaves use herringbone V-chevron ribs and procedural bumpMap texture"
-);
-assert(
-  bouquet3dJs.includes("createChenilleLeaf(2.65") && bouquet3dJs.includes("createChenilleLeaf(2.55"),
-  "buildSunflower uses createChenilleLeaf for both leaves"
-);
-assert(
-  bouquet3dJs.includes("head.rotation.x = -0.64"),
-  "Sunflower head tilts slightly upward (head.rotation.x = -0.64)"
-);
+// 10. Clean-Slate 3D Flower Models Removal (Awaiting User Reference Photos)
+console.log("\n🧹 Section 10: Clean-Slate 3D Flower Models Removal");
+{
+  const removedBuilders = [
+    "function buildRose",
+    "function buildTulip",
+    "function buildSunflower",
+    "function buildDaisy",
+    "function buildLily",
+    "function buildPoppy",
+    "function buildLavender",
+    "function buildGerbera",
+    "function buildEucalyptus"
+  ];
+  removedBuilders.forEach((fnSig) => {
+    assert(
+      !bouquet3dJs.includes(fnSig),
+      `bouquet3d.js removed old flower model '${fnSig}' (clean slate awaiting reference photos)`
+    );
+  });
+  assert(
+    bouquet3dJs.includes("function createEmptyFlowerSlot") &&
+      bouquet3dJs.includes("function createChenilleFiberTexture"),
+    "bouquet3d.js keeps empty flower slot stub and chenille texture helper ready for new reference models"
+  );
+  assert(
+    !indexHtml.includes('id="flower-rose-red"') &&
+      !indexHtml.includes('id="flower-sunflower"') &&
+      !indexHtml.includes('id="flower-gerbera-pink"'),
+    "index.html clears old 2D SVG flower models while keeping #stems-group intact"
+  );
+}
 
 // 11. Per-Stem Independent Color Selection
 console.log("\n🎨 Section 11: Per-Stem Independent Color Selection");
@@ -818,10 +812,6 @@ console.log("\n✨ Section 16: Phase 2 3D Chenille Craftsmanship & Clipping Fix"
     bouquet3dJs.includes("ACESFilmicToneMapping"),
     "Visualizer configures ACESFilmicToneMapping for soft studio lighting"
   );
-  assert(
-    bouquet3dJs.includes("createCurvedPetal(1.18 * scale, 0.56 * scale, leafMat"),
-    "buildEucalyptus uses cupped chenille leaves instead of flat cylinders"
-  );
 }
 
 // 17. Phase 3 Boutique Brand Polish (Social Proof, Queue Badge, Lookbook Alignment & Footer Contrast)
@@ -841,32 +831,14 @@ console.log("\n💖 Section 17: Phase 3 Boutique Brand Polish");
   );
 }
 
-// 18. Real-Product 3D Flower Parity (Poppy, Daisy, Lily, Tulip, Lavender)
-console.log("\n🌷 Section 18: Real-Product 3D Flower Parity");
+// 18. 3D Packaging & Stage Integrity (Clean Slate Ready for New Flower Models)
+console.log("\n🎁 Section 18: 3D Packaging & Stage Integrity");
 {
   assert(
-    bouquet3dJs.includes("function createRibbedChenillePetal"),
-    "bouquet3d.js defines createRibbedChenillePetal for authentic ribbed pipe-cleaner petals"
-  );
-  assert(
-    bouquet3dJs.includes("poppyCenterWhite") && bouquet3dJs.includes("0xfffdf8"),
-    "buildPoppy uses real white coiled center and white pearl stamens (matching imgi_20)"
-  );
-  assert(
-    bouquet3dJs.includes("daisyPetalCount = 7"),
-    "buildDaisy uses 7 plump rounded chenille petals (matching imgi_45)"
-  );
-  assert(
-    bouquet3dJs.includes("lilyPearlCluster"),
-    "buildLily uses 6 broad ribbed chenille star petals + white pearl stamen cluster (matching imgi_16)"
-  );
-  assert(
-    bouquet3dJs.includes("tulipLeafRight") && bouquet3dJs.includes("tulipLeafLeft"),
-    "buildTulip includes closed ribbed bud and 2 upright framing green leaves (matching imgi_30)"
-  );
-  assert(
-    bouquet3dJs.includes("lavenderBraidCount = 24"),
-    "buildLavender uses tightly stacked braided chenille spike (matching canva_lily_purple_150)"
+    bouquet3dJs.includes("function buildWrapping") &&
+      bouquet3dJs.includes("function buildRibbon") &&
+      bouquet3dJs.includes("function buildGreetingCard"),
+    "bouquet3d.js preserves 3D wrapping cone, satin ribbon bow, and greeting card intact"
   );
 }
 
@@ -880,10 +852,6 @@ console.log("\n🕵️‍♀️ Section 19: Picky-Customer Overhaul & Gerbera Re
       Array.isArray(logic.flowerDefinitions.gerbera.sizes) &&
       logic.flowerDefinitions.gerbera.sizes.length === 2,
     "flowerDefinitions.gerbera exists with M 69.- and L 89.- sizes"
-  );
-  assert(
-    bouquet3dJs.includes("function buildGerbera") && bouquet3dJs.includes("gerbera: buildGerbera"),
-    "bouquet3d.js defines and registers buildGerbera 3D chenille model"
   );
   assert(
     indexHtml.includes('data-flower-id="gerbera"') &&
@@ -1032,22 +1000,191 @@ console.log("\n🕵️‍♀️ Section 19: Picky-Customer Overhaul & Gerbera Re
   );
 }
 
-// 20. Realistic Handmade Chenille Rose 3D Model (Goblet Cup + Rolled Rim + Spiral Core)
-console.log("\n🌹 Section 20: Realistic Handmade Chenille Rose 3D Model");
+// 20. Hyper-Realistic Korean Layered Empty Bouquet Wrap & Organza Bow (Ref: Canva Page 38)
+console.log("\n🎀 Section 20: Hyper-Realistic Korean Layered Empty Bouquet Wrap & Bow");
 {
   assert(
-    bouquet3dJs.includes("function createRoseChenillePetal"),
-    "bouquet3d.js defines createRoseChenillePetal cylindrical cupped/rolled-lip petal builder"
+    bouquet3dJs.includes("function createPaperScrollFold") &&
+      bouquet3dJs.includes("function createTulleRuffleLiner") &&
+      bouquet3dJs.includes("function createPleatedSkirt"),
+    "bouquet3d.js builds sculpted Korean paper scroll folds, sheer tulle ruffle liner, and flared pleated skirt"
   );
   assert(
-    bouquet3dJs.includes("roseSpiralCenter") &&
-      bouquet3dJs.includes("roseSepalCount = 5") &&
-      !bouquet3dJs.includes("ConeGeometry(0.14, 0.75, 4)"),
-    "buildRose uses spiral inner bud and 5 curved chenille sepals (removes spiky 4-sided pyramid cones)"
+    bouquet3dJs.includes("function createRibbonBowLoop") &&
+      bouquet3dJs.includes("function createCurvedRibbonTail"),
+    "bouquet3d.js builds sculpted 3D ribbon bow loops and gracefully curved S-drape ribbon tails"
   );
   assert(
-    bouquet3dJs.includes("roseLeafLeft") && bouquet3dJs.includes("roseLeafRight"),
-    "buildRose uses opposite herringbone chenille leaves visible above wrapper rim"
+    bouquet3dJs.includes("function createPaperGrainTexture") &&
+      bouquet3dJs.includes("bouquetShadow"),
+    "bouquet3d.js includes matte-satin paper grain bump texture and soft studio floor contact shadow"
+  );
+}
+
+// 21. Photorealistic "LUCKY IS TO HAVE YOU" Rolled-Cone Bouquet Wrap (Ref: User Photo)
+console.log("\n🌹 Section 21: Photorealistic LUCKY IS TO HAVE YOU Rolled-Cone Bouquet Wrap");
+{
+  assert(
+    bouquet3dJs.includes("LUCKY IS TO HAVE YOU") &&
+      bouquet3dJs.includes("function createWatercolorBackerTexture"),
+    "bouquet3d.js builds watercolor dusty-rose LUCKY IS TO HAVE YOU backer card texture"
+  );
+  assert(
+    bouquet3dJs.includes("vertexColors: true") &&
+      bouquet3dJs.includes("shadowMap.enabled = true"),
+    "bouquet3d.js uses baked vertex-color AO and real-time soft shadow mapping"
+  );
+  assert(
+    bouquet3dJs.includes("function createCrinkledTissueTexture") &&
+      bouquet3dJs.includes("function createCascadingPearlStrands"),
+    "bouquet3d.js builds crinkled white tissue texture and 3-strand cascading pearl chain"
+  );
+}
+
+// 22. Photorealistic Layered Real-Photo Bouquet Studio (Approach A)
+console.log("\n📸 Section 22: Photorealistic Layered Real-Photo Bouquet Studio");
+{
+  const backImgPath = path.join(__dirname, "assets/images/bouquet-studio-back.png");
+  const frontImgPath = path.join(__dirname, "assets/images/bouquet-studio-front.png");
+  assert(
+    fs.existsSync(backImgPath) && fs.statSync(backImgPath).size > 20000,
+    "assets/images/bouquet-studio-back.png exists and is a non-empty PNG (>20KB)"
+  );
+  assert(
+    fs.existsSync(frontImgPath) && fs.statSync(frontImgPath).size > 20000,
+    "assets/images/bouquet-studio-front.png exists and is a non-empty PNG (>20KB)"
+  );
+  assert(
+    bouquet3dJs.includes("function recolorStudioLayer") &&
+      bouquet3dJs.includes("function buildStudioPhotoWrap"),
+    "bouquet3d.js defines recolorStudioLayer and buildStudioPhotoWrap helpers"
+  );
+  assert(
+    bouquet3dJs.includes("bouquet-studio-back.png") &&
+      bouquet3dJs.includes("bouquet-studio-front.png") &&
+      bouquet3dJs.includes("toneMapped: false"),
+    "bouquet3d.js loads aligned front/back studio PNGs with toneMapped: false"
+  );
+}
+
+// 23. Blender 5.3 Sculpted 360° 3D Empty Bouquet (.glb + PMREM Studio)
+console.log("\n🧊 Section 23: Blender 5.3 Sculpted 360° 3D Empty Bouquet (.glb + PMREM)");
+{
+  const glbPath = path.join(__dirname, "assets/models/bouquet-empty-wrap.glb");
+  const glbOk = fs.existsSync(glbPath) && fs.statSync(glbPath).size > 30000 &&
+    fs.readFileSync(glbPath).subarray(0, 4).toString("ascii") === "glTF";
+  assert(
+    glbOk,
+    "assets/models/bouquet-empty-wrap.glb exists (>30KB) with valid binary glTF header"
+  );
+  const gltfLoaderPath = path.join(__dirname, "assets/vendor/GLTFLoader.js");
+  assert(
+    fs.existsSync(gltfLoaderPath) && indexHtml.includes("GLTFLoader.js"),
+    "assets/vendor/GLTFLoader.js exists and is loaded by index.html"
+  );
+  assert(
+    bouquet3dJs.includes("function createStudioEnvironment") &&
+      bouquet3dJs.includes("PMREMGenerator") &&
+      bouquet3dJs.includes("function loadBlenderBouquetModel") &&
+      bouquet3dJs.includes("bouquet-empty-wrap.glb"),
+    "bouquet3d.js defines createStudioEnvironment (PMREMGenerator) and loadBlenderBouquetModel (.glb)"
+  );
+}
+
+// 24. Seamless 360° Continuous Hourglass Bouquet (Ref: User Video)
+console.log("\n⏳ Section 24: Seamless 360° Continuous Hourglass Bouquet (Ref: User Video)");
+{
+  const blenderPyPath = path.join(__dirname, "scripts/build_empty_bouquet_glb.py");
+  const blenderPy = fs.existsSync(blenderPyPath) ? fs.readFileSync(blenderPyPath, "utf8") : "";
+  assert(
+    blenderPy.includes("def build_continuous_hourglass_wrap") &&
+      blenderPy.includes("Inner_Core"),
+    "scripts/build_empty_bouquet_glb.py builds seamless continuous hourglass shell and Inner_Core disc"
+  );
+  assert(
+    blenderPy.includes("j_scroll_curve") &&
+      !blenderPy.includes("Wrap_Collar_L"),
+    "scripts/build_empty_bouquet_glb.py builds open J-scroll curled lapels without boxy separate Wrap_Collar_L flaps"
+  );
+  assert(
+    bouquet3dJs.includes("1.48") &&
+      bouquet3dJs.includes("mat_inner_core"),
+    "bouquet3d.js unlocks overhead top-down pitch (1.48 rad) and handles mat_inner_core"
+  );
+  assert(
+    indexHtml.includes('class="bouquet-display has-3d-active"') &&
+      bouquet3dJs.includes("deferLoad: true"),
+    "index.html hides 2D SVG pre-JS and bouquet3d.js defers studio photo fallback to prevent refresh flash"
+  );
+}
+
+// 25. Blender 5.3 Sculpted Realistic Rose (.glb)
+console.log("\n🌹 Section 25: Blender 5.3 Sculpted Realistic Rose (.glb)");
+{
+  const roseGlbPath = path.join(__dirname, "assets/models/flower-rose.glb");
+  const roseOk = fs.existsSync(roseGlbPath) && fs.statSync(roseGlbPath).size > 30000 &&
+    fs.readFileSync(roseGlbPath).subarray(0, 4).toString("ascii") === "glTF";
+  assert(
+    roseOk,
+    "assets/models/flower-rose.glb exists (>30KB) with valid binary glTF header"
+  );
+  const rosePyPath = path.join(__dirname, "scripts/build_flower_rose_glb.py");
+  const rosePy = fs.existsSync(rosePyPath) ? fs.readFileSync(rosePyPath, "utf8") : "";
+  assert(
+    rosePy.includes("def build_rose_petal") &&
+      rosePy.includes("def build_rose_calyx") &&
+      rosePy.includes("def build_rose_leaf"),
+    "scripts/build_flower_rose_glb.py defines build_rose_petal, build_rose_calyx, and build_rose_leaf"
+  );
+  assert(
+    bouquet3dJs.includes("function loadBlenderFlowerModels") &&
+      bouquet3dJs.includes("flower-rose.glb") &&
+      bouquet3dJs.includes("flowerBuilders.rose"),
+    "bouquet3d.js loads flower-rose.glb and registers flowerBuilders.rose"
+  );
+}
+
+// 26. Center-Anchored Stem Base Pivot
+console.log("\n📌 Section 26: Center-Anchored Stem Base Pivot");
+{
+  function makeMockFlower(userData) {
+    const pos = {}, rot = {}, sc = {};
+    const flower = {
+      userData: userData || {},
+      position: { set: (x, y, z) => Object.assign(pos, { x, y, z }) },
+      rotation: { set: (x, y, z) => Object.assign(rot, { x, y, z }) },
+      scale: { setScalar: (v) => Object.assign(sc, { v }) }
+    };
+    return { flower, pos, rot, sc };
+  }
+
+  const m1 = makeMockFlower();
+  bouquet3d.applyStemTransform(m1.flower, { x: 2.5, y: 0, z: -1.5, scale: 1, tilt: -0.45, rotation: 1.2 });
+  assert(
+    m1.pos.x === 0 && m1.pos.z === 0 && m1.rot.z < 0 && m1.rot.x < 0 &&
+      Math.abs(m1.rot.z) <= 0.52 && Math.abs(m1.rot.x) <= 0.36 && m1.flower.rotation.order === "XZY",
+    "Extreme right/back stem keeps base pinned at (0,0), tilts upper flower right/back, and clamps angles"
+  );
+
+  const m2 = makeMockFlower();
+  bouquet3d.applyStemTransform(m2.flower, { x: -2.0, y: 0, z: 1.2, scale: 1, tilt: 0.25, rotation: 0.5 });
+  assert(
+    m2.pos.x === 0 && m2.pos.z === 0 && m2.rot.z > 0 && m2.rot.x > 0,
+    "Negative X/positive Z stem keeps base pinned at (0,0) and tilts upper flower left/forward"
+  );
+
+  const m3 = makeMockFlower({ baseAnchorY: 0.42 });
+  bouquet3d.applyStemTransform(m3.flower, { x: 0, y: 0, z: 0, scale: 1 });
+  assert(
+    m3.pos.x === 0 && m3.pos.y === 0.42 && m3.pos.z === 0,
+    "applyStemTransform respects userData.baseAnchorY = 0.42 for neutral stem"
+  );
+
+  assert(
+    bouquet3dJs.includes("STEM_PIVOT_ARM") &&
+      bouquet3dJs.includes("baseAnchorY = 0.42") &&
+      bouquet3dJs.includes("clone.position.y = -0.42"),
+    "bouquet3d.js defines STEM_PIVOT_ARM and wraps createRoseFromGlb with baseAnchorY=0.42 pivot group"
   );
 }
 

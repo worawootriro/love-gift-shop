@@ -193,7 +193,7 @@ const NATIONWIDE_FREE_SHIPPING_MIN = 200;
 const NATIONWIDE_SHIPPING_FEE = 29;
 
 const wrapColors = [
-  { id: "blush", name: "ชมพูบลัช (Blush Pink)", color: "#fce4ec", fold: "#f8bbd0", stroke: "#f48fb1" },
+  { id: "blush", name: "ชมพูบลัช (Blush Pink)", color: "#f2bebd", fold: "#dfa09f", stroke: "#cc8686" },
   { id: "cream", name: "ครีมวานิลลา (Cream)", color: "#fff8ee", fold: "#faedd9", stroke: "#ebd5be" },
   { id: "kraft", name: "คราฟต์เอิร์ธโทน (Kraft)", color: "#dfc3a1", fold: "#cfae88", stroke: "#b89771" },
   { id: "newspaper", name: "หนังสือพิมพ์วินเทจ (Newspaper)", color: "#e8e0d0", fold: "#d4c9b4", stroke: "#b8aa95" },
