@@ -5,15 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="LoVe Gift ช่อดอกไม้ลวดกำมะหยี่แฮนด์เมด เริ่มต้น 39฿ เลือกสีได้ ห่อช่อ+การ์ด+ไฟ LED ฟรี นัดรับฟรีใน มข. และส่งทั่วไทย (ครบ 200.- ส่งฟรี)"
+      content="LoVe Gift ช่อดอกไม้ลวดกำมะหยี่แฮนด์เมด เริ่มต้น 39฿ เลือกสีได้ ห่อช่อ+โบว์ฟรีทุกดอก (เพิ่มการ์ด 10.- / ไฟ LED 10.- ได้) นัดรับฟรีใน มข. และส่งทั่วไทย (ครบ 200.- ส่งฟรี)"
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="LoVe Gift (โลวี่ กิฟท์) | จัดช่อดอกไม้ 3 มิติ & ของขวัญแฮนด์เมด เริ่มต้น 39฿" />
-    <meta property="og:description" content="ทดลองจัดช่อดอกไม้ 3 มิติเลือกสีเองได้ทุกดอก ห่อช่อ+การ์ด+ไฟ LED ฟรี นัดรับฟรีใน มข. ตจว. ครบ 200.- ส่งฟรี" />
+    <meta property="og:description" content="ทดลองจัดช่อดอกไม้ 3 มิติเลือกสีเองได้ทุกดอก ห่อช่อ+โบว์ฟรีทุกดอก นัดรับฟรีใน มข. ตจว. ครบ 200.- ส่งฟรี" />
     <meta property="og:image" content="https://worawootriro.github.io/love-gift-shop/assets/images/hero-bouquet-clean.png" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>" />
     <title>LoVe Gift | ช่อดอกไม้สำหรับทุกวันพิเศษ (มข. ส่งฟรี · ส่งทั่วไทย)</title>
-    <link rel="stylesheet" href="style.css?v=20261227i" />
+    <link rel="stylesheet" href="style.css?v=20261229c" />
   </head>
   <body>
     <header class="site-header">
@@ -56,7 +56,7 @@
               <a class="button button-secondary" href="#presets-section">ดูตัวอย่างช่อ</a>
             </div>
             <ul class="hero-proof" aria-label="จุดเด่นของร้าน">
-              <li>ห่อ + การ์ด + ไฟ LED ฟรี</li>
+              <li>ห่อช่อ + โบว์ฟรีทุกดอก</li>
               <li>มข. ส่งฟรี · ตจว. ≥200.- ส่งฟรี</li>
               <li>ราคาเริ่มต้น 39฿</li>
             </ul>
@@ -74,7 +74,7 @@
       <section class="benefits" aria-label="จุดเด่นของร้าน">
         <div><strong>39 บาท</strong><span>ราคาเริ่มต้น</span></div>
         <div><strong>เลือกสีได้ทุกดอก</strong><span>จัดให้เข้ากับคนรับ</span></div>
-        <div><strong>แถมไฟ LED ฟรี</strong><span>ห่อช่อ + โบว์ + การ์ดฟรี</span></div>
+        <div><strong>ห่อช่อ + โบว์ฟรี</strong><span>เพิ่มการ์ด 10.- · ไฟ LED 10.-</span></div>
         <div><strong>มข. ส่งฟรี · ส่งทั่วไทย</strong><span>ตจว. 29.- (ครบ 200.- ส่งฟรี)</span></div>
       </section>
 
@@ -90,7 +90,7 @@
 
                 <!-- Minimal Top-Left Status Badge -->
                 <div class="stage-overlay-top">
-                  <span class="stage-badge" id="preview-badge">ช่อดอกไม้ (2 ดอก) · 108.-</span>
+                  <span class="stage-badge" id="preview-badge">ช่อดอกไม้ (1 ก้าน) · 69.-</span>
                   <span class="stage-tag" id="preview-flower-badge">🌹 กุหลาบ</span>
                 </div>
 
@@ -139,6 +139,8 @@
                   </div>
                 </aside>
 
+                <p class="pending-3d-notice" id="pending-3d-notice" role="status" aria-live="polite" hidden></p>
+
                 <!-- Bottom-Left Reset & Bottom-Center Hint -->
                 <div class="stage-3d-controls" id="stage-3d-controls">
                   <button type="button" class="btn-reset-view" id="btn-reset-view" title="กลับมุมมองหน้าตรง" aria-label="กลับมุมมองหน้าตรง">
@@ -154,9 +156,6 @@
 
                 <!-- Fallback 2D SVG Layered Bouquet -->
                 <svg class="bouquet-main-svg" id="bouquet-main-svg" viewBox="0 0 340 420" xmlns="http://www.w3.org/2000/svg">
-                  <defs>
-                    <!-- Flower models cleared — awaiting new reference-based models -->
-                  </defs>
 
                   <!-- 1. Back Paper Wrap Layer -->
                   <g class="wrap-back-group">
@@ -219,7 +218,7 @@
                 <!-- TAB 1: Flowers -->
                 <div class="sidebar-panel-body is-active" id="tab-flowers" role="tabpanel">
                   <div class="panel-meta-row">
-                    <span class="stems-counter-badge" id="stems-counter-badge">🌸 ดอกไม้ในช่อ: 2 ดอก</span>
+                    <span class="stems-counter-badge" id="stems-counter-badge">🌸 ดอกไม้ในช่อ: 1 ดอก</span>
                     <span class="panel-limit-hint">ดอกหลักสูงสุด 12 · ใบแซมฟรี 4</span>
                   </div>
                   <div class="studio-action-bar" role="group" aria-label="เครื่องมือจัดช่อด่วน">
@@ -287,7 +286,7 @@
                       </div>
                       <div class="stem-stepper">
                         <button type="button" class="stepper-btn btn-minus" data-flower="tulip" aria-label="ลดทิวลิป">-</button>
-                        <span class="stepper-count" id="count-tulip">1</span>
+                        <span class="stepper-count" id="count-tulip">0</span>
                         <button type="button" class="stepper-btn btn-plus" data-flower="tulip" aria-label="เพิ่มทิวลิป">+</button>
                       </div>
                     </div>
@@ -482,9 +481,21 @@
                   </div>
                 </div>
 
-                <!-- TAB 4: Greeting Card -->
+                <!-- TAB 4: Greeting Card & LED Add-ons -->
                 <div class="sidebar-panel-body" id="tab-card" role="tabpanel" hidden>
-                  <p class="box-desc">การ์ดข้อความอวยพร (แถมฟรี! สูงสุด 60 ตัวอักษร)</p>
+                  <p class="box-desc">ตัวเลือกเสริมเพิ่มความประทับใจ (ห่อช่อ + โบว์ฟรีทุกดอก)</p>
+                  <div class="addon-toggles-box" role="group" aria-label="ตัวเลือกเสริมการ์ดและไฟประดับ">
+                    <label class="addon-check-row" for="addon-card-checkbox">
+                      <input type="checkbox" id="addon-card-checkbox" />
+                      <span class="addon-check-text">💌 เพิ่มการ์ดอวยพรเขียนข้อความ</span>
+                      <strong class="addon-check-price">+10.-</strong>
+                    </label>
+                    <label class="addon-check-row" for="addon-led-checkbox">
+                      <input type="checkbox" id="addon-led-checkbox" />
+                      <span class="addon-check-text">✨ เพิ่มไฟประดับ LED วิบวับในช่อ</span>
+                      <strong class="addon-check-price">+10.-</strong>
+                    </label>
+                  </div>
                   <div class="card-composer">
                     <div class="preset-chips" id="preset-chips">
                       <button type="button" class="preset-chip">🎂 สุขสันต์วันเกิดนะ</button>
@@ -510,13 +521,13 @@
                 <div class="sidebar-panel-body" id="tab-presets" role="tabpanel" hidden>
                   <p class="box-desc">เลือกสูตรจัดช่อด่วน หรือดูตัวอย่างช่อ</p>
                   <div class="stem-presets">
-                    <button type="button" class="preset-stem-btn" data-preset="rose">🌹 ช่อกุหลาบ</button>
+                    <button type="button" class="preset-stem-btn is-active" data-preset="rose">🌹 ช่อกุหลาบ</button>
                     <button type="button" class="preset-stem-btn" data-preset="tulip">🌷 ช่อทิวลิป</button>
                     <button type="button" class="preset-stem-btn" data-preset="sunflower">🌻 ช่อทานตะวัน</button>
                     <button type="button" class="preset-stem-btn" data-preset="gerbera">🌼 ช่อเยอบีร่า</button>
                     <button type="button" class="preset-stem-btn" data-preset="daisy">🌼 ช่อเดซี่</button>
                     <button type="button" class="preset-stem-btn" data-preset="lily">🌸 ช่อลิลลี่</button>
-                    <button type="button" class="preset-stem-btn is-active" data-preset="mixed">💐 ช่อรวมมิตร</button>
+                    <button type="button" class="preset-stem-btn" data-preset="mixed">💐 ช่อรวมมิตร</button>
                   </div>
                   <div class="quick-buttons sidebar-budgets">
                     <button type="button" class="btn-quick" data-budget="39">งบ 39.-</button>
@@ -594,8 +605,8 @@
               <!-- Sticky Sidebar Footer -->
               <div class="sidebar-footer" aria-live="polite">
                 <div class="sidebar-price-info">
-                  <span class="price-label">ยอดรวม (ห่อ + การ์ด + ไฟ LED ฟรี)</span>
-                  <strong class="price-val" id="preview-price-val">108 บาท</strong>
+                  <span class="price-label" id="sidebar-price-label">ยอดรวม (ห่อช่อ + โบว์ฟรี)</span>
+                  <strong class="price-val" id="preview-price-val">69 บาท</strong>
                 </div>
                 <button type="button" class="btn-sidebar-order" id="btn-go-order">สรุป &amp; สั่งซื้อ →</button>
               </div>
@@ -845,7 +856,7 @@
         <div class="section-heading">
           <p class="eyebrow">LoVe Gift Moments · รีวิวจากลูกค้า</p>
           <h2 id="reviews-title">เสียงจากคนที่เคยส่งมอบช่อจริง 💐</h2>
-          <p>งานลวดกำมะหยี่แฮนด์เมดทุกช่อ เก็บความทรงจำได้นานไม่เหี่ยว พร้อมห่อและเขียนการ์ดให้ฟรี</p>
+          <p>งานลวดกำมะหยี่แฮนด์เมดทุกช่อ เก็บความทรงจำได้นานไม่เหี่ยว พร้อมห่อช่อและผูกโบว์ให้ฟรีทุกดอก</p>
         </div>
         <div class="reviews-grid">
           <article class="review-card">
@@ -886,8 +897,8 @@
             <p>นัดรับฟรีไม่มีขั้นต่ำในเขต <strong>มข. (มหาวิทยาลัยขอนแก่น)</strong>, กังสดาล และตลาดเปิดท้ายขอนแก่น ส่วนลูกค้าต่างจังหวัดจัดส่งพัสดุทั่วไทย ค่าส่งเพียง <strong>29 บาท</strong> และ <strong>สั่งครบ 200 บาทขึ้นไป ส่งฟรีทั่วประเทศ!</strong></p>
           </details>
           <details class="faq-item">
-            <summary>🎁 สั่งช่อดอกไม้ 1 ดอก ได้ของแถมครบเลยไหม?</summary>
-            <p>ได้ครบทุกช่อไม่มีขั้นต่ำครับ! แถมฟรี <strong>ห่อกระดาษ + โบว์ริบบิ้น + การ์ดอวยพรเขียนข้อความได้ + ไฟประดับ LED วิบวับ</strong> พร้อมมอบเป็นของขวัญทันที</p>
+            <summary>🎁 สั่งช่อดอกไม้ 1 ดอก ห่อช่อฟรีไหม? การ์ดกับไฟ LED คิดยังไง?</summary>
+            <p>ห่อช่อฟรีทุกดอกไม่มีขั้นต่ำครับ! แถมฟรี <strong>ห่อกระดาษ + โบว์ริบบิ้น + ใบแซม</strong> ทุกออเดอร์ ส่วน <strong>การ์ดอวยพรเขียนข้อความ (+10 บาท)</strong> และ <strong>ไฟประดับ LED วิบวับ (+10 บาท)</strong> สามารถติ๊กเลือกเพิ่มในหน้าจัดช่อหรือแจ้งในแชตได้เลยครับ</p>
           </details>
           <details class="faq-item">
             <summary>⏰ ต้องสั่งล่วงหน้ากี่วัน? รับงานด่วนวันนี้ไหม?</summary>
@@ -941,7 +952,10 @@
             <p class="eyebrow">LoVe Gift</p>
             <h2 id="cart-title">ตะกร้าสินค้า</h2>
           </div>
-          <button type="button" class="cart-close" id="btn-cart-close" aria-label="ปิดตะกร้า">×</button>
+          <div class="cart-header-actions">
+            <button type="button" class="cart-clear-btn" id="btn-cart-clear" hidden>ล้างตะกร้า</button>
+            <button type="button" class="cart-close" id="btn-cart-close" aria-label="ปิดตะกร้า">×</button>
+          </div>
         </header>
         <p class="cart-empty" id="cart-empty">ตะกร้ายังว่างอยู่ เลือกช่อที่ชอบแล้วเพิ่มลงตะกร้าได้เลย</p>
         <div class="cart-items" id="cart-items" hidden></div>
@@ -951,7 +965,7 @@
             <button type="button" class="delivery-pill" data-delivery-mode="postal">📦 ส่ง ตจว. (≥200.- ฟรี)</button>
           </div>
           <div class="cart-total-row"><span>ยอดรวมประเมิน (รวมส่ง)</span><strong id="cart-total">0 บาท</strong></div>
-          <p class="cart-note" id="cart-shipping-note">📍 นัดรับใน มข. ส่งฟรี · แถมห่อช่อ การ์ด และไฟ LED ฟรี</p>
+          <p class="cart-note" id="cart-shipping-note">📍 นัดรับใน มข. ส่งฟรี · ห่อช่อ + โบว์ฟรีทุกออเดอร์</p>
           <button type="button" class="button button-copy-order cart-copy-button" id="btn-cart-copy" disabled>
             📋 คัดลอกรายการสั่งซื้อในตะกร้า
           </button>
@@ -966,10 +980,10 @@
       </div>
     </dialog>
 
-    <!-- Pinned Three.js r128 CDN & Procedural 3D Bouquet Visualizer -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="assets/vendor/GLTFLoader.js"></script>
-    <script src="bouquet3d.js?v=20261227g"></script>
-    <script src="script.js?v=20261227i"></script>
+    <!-- Pinned Three.js r128 local & Procedural 3D Bouquet Visualizer -->
+    <script src="assets/vendor/three.min.js"></script>
+    <script src="assets/vendor/GLTFLoader.js?v=2"></script>
+    <script src="bouquet3d.js?v=20261229c"></script>
+    <script src="script.js?v=20261229c"></script>
   </body>
 </html>

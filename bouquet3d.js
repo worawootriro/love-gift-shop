@@ -24,7 +24,7 @@
   function isSupported() {
     try {
       if (typeof window === "undefined") return false;
-      if (typeof THREE === "undefined" || !THREE.WebGLRenderer || !THREE.Scene) {
+      if (typeof THREE === "undefined" || !THREE.GLTFLoader || !THREE.WebGLRenderer || !THREE.Scene) {
         return false;
       }
       var canvas = document.createElement("canvas");
@@ -42,7 +42,7 @@
     for (var i = node.children.length - 1; i >= 0; i--) {
       disposeHierarchy(node.children[i]);
     }
-    if (node.geometry && typeof node.geometry.dispose === "function") {
+    if (node.geometry && typeof node.geometry.dispose === "function" && !(node.userData && node.userData.sharedGeometry)) {
       node.geometry.dispose();
     }
     if (node.material) {
@@ -356,7 +356,7 @@
   function applyStemTransform(flower, stem) {
     var stemLen = Number.isFinite(stem.scale) ? Math.max(0.75, Math.min(1.25, stem.scale)) : 1;
     var sizeScale = Number.isFinite(stem.sizeScale) ? Math.max(0.75, Math.min(1.35, stem.sizeScale)) : 1;
-    var yOffset = Math.max(-0.85, Math.min(1.2, (stem.y || 0) + (stemLen - 1) * 2.4));
+    var yOffset = Math.max(-0.85, Math.min(1.55, (stem.y || 0) + (stemLen - 1) * 2.4));
     var baseAnchorY = (flower && flower.userData && Number.isFinite(flower.userData.baseAnchorY))
       ? flower.userData.baseAnchorY
       : 0;
@@ -367,8 +367,8 @@
     var baseRotX = Number.isFinite(stem.rotationX) ? stem.rotationX : 0;
     var spinY = Number.isFinite(stem.rotation) ? stem.rotation : 0;
 
-    var rotZ = Math.max(-0.52, Math.min(0.52, baseTiltZ - Math.atan2(stemX, STEM_PIVOT_ARM)));
-    var rotX = Math.max(-0.36, Math.min(0.36, baseRotX + Math.atan2(stemZ, STEM_PIVOT_ARM)));
+    var rotZ = Math.max(-0.28, Math.min(0.28, baseTiltZ - Math.atan2(stemX, STEM_PIVOT_ARM)));
+    var rotX = Math.max(-0.34, Math.min(0.34, baseRotX + Math.atan2(stemZ, STEM_PIVOT_ARM)));
 
     flower.position.set(0, baseAnchorY + yOffset, 0);
     if (flower.rotation) {
@@ -1397,7 +1397,7 @@
       side: THREE.FrontSide
     });
     var cardHolder = new THREE.Group();
-    cardHolder.position.set(2.35, -0.35, 0.95);
+    cardHolder.position.set(-0.35, 1.15, -0.65);
     cardHolder.scale.setScalar(0.76);
 
     var cardFront = new THREE.Mesh(cardGeom, cardMat);
@@ -1589,7 +1589,7 @@
 
     this.lastPackagingArgs = null;
     this.lastUpdateArgs = null;
-    loadBlenderFlowerModels(this);
+    this.modelStates = Object.create(null);
 
     this.raycaster = new THREE.Raycaster();
     this.pointerDownPos = { x: 0, y: 0 };
@@ -1599,7 +1599,24 @@
     this.bindEvents();
 
     this.animate = this.animate.bind(this);
-    this.animate();
+    this.inView = typeof IntersectionObserver === "undefined";
+    this.syncAnimation = () => {
+      if (document.hidden || !this.inView) {
+        cancelAnimationFrame(this.animationFrameId);
+        this.animationFrameId = null;
+      } else if (this.animationFrameId === null) {
+        this.animationFrameId = requestAnimationFrame(this.animate);
+      }
+    };
+    document.addEventListener("visibilitychange", this.syncAnimation);
+    if (!this.inView) {
+      this.viewObserver = new IntersectionObserver(entries => {
+        this.inView = entries[entries.length - 1].isIntersecting;
+        this.syncAnimation();
+      });
+      this.viewObserver.observe(this.container);
+    }
+    this.syncAnimation();
   };
 
   Visualizer.prototype.bindEvents = function () {
@@ -1740,6 +1757,7 @@
     if (!this.isSupported || !this.bouquetGroup) return;
     this.lastUpdateArgs = { state: state, flowerDefs: flowerDefs, wrapColors: wrapColors, ribbonColors: ribbonColors };
 
+    this.loadFlowers(state.stems || []);
     clearGroup(this.stemsGroup);
 
     var mainCount = (state.stems || []).filter(function (stem) { return stem.type !== "eucalyptus"; }).length;
@@ -1826,12 +1844,15 @@
       this.ribbonGroup.userData.ribbonMat.color.setHex(toHex(ribbonDef.color));
     }
 
-    // Show floating greeting card cleanly when flowers exist OR user writes a custom message
+    // Show floating greeting card cleanly when user opts into card add-on OR writes a custom message
     if (this.cardGroup) {
       var mainCount = (state.stems || []).filter(function (s) { return s.type !== "eucalyptus"; }).length;
       var trimmedMsg = (state.message || "").trim();
       var isDefaultMsg = !trimmedMsg || trimmedMsg === "สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐";
-      this.cardGroup.visible = mainCount > 0 || !isDefaultMsg;
+      var wantsCard = typeof state.includeCard === "boolean"
+        ? (state.includeCard || !isDefaultMsg)
+        : (mainCount > 0 || !isDefaultMsg);
+      this.cardGroup.visible = mainCount > 0 && wantsCard;
       if (this.cardGroup.userData && this.cardGroup.userData.updateMessage) {
         this.cardGroup.userData.updateMessage(state.message);
       }
@@ -1864,7 +1885,10 @@
   };
 
   Visualizer.prototype.destroy = function () {
-    if (this.animationFrameId) cancelAnimationFrame(this.animationFrameId);
+    this.lastUpdateArgs = null;
+    if (this.viewObserver) this.viewObserver.disconnect();
+    document.removeEventListener("visibilitychange", this.syncAnimation);
+    cancelAnimationFrame(this.animationFrameId);
     if (typeof window !== "undefined") window.removeEventListener("resize", this.handleResize);
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
@@ -2586,6 +2610,7 @@
           floorShadow.scale.setScalar(0.88);
           group.add(root);
           loaded = true;
+          if (visualizer.onModelChange) visualizer.onModelChange();
           group.visible = true;
 
           if (visualizer) {
@@ -2610,6 +2635,7 @@
         undefined,
         function () {
           failed = true;
+          if (visualizer.onModelChange) visualizer.onModelChange();
           if (visualizer && visualizer.studioGroup && typeof visualizer.studioGroup.loadNow === "function") {
             visualizer.studioGroup.loadNow();
           }
@@ -2631,69 +2657,59 @@
   }
 
   // -------------------------------------------------------------------------
-  // Blender 5.3 Sculpted Flower Models (.glb) — Per-Stem Independent Materials
+  // Blender 5.3 Sculpted Flower Models (.glb) — All 9 Flowers, Per-Stem Independent Materials
   // -------------------------------------------------------------------------
   var blenderFlowerTemplates = {};
 
-  function createRoseFromGlb(colorHex) {
-    var template = blenderFlowerTemplates.rose;
+  function makeLinearPhysicalMat(hex, opts) {
+    var o = opts || {};
+    var mat = new THREE.MeshPhysicalMaterial({
+      color: toHex(hex),
+      roughness: o.roughness !== undefined ? o.roughness : 0.65,
+      metalness: o.metalness !== undefined ? o.metalness : 0.02,
+      clearcoat: o.clearcoat !== undefined ? o.clearcoat : 0.06,
+      clearcoatRoughness: o.clearcoatRoughness !== undefined ? o.clearcoatRoughness : 0.64,
+      bumpMap: o.noBump ? null : createChenilleFiberTexture(),
+      bumpScale: o.bumpScale !== undefined ? o.bumpScale : 0.012,
+      vertexColors: o.vertexColors !== undefined ? o.vertexColors : true,
+      envMapIntensity: o.envMapIntensity !== undefined ? o.envMapIntensity : 0.36,
+      side: THREE.DoubleSide
+    });
+    if (typeof mat.color.convertSRGBToLinear === "function") {
+      mat.color.convertSRGBToLinear();
+    }
+    return mat;
+  }
+
+  function makeLinearStandardMat(hex, opts) {
+    var o = opts || {};
+    var mat = new THREE.MeshStandardMaterial({
+      color: toHex(hex),
+      roughness: o.roughness !== undefined ? o.roughness : 0.58,
+      metalness: o.metalness !== undefined ? o.metalness : 0.02,
+      bumpMap: o.useBump ? createChenilleFiberTexture() : null,
+      bumpScale: o.bumpScale !== undefined ? o.bumpScale : 0.012,
+      vertexColors: o.vertexColors !== undefined ? o.vertexColors : true,
+      envMapIntensity: o.envMapIntensity !== undefined ? o.envMapIntensity : 0.34,
+      side: THREE.DoubleSide
+    });
+    if (typeof mat.color.convertSRGBToLinear === "function") {
+      mat.color.convertSRGBToLinear();
+    }
+    return mat;
+  }
+
+  function instantiateFlowerGlb(templateKey, materialMap) {
+    var template = blenderFlowerTemplates[templateKey];
     if (!template) return createEmptyFlowerSlot();
 
     var clone = template.clone(true);
-    var petalHex = toHex(colorHex || 0x8c0b1c);
-    var petalMat = new THREE.MeshPhysicalMaterial({
-      color: petalHex,
-      roughness: 0.66,
-      metalness: 0.02,
-      clearcoat: 0.06,
-      clearcoatRoughness: 0.65,
-      bumpMap: createChenilleFiberTexture(),
-      bumpScale: 0.012,
-      vertexColors: true,
-      envMapIntensity: 0.36,
-      side: THREE.DoubleSide
-    });
-    if (typeof petalMat.color.convertSRGBToLinear === "function") {
-      petalMat.color.convertSRGBToLinear();
-    }
-
-    var leafMat = new THREE.MeshStandardMaterial({
-      color: 0x3b6e3c,
-      roughness: 0.56,
-      metalness: 0.02,
-      vertexColors: true,
-      envMapIntensity: 0.35,
-      side: THREE.DoubleSide
-    });
-    if (typeof leafMat.color.convertSRGBToLinear === "function") {
-      leafMat.color.convertSRGBToLinear();
-    }
-
-    var stemMat = new THREE.MeshStandardMaterial({
-      color: 0x386638,
-      roughness: 0.62,
-      metalness: 0.02,
-      vertexColors: true,
-      envMapIntensity: 0.32,
-      side: THREE.DoubleSide
-    });
-    if (typeof stemMat.color.convertSRGBToLinear === "function") {
-      stemMat.color.convertSRGBToLinear();
-    }
-
     clone.traverse(function (node) {
       if (!node.isMesh || !node.material) return;
+      node.userData = Object.assign({}, node.userData, { sharedGeometry: true });
       var mName = node.material.name || "";
-      if (mName === "mat_rose_petal") {
-        node.material = petalMat;
-        node.castShadow = true;
-        node.receiveShadow = true;
-      } else if (mName === "mat_rose_leaf") {
-        node.material = leafMat;
-        node.castShadow = true;
-        node.receiveShadow = true;
-      } else if (mName === "mat_rose_stem") {
-        node.material = stemMat;
+      if (materialMap[mName]) {
+        node.material = materialMap[mName];
         node.castShadow = true;
         node.receiveShadow = true;
       }
@@ -2703,42 +2719,152 @@
     clone.position.y = -0.42;
     pivotGroup.userData.baseAnchorY = 0.42;
     pivotGroup.add(clone);
-
     return pivotGroup;
   }
 
-  function loadBlenderFlowerModels(visualizer) {
-    if (typeof THREE === "undefined" || typeof THREE.GLTFLoader !== "function") return;
-    if (blenderFlowerTemplates.rose) {
-      flowerBuilders.rose = createRoseFromGlb;
-      if (visualizer && visualizer.lastUpdateArgs) {
-        var u = visualizer.lastUpdateArgs;
-        visualizer.update(u.state, u.flowerDefs, u.wrapColors, u.ribbonColors);
-      }
-      return;
-    }
-
-    var loader = new THREE.GLTFLoader();
-    loader.load(
-      "assets/models/flower-rose.glb?v=20261227f",
-      function (gltf) {
-        blenderFlowerTemplates.rose = gltf.scene;
-        flowerBuilders.rose = createRoseFromGlb;
-        if (visualizer && visualizer.lastUpdateArgs) {
-          var u = visualizer.lastUpdateArgs;
-          visualizer.update(u.state, u.flowerDefs, u.wrapColors, u.ribbonColors);
-        }
-      },
-      undefined,
-      function (err) {
-        console.warn("[LoVe Gift 3D] Could not load flower-rose.glb:", err);
-      }
-    );
+  function createRoseFromGlb(colorHex) {
+    return instantiateFlowerGlb("rose", {
+      mat_rose_petal: makeLinearPhysicalMat(colorHex || 0x8c0b1c, { roughness: 0.66 }),
+      mat_rose_leaf: makeLinearStandardMat(0x3b6e3c, { roughness: 0.56 }),
+      mat_rose_stem: makeLinearStandardMat(0x386638, { roughness: 0.62 })
+    });
   }
+
+  function createTulipFromGlb(colorHex) {
+    return instantiateFlowerGlb("tulip", {
+      mat_tulip_petal: makeLinearPhysicalMat(colorHex || 0xe91e63, { roughness: 0.62, clearcoat: 0.08 }),
+      mat_tulip_leaf: makeLinearStandardMat(0x3a7236, { roughness: 0.54 }),
+      mat_tulip_stem: makeLinearStandardMat(0x3f7a3a, { roughness: 0.60 })
+    });
+  }
+
+  function createSunflowerFromGlb(colorHex) {
+    return instantiateFlowerGlb("sunflower", {
+      mat_sunflower_petal: makeLinearPhysicalMat(colorHex || 0xffb703, { roughness: 0.62 }),
+      mat_sunflower_center: makeLinearStandardMat(0x462214, { roughness: 0.84, useBump: true, bumpScale: 0.016 }),
+      mat_sunflower_leaf: makeLinearStandardMat(0x356b34, { roughness: 0.56 }),
+      mat_sunflower_stem: makeLinearStandardMat(0x3a7237, { roughness: 0.62 })
+    });
+  }
+
+  function createGerberaFromGlb(colorHex) {
+    return instantiateFlowerGlb("gerbera", {
+      mat_gerbera_petal: makeLinearPhysicalMat(colorHex || 0xf497b6, { roughness: 0.64 }),
+      mat_gerbera_center: makeLinearStandardMat(0xf7c616, { roughness: 0.66, useBump: true }),
+      mat_gerbera_ring: makeLinearStandardMat(0xfbf8f3, { roughness: 0.74, useBump: true }),
+      mat_gerbera_stem: makeLinearStandardMat(0x3d7a39, { roughness: 0.60 })
+    });
+  }
+
+  function createDaisyFromGlb(colorHex) {
+    return instantiateFlowerGlb("daisy", {
+      mat_daisy_petal: makeLinearPhysicalMat(colorHex || 0xffffff, { roughness: 0.62 }),
+      mat_daisy_center: makeLinearStandardMat(0xffbe0b, { roughness: 0.64, useBump: true }),
+      mat_daisy_leaf: makeLinearStandardMat(0x3b7638, { roughness: 0.56 }),
+      mat_daisy_stem: makeLinearStandardMat(0x3f7c3b, { roughness: 0.62 })
+    });
+  }
+
+  function createLilyFromGlb(colorHex) {
+    return instantiateFlowerGlb("lily", {
+      mat_lily_petal: makeLinearPhysicalMat(colorHex || 0xf8bbd0, { roughness: 0.58, clearcoat: 0.08 }),
+      mat_lily_anther: makeLinearStandardMat(0x421916, { roughness: 0.78 }),
+      mat_lily_leaf: makeLinearStandardMat(0x336a31, { roughness: 0.50 }),
+      mat_lily_stem: makeLinearStandardMat(0x3a7436, { roughness: 0.58 })
+    });
+  }
+
+  function createPoppyFromGlb(colorHex) {
+    return instantiateFlowerGlb("poppy", {
+      mat_poppy_petal: makeLinearPhysicalMat(colorHex || 0xf8bbd0, { roughness: 0.62 }),
+      mat_poppy_center: makeLinearStandardMat(0xf7f2e4, { roughness: 0.62 }),
+      mat_poppy_pearl: makeLinearPhysicalMat(0xfffdf9, { roughness: 0.16, metalness: 0.12, clearcoat: 0.80, noBump: true, envMapIntensity: 0.9 }),
+      mat_poppy_leaf: makeLinearStandardMat(0x376e35, { roughness: 0.56 }),
+      mat_poppy_stem: makeLinearStandardMat(0x3b7438, { roughness: 0.62 })
+    });
+  }
+
+  function createLavenderFromGlb(colorHex) {
+    return instantiateFlowerGlb("lavender", {
+      mat_lavender_petal: makeLinearPhysicalMat(colorHex || 0x9575cd, { roughness: 0.68, bumpScale: 0.016 }),
+      mat_lavender_leaf: makeLinearStandardMat(0x4b7945, { roughness: 0.60 }),
+      mat_lavender_stem: makeLinearStandardMat(0x3a6438, { roughness: 0.64 })
+    });
+  }
+
+  function createEucalyptusFromGlb(colorHex) {
+    return instantiateFlowerGlb("eucalyptus", {
+      mat_eucalyptus_leaf: makeLinearPhysicalMat(colorHex || 0x6b9071, { roughness: 0.58, clearcoat: 0.06, bumpScale: 0.006 }),
+      mat_eucalyptus_stem: makeLinearStandardMat(0x4c6449, { roughness: 0.66 })
+    });
+  }
+
+  flowerBuilders.rose = createRoseFromGlb;
+  flowerBuilders.tulip = createTulipFromGlb;
+  flowerBuilders.sunflower = createSunflowerFromGlb;
+  flowerBuilders.gerbera = createGerberaFromGlb;
+  flowerBuilders.daisy = createDaisyFromGlb;
+  flowerBuilders.lily = createLilyFromGlb;
+  flowerBuilders.poppy = createPoppyFromGlb;
+  flowerBuilders.lavender = createLavenderFromGlb;
+  flowerBuilders.eucalyptus = createEucalyptusFromGlb;
+
+  var BLENDER_FLOWER_SPECS = [
+    { key: "rose", url: "assets/models/flower-rose.glb?v=20261227f" },
+    { key: "tulip", url: "assets/models/flower-tulip.glb?v=20261228c" },
+    { key: "sunflower", url: "assets/models/flower-sunflower.glb?v=20261228c" },
+    { key: "gerbera", url: "assets/models/flower-gerbera.glb?v=20261228c" },
+    { key: "daisy", url: "assets/models/flower-daisy.glb?v=20261228c" },
+    { key: "lily", url: "assets/models/flower-lily.glb?v=20261228c" },
+    { key: "poppy", url: "assets/models/flower-poppy.glb?v=20261228c" },
+    { key: "lavender", url: "assets/models/flower-lavender.glb?v=20261228c" },
+    { key: "eucalyptus", url: "assets/models/flower-eucalyptus.glb?v=20261228c" }
+  ];
+
+  Visualizer.prototype.loadFlowers = function (stems) {
+    const selected = new Set(stems.map(stem => stem.type));
+    for (const {key, url} of BLENDER_FLOWER_SPECS) {
+      if (!selected.has(key) || this.modelStates[key]) continue;
+      if (blenderFlowerTemplates[key]) {
+        this.modelStates[key] = "ready";
+        continue;
+      }
+      this.modelStates[key] = "loading";
+      const finish = scene => {
+        if (scene) blenderFlowerTemplates[key] = scene;
+        this.modelStates[key] = scene ? "ready" : "failed";
+        const args = this.lastUpdateArgs;
+        if (!args || !args.state.stems.some(s => s.type === key)) return;
+        if (scene) this.update(args.state, args.flowerDefs, args.wrapColors, args.ribbonColors);
+        if (this.onModelChange) this.onModelChange();
+      };
+      new THREE.GLTFLoader().load(url, gltf => {
+        const root = gltf.scene;
+        finish(root && root.getObjectByProperty("isMesh", true) ? root : null);
+      }, undefined, () => finish(null));
+    }
+  };
+
+  Visualizer.prototype.retryFlowers = function () {
+    const args = this.lastUpdateArgs;
+    if (!args) return;
+    if (this.glbBouquet.failed) {
+      this.bouquetGroup.remove(this.glbBouquet.group);
+      this.glbBouquet = loadBlenderBouquetModel(this);
+      this.bouquetGroup.add(this.glbBouquet.group);
+      this.updatePackaging(args.state, args.wrapColors, args.ribbonColors);
+    }
+    for (const {type} of args.state.stems) {
+      if (this.modelStates[type] === "failed") delete this.modelStates[type];
+    }
+    this.loadFlowers(args.state.stems);
+    if (this.onModelChange) this.onModelChange();
+  };
 
   return {
     isSupported: isSupported,
     Visualizer: Visualizer,
-    applyStemTransform: applyStemTransform
+    applyStemTransform: applyStemTransform,
+    hasFlowerModel: function (type) { return Boolean(flowerBuilders[type]); }
   };
 });

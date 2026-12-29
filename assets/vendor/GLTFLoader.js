@@ -1,5 +1,7 @@
 ( function () {
 
+	if (typeof THREE === "undefined") return;
+
 	class GLTFLoader extends THREE.Loader {
 
 		constructor( manager ) {

@@ -184,8 +184,10 @@ const flowerDefinitions = {
   }
 };
 
-// ห่อช่อฟรี + โบว์ฟรี + การ์ดฟรี + ไฟประดับ LED ฟรี ไม่มีขั้นต่ำ
+// ห่อช่อฟรี + โบว์ฟรี ไม่มีขั้นต่ำ (ตัวเลือกเสริม การ์ด +10.- / ไฟ LED +10.-)
 const BASE_ARRANGEMENT_PRICE = 0;
+const CARD_ADDON_PRICE = 10;
+const LED_ADDON_PRICE = 10;
 const MAX_MAIN_STEMS = 12;
 const MAX_FOLIAGE_STEMS = 4;
 const MAX_RENDER_STEMS = 24;
@@ -299,7 +301,7 @@ const shopPresets = [
   {
     id: "preset-39",
     name: "ทิวลิปชมพูเดี่ยว",
-    description: "ทิวลิปชมพู S 1 ดอก ห่อสวย พร้อมไฟ LED ฟรี",
+    description: "ทิวลิปชมพู S 1 ดอก ห่อสวยผูกโบว์ฟรี",
     price: 39,
     image: "assets/images/shop/imgi_30_820335904_17951996808271286_7167898094691134367_n.jpg",
     counts: { rose: 0, tulip: 1, sunflower: 0, gerbera: 0, daisy: 0, lily: 0, poppy: 0, lavender: 0, eucalyptus: 0 },
@@ -563,15 +565,19 @@ const archivedPendingFlowers = {
 
 // Central Bouquet State
 const bouquetState = {
-  counts: { rose: 1, tulip: 1, sunflower: 0, gerbera: 0, daisy: 0, lily: 0, poppy: 0, lavender: 0, eucalyptus: 0 },
+  counts: { rose: 1, tulip: 0, sunflower: 0, gerbera: 0, daisy: 0, lily: 0, poppy: 0, lavender: 0, eucalyptus: 0 },
   wrap: "blush",
   ribbon: "gold",
   backdrop: "warm",
   deliveryMode: "kku",
   message: "สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐",
+  includeCard: false,
+  includeLed: false,
   pickupDate: "",
+  pickupDateISO: "",
   pickupLoc: "นัดรับใน มข. (ตกลงจุดรับทางแชต)",
-  activePreset: "mixed",
+  activePreset: "rose",
+  activeShopPresetId: null,
   activeShopPresetPrice: null,
   stems: []
 };
@@ -611,24 +617,28 @@ function resetFlowerDefaultSizes() {
 
 function computeDefaultStemPlacement(idx, total, spreadRatio) {
   const ratio = spreadRatio || (currentSpreadFactor / 1.2);
-  if (total <= 9) {
-    const spread = total === 1 ? 0 : (idx / (total - 1)) * 2 - 1;
-    const x = Number((spread * 0.45 * ratio).toFixed(3));
-    const z = Number((((idx % 2 === 0 ? 1 : -1) * 0.22) * (1 - Math.abs(spread) * 0.3)).toFixed(3));
-    const y = Number((Math.abs(spread) * -0.15 + (idx % 3) * 0.14).toFixed(3));
-    const tilt = Number(Math.max(-0.55, Math.min(0.55, -x * 0.28)).toFixed(3));
+  if (total === 1) {
+    return { x: 0, y: 0.42, z: 0.16, tilt: 0 };
+  }
+  if (total <= 3) {
+    const spread = (idx / (total - 1)) * 2 - 1;
+    const x = Number((spread * 0.68 * ratio).toFixed(3));
+    const z = Number(((idx % 2 === 0 ? 0.34 : -0.28) * Math.min(1.25, ratio * 0.88)).toFixed(3));
+    const y = Number((0.50 - Math.abs(spread) * 0.10 + (z < 0 ? 0.34 : 0)).toFixed(3));
+    const tilt = Number(Math.max(-0.14, Math.min(0.14, -x * 0.03)).toFixed(3));
     return { x, y, z, tilt };
   }
-  // Multi-ring lush dome arrangement for 10..24 stems (e.g. 24-daisy luxury bouquet)
+  // Korean florist tiered amphitheater dome for 4..24 stems (back row taller, front row cascading inside wrap lapels)
   const golden = 2.39996323;
-  const normR = Math.sqrt((idx + 0.5) / total);
-  const angle = idx * golden;
-  const radiusX = 1.45 * ratio * normR;
-  const radiusZ = 0.72 * normR;
+  const normR = Math.sqrt((idx + 0.45) / total);
+  const angle = idx * golden + 0.35;
+  const radiusX = (total <= 6 ? 1.22 : 1.56) * Math.min(1.30, ratio * 0.96) * normR;
+  const radiusZ = (total <= 6 ? 0.76 : 0.94) * Math.min(1.26, ratio * 0.90) * normR;
   const x = Number((Math.cos(angle) * radiusX).toFixed(3));
-  const z = Number((Math.sin(angle) * radiusZ).toFixed(3));
-  const y = Number(((1 - normR * normR) * 0.48 - 0.12).toFixed(3));
-  const tilt = Number(Math.max(-0.52, Math.min(0.52, -x * 0.24)).toFixed(3));
+  const z = Number((Math.sin(angle) * radiusZ + 0.14).toFixed(3));
+  const backLift = Math.max(-0.34, Math.min(0.76, -z * 0.56));
+  const y = Number((0.52 + backLift + (1 - normR * 0.40) * 0.24).toFixed(3));
+  const tilt = Number(Math.max(-0.16, Math.min(0.16, -x * 0.04)).toFixed(3));
   return { x, y, z, tilt };
 }
 
@@ -705,6 +715,22 @@ function rebuildStems(options = {}) {
   if (newStems[selectedStemIndex]) newStems[selectedStemIndex].selected = true;
 }
 
+function syncAddonCheckboxesUI() {
+  if (typeof document === "undefined" || !document.getElementById) return;
+  const cardCb = document.getElementById("addon-card-checkbox");
+  const ledCb = document.getElementById("addon-led-checkbox");
+  if (cardCb) cardCb.checked = Boolean(bouquetState.includeCard);
+  if (ledCb) ledCb.checked = Boolean(bouquetState.includeLed);
+}
+
+function syncSpreadUI(factor) {
+  if (typeof document === "undefined" || !document.getElementById) return;
+  const spreadOut = document.getElementById("spread-output");
+  if (spreadOut) spreadOut.textContent = Number(factor).toFixed(2);
+  const spreadSlider = document.getElementById("spread-slider");
+  if (spreadSlider) spreadSlider.value = String(factor);
+}
+
 function pushUndoSnapshot() {
   bouquetUndoStack.push({
     counts: { ...bouquetState.counts },
@@ -712,6 +738,10 @@ function pushUndoSnapshot() {
     wrap: bouquetState.wrap,
     ribbon: bouquetState.ribbon,
     message: bouquetState.message,
+    includeCard: Boolean(bouquetState.includeCard),
+    includeLed: Boolean(bouquetState.includeLed),
+    spreadFactor: currentSpreadFactor,
+    activeShopPresetId: bouquetState.activeShopPresetId,
     activeShopPresetPrice: bouquetState.activeShopPresetPrice
   });
   if (bouquetUndoStack.length > 20) bouquetUndoStack.shift();
@@ -724,6 +754,7 @@ function clearBouquet() {
   Object.keys(flowerDefinitions).forEach((k) => { bouquetState.counts[k] = 0; });
   bouquetState.stems = [];
   bouquetState.activePreset = null;
+  bouquetState.activeShopPresetId = null;
   bouquetState.activeShopPresetPrice = null;
   updateBouquet();
 }
@@ -735,6 +766,12 @@ function undoBouquet() {
   bouquetState.stems = (prev.stems || []).map((s) => ({ ...s, home: s.home ? { ...s.home } : undefined }));
   bouquetState.wrap = prev.wrap;
   bouquetState.ribbon = prev.ribbon;
+  bouquetState.includeCard = Boolean(prev.includeCard);
+  bouquetState.includeLed = Boolean(prev.includeLed);
+  if (typeof prev.spreadFactor === "number" && Number.isFinite(prev.spreadFactor)) {
+    currentSpreadFactor = Math.max(0.4, Math.min(2.4, prev.spreadFactor));
+    syncSpreadUI(currentSpreadFactor);
+  }
   if (typeof prev.message === "string") {
     bouquetState.message = prev.message;
     if (cardMessageInput) {
@@ -742,9 +779,11 @@ function undoBouquet() {
       syncCharCount();
     }
   }
+  bouquetState.activeShopPresetId = prev.activeShopPresetId || null;
   bouquetState.activeShopPresetPrice = prev.activeShopPresetPrice;
   const undoBtn = typeof document !== "undefined" && document.getElementById ? document.getElementById("btn-undo-bouquet") : null;
   if (undoBtn) undoBtn.disabled = bouquetUndoStack.length === 0;
+  syncAddonCheckboxesUI();
   updateSwatchesSelection();
   updateBouquet();
   return true;
@@ -759,21 +798,18 @@ function applySpreadFactor(factor) {
   stems.forEach((stem, idx) => {
     const slot = computeDefaultStemPlacement(idx, total, ratio);
     stem.x = slot.x;
+    stem.y = slot.y;
+    stem.z = slot.z;
     stem.tilt = slot.tilt;
-    if (total > 9) {
-      stem.y = slot.y;
-      stem.z = slot.z;
-    }
     stem.customTransform = false;
     if (stem.home) {
       stem.home.x = stem.x;
+      stem.home.y = stem.y;
+      stem.home.z = stem.z;
       stem.home.tilt = stem.tilt;
     }
   });
-  const spreadOut = typeof document !== "undefined" && document.getElementById ? document.getElementById("spread-output") : null;
-  if (spreadOut) spreadOut.textContent = f.toFixed(2);
-  const spreadSlider = typeof document !== "undefined" && document.getElementById ? document.getElementById("spread-slider") : null;
-  if (spreadSlider) spreadSlider.value = String(f);
+  syncSpreadUI(f);
   updateBouquet();
 }
 
@@ -854,6 +890,28 @@ function calculateShippingFee(mode, subtotal) {
   return sub >= NATIONWIDE_FREE_SHIPPING_MIN ? 0 : NATIONWIDE_SHIPPING_FEE;
 }
 
+function verifyShopPresetStems(sp, stems) {
+  if (!sp || !Array.isArray(stems)) return false;
+  for (const key of Object.keys(flowerDefinitions)) {
+    const expectedCount = Math.max(0, Number(sp.counts && sp.counts[key]) || 0);
+    const matching = stems.filter((st) => st.type === key);
+    if (key === "eucalyptus") {
+      if (matching.length > MAX_FOLIAGE_STEMS) return false;
+      continue;
+    }
+    if (matching.length !== expectedCount) return false;
+    if (expectedCount === 0) continue;
+    const specList = sp.perStemSpecs && sp.perStemSpecs[key];
+    const sizeOverride = sp.sizeOverrides && sp.sizeOverrides[key];
+    const defaultSize = flowerDefinitions[key].defaultSize || "M";
+    for (let i = 0; i < matching.length; i++) {
+      const expectedSize = (specList && specList[i] && specList[i].sizeId) || sizeOverride || defaultSize;
+      if (matching[i].sizeId !== expectedSize) return false;
+    }
+  }
+  return true;
+}
+
 function encodeBouquetToHash() {
   const payload = {
     w: bouquetState.wrap,
@@ -861,8 +919,13 @@ function encodeBouquetToHash() {
     bg: bouquetState.backdrop || "warm",
     dm: bouquetState.deliveryMode || "kku",
     pd: (bouquetState.pickupDate || "").slice(0, 60),
+    pdi: (bouquetState.pickupDateISO || "").slice(0, 16),
     pl: (bouquetState.pickupLoc || "").slice(0, 100),
+    pid: bouquetState.activeShopPresetId || null,
     p: typeof bouquetState.activeShopPresetPrice === "number" ? bouquetState.activeShopPresetPrice : null,
+    sp: Number(currentSpreadFactor.toFixed(2)),
+    ic: bouquetState.includeCard ? 1 : 0,
+    il: bouquetState.includeLed ? 1 : 0,
     m: (bouquetState.message || "").slice(0, 60),
     s: (bouquetState.stems || []).slice(0, MAX_RENDER_STEMS).map((st) => ({
       t: st.type,
@@ -923,20 +986,46 @@ function decodeBouquetFromHash(hashStr) {
           selected: false
         };
       });
+
+    // Reject forged presetPrice: must match an authentic shopPresets stem/size composition
+    let verifiedPreset = null;
+    if (typeof data.pid === "string") {
+      const byId = shopPresets.find((s) => s.id === data.pid);
+      if (byId && verifyShopPresetStems(byId, validStems)) verifiedPreset = byId;
+    } else if (typeof data.p === "number" && data.p > 0) {
+      verifiedPreset = shopPresets.find((s) => s.price === data.p && verifyShopPresetStems(s, validStems)) || null;
+    }
+
+    const rawSpread = Number(data.sp);
+    const spreadFactor = Number.isFinite(rawSpread) && rawSpread >= 0.4 && rawSpread <= 2.4 ? rawSpread : 1.2;
+
     return {
       wrap: wrapColors.some((w) => w.id === data.w) ? data.w : "blush",
       ribbon: ribbonColors.some((r) => r.id === data.r) ? data.r : "gold",
       backdrop: backdropColors.some((b) => b.id === data.bg) ? data.bg : "warm",
       deliveryMode: data.dm === "postal" ? "postal" : "kku",
       pickupDate: typeof data.pd === "string" ? data.pd.slice(0, 60) : "",
+      pickupDateISO: typeof data.pdi === "string" ? data.pdi.slice(0, 16) : "",
       pickupLoc: typeof data.pl === "string" ? data.pl.slice(0, 100) : "",
-      presetPrice: typeof data.p === "number" && data.p > 0 && data.p <= 50000 ? data.p : null,
+      presetId: verifiedPreset ? verifiedPreset.id : null,
+      presetPrice: verifiedPreset ? verifiedPreset.price : null,
+      spreadFactor,
+      includeCard: Boolean(data.ic),
+      includeLed: Boolean(data.il),
       message: typeof data.m === "string" ? data.m.slice(0, 60) : "",
       stems: validStems
     };
   } catch (_) {
     return null;
   }
+}
+
+function getTodayISO() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 function applyDecodedBouquetState(decoded) {
@@ -952,12 +1041,28 @@ function applyDecodedBouquetState(decoded) {
   bouquetState.ribbon = decoded.ribbon;
   bouquetState.backdrop = decoded.backdrop || "warm";
   bouquetState.deliveryMode = decoded.deliveryMode || "kku";
-  if (decoded.pickupDate) bouquetState.pickupDate = decoded.pickupDate;
+  bouquetState.includeCard = Boolean(decoded.includeCard);
+  bouquetState.includeLed = Boolean(decoded.includeLed);
+  currentSpreadFactor = typeof decoded.spreadFactor === "number" ? decoded.spreadFactor : 1.2;
+  syncSpreadUI(currentSpreadFactor);
+  syncAddonCheckboxesUI();
+
+  if (decoded.pickupDateISO && /^\d{4}-\d{2}-\d{2}$/.test(decoded.pickupDateISO) && decoded.pickupDateISO >= getTodayISO()) {
+    bouquetState.pickupDateISO = decoded.pickupDateISO;
+    const parts = decoded.pickupDateISO.split("-");
+    const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    bouquetState.pickupDate = decoded.pickupDate || formatThaiDate(dt);
+    if (pickupDateInput) pickupDateInput.value = decoded.pickupDateISO;
+  } else if (pickupDateInput) {
+    initPickupDates();
+  }
+
   if (decoded.pickupLoc) {
     bouquetState.pickupLoc = decoded.pickupLoc;
     if (pickupLocationInput) pickupLocationInput.value = decoded.pickupLoc;
   }
   bouquetState.message = decoded.message;
+  bouquetState.activeShopPresetId = decoded.presetId || null;
   bouquetState.activeShopPresetPrice = decoded.presetPrice || null;
   if (cardMessageInput) {
     cardMessageInput.value = decoded.message;
@@ -1006,6 +1111,12 @@ function saveBouquetPostcard() {
     showToast("ไม่พบภาพ 3D สำหรับเซฟรูปครับ");
     return;
   }
+  if (!visualizer3D || bouquetState.stems.some(s => visualizer3D.modelStates[s.type] !== "ready") ||
+      !visualizer3D.glbBouquet.loaded) {
+    showToast("ภาพช่อยังไม่ครบ กรุณารอให้โหลดเสร็จหรือลองใหม่");
+    return;
+  }
+  visualizer3D.renderer.render(visualizer3D.scene, visualizer3D.camera);
   const allLines = buildFlowerSummaryLines();
   const extraLineH = Math.max(0, allLines.length - 4) * 26;
   const out = document.createElement("canvas");
@@ -1054,12 +1165,21 @@ function saveBouquetPostcard() {
   const shipText = bouquetState.deliveryMode === "postal"
     ? (shipFee === 0 ? "ส่งพัสดุ ตจว. ฟรี!" : `รวมส่งพัสดุ +${shipFee}.-`)
     : "นัดรับใน มข. ฟรี!";
-  ctx.fillText(`ยอดรวม ${grandTotal} บาท (${shipText} · ห่อ+การ์ด+ไฟ LED ฟรี)`, out.width / 2, 816);
+  const addonTag = [
+    "ห่อ+โบว์ฟรี",
+    bouquetState.includeCard ? "รวมการ์ด +10.-" : null,
+    bouquetState.includeLed ? "รวมไฟ LED +10.-" : null
+  ].filter(Boolean).join(" · ");
+  ctx.fillText(`ยอดรวม ${grandTotal} บาท (${shipText} · ${addonTag})`, out.width / 2, 816);
 
   ctx.fillStyle = "#4d4548";
   ctx.font = "600 19px Tahoma, sans-serif";
   ctx.fillText(`กระดาษห่อ: ${currentWrap.name}  ·  โบว์: ${currentRibbon.name}`, out.width / 2, 854);
-  ctx.fillText(`การ์ด: "${msg}"`, out.width / 2, 884);
+  if (bouquetState.includeCard) {
+    ctx.fillText(`การ์ด (+10.-): "${msg}"`, out.width / 2, 884);
+  } else {
+    ctx.fillText("การ์ดอวยพร: ไม่รับการ์ดเพิ่ม", out.width / 2, 884);
+  }
 
   ctx.font = "500 19px Tahoma, sans-serif";
   allLines.forEach((line, i) => {
@@ -1182,6 +1302,7 @@ function formatThaiDate(date) {
   ];
   const days = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
   const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "ตามนัดหมายทางแชต";
   return `วัน${days[d.getDay()]}ที่ ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
 }
 
@@ -1219,13 +1340,24 @@ function saveCart() {
   }
 }
 
+let lastAddedBouquetSignature = null;
+
+function clearCart() {
+  cartItems = [];
+  lastAddedBouquetSignature = null;
+  saveCart();
+  renderCart();
+  syncOrderTabWithCart();
+}
+
 function renderCart() {
-  const list = document.getElementById("cart-items");
-  const empty = document.getElementById("cart-empty");
-  const totalEl = document.getElementById("cart-total");
-  const shipNoteEl = document.getElementById("cart-shipping-note");
-  const copyButton = document.getElementById("btn-cart-copy");
-  const socialBox = document.getElementById("cart-social-actions");
+  const list = typeof document !== "undefined" && document.getElementById ? document.getElementById("cart-items") : null;
+  const empty = typeof document !== "undefined" && document.getElementById ? document.getElementById("cart-empty") : null;
+  const totalEl = typeof document !== "undefined" && document.getElementById ? document.getElementById("cart-total") : null;
+  const shipNoteEl = typeof document !== "undefined" && document.getElementById ? document.getElementById("cart-shipping-note") : null;
+  const copyButton = typeof document !== "undefined" && document.getElementById ? document.getElementById("btn-cart-copy") : null;
+  const socialBox = typeof document !== "undefined" && document.getElementById ? document.getElementById("cart-social-actions") : null;
+  const clearButton = typeof document !== "undefined" && document.getElementById ? document.getElementById("btn-cart-clear") : null;
   const count = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cartItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const shipFee = calculateShippingFee(bouquetState.deliveryMode, subtotal);
@@ -1235,12 +1367,13 @@ function renderCart() {
     topPricePill.textContent = `ตะกร้า (${count})`;
     topPricePill.setAttribute("aria-label", `ตะกร้าสินค้า มี ${count} ชิ้น`);
   }
+  if (clearButton) clearButton.hidden = cartItems.length === 0;
   if (empty) empty.hidden = cartItems.length > 0;
   if (socialBox) socialBox.hidden = cartItems.length === 0;
   if (list) {
     list.hidden = cartItems.length === 0;
     list.replaceChildren();
-    cartItems.forEach((item) => {
+    cartItems.forEach((item, idx) => {
       const row = document.createElement("article");
       row.className = "cart-item";
       const info = document.createElement("div");
@@ -1263,7 +1396,7 @@ function renderCart() {
         button.className = action === "remove" ? "cart-remove-button" : "cart-quantity-button";
         button.setAttribute("aria-label", `${label}: ${item.name}`);
         button.dataset.cartAction = action;
-        button.dataset.cartId = item.id;
+        button.dataset.cartIndex = String(idx);
         button.textContent = text;
         controls.append(button);
       });
@@ -1278,13 +1411,13 @@ function renderCart() {
   if (totalEl) totalEl.textContent = `${grandTotal.toLocaleString("th-TH")} บาท`;
   if (shipNoteEl) {
     if (subtotal === 0) {
-      shipNoteEl.textContent = "📍 นัดรับใน มข. ส่งฟรี · ตจว. ครบ 200.- ส่งฟรี · แถมไฟ LED ฟรี";
+      shipNoteEl.textContent = "📍 นัดรับใน มข. ส่งฟรี · ตจว. ครบ 200.- ส่งฟรี · ห่อช่อ + โบว์ฟรีทุกออเดอร์";
     } else if (bouquetState.deliveryMode === "postal") {
       shipNoteEl.textContent = shipFee === 0
-        ? "🎉 ยอดครบ 200.- ได้รับสิทธิ์ส่งพัสดุทั่วประเทศฟรี! (แถมห่อ+การ์ด+ไฟ LED ฟรี)"
+        ? "🎉 ยอดครบ 200.- ได้รับสิทธิ์ส่งพัสดุทั่วประเทศฟรี! (ห่อช่อ + โบว์ฟรี)"
         : `📦 ค่าส่งพัสดุ ตจว. +${shipFee} บาท (เพิ่มสินค้าอีก ${NATIONWIDE_FREE_SHIPPING_MIN - subtotal} บาท ส่งฟรี!)`;
     } else {
-      shipNoteEl.textContent = "📍 นัดรับใน มข. / กังสดาล ส่งฟรีไม่มีขั้นต่ำ · แถมห่อ+การ์ด+ไฟ LED ฟรี";
+      shipNoteEl.textContent = "📍 นัดรับใน มข. / กังสดาล ส่งฟรีไม่มีขั้นต่ำ · ห่อช่อ + โบว์ฟรีทุกออเดอร์";
     }
   }
   if (copyButton) copyButton.disabled = cartItems.length === 0;
@@ -1298,6 +1431,7 @@ function addCartItem(item) {
   else cartItems.push(valid);
   const saved = saveCart();
   renderCart();
+  syncOrderTabWithCart();
   const totalQty = cartItems.reduce((sum, entry) => sum + entry.quantity, 0);
   const status = typeof document !== "undefined" && document.getElementById ? document.getElementById("cart-status") : null;
   if (status) status.textContent = saved ? "เพิ่มสินค้าลงตะกร้าแล้ว" : "เพิ่มแล้ว แต่เบราว์เซอร์บันทึกตะกร้าไม่ได้";
@@ -1316,7 +1450,7 @@ function buildCartOrderText() {
   const lines = [
     "🛍️ [รายการสั่งซื้อจากตะกร้า LoVe Gift]",
     ...cartItems.map((item, i) => `${i + 1}. ${item.name} × ${item.quantity} = ${(item.unitPrice * item.quantity).toLocaleString("th-TH")} บาท${item.details ? `\n   ${item.details}` : ""}`),
-    `• ของแถมฟรี: ห่อของขวัญ + โบว์ + การ์ดอวยพร + ไฟประดับ LED วิบวับ ✨`,
+    `• สิทธิ์ฟรีทุกออเดอร์: ห่อของขวัญ + โบว์ริบบิ้น (ต้องการเพิ่มการ์ด +10.- / ไฟ LED +10.- แจ้งแอดมินได้)`,
     `• ${deliveryLine}`,
     `• ยอดรวมประเมินทั้งสิ้น: ${grandTotal.toLocaleString("th-TH")} บาท`,
     "(ส่งข้อความนี้ในแชต IG @lo_ve_gift หรือ LINE: wika_1541 เพื่อยืนยันคิวได้เลยครับ/ค่ะ)"
@@ -1427,14 +1561,16 @@ function selectFlowerSize(flowerKey, sizeId) {
   if (!sizeObj) return;
   def.activeSize = sizeId;
   def.pricePerStem = sizeObj.price;
-  if (flowerKey !== "eucalyptus") {
-    bouquetState.activeShopPresetPrice = null;
-  }
   const target = findTargetStem(flowerKey);
   if (target) {
     target.sizeId = sizeId;
     target.sizeScale = sizeObj.sizeScale;
     if (target.home) target.home.sizeScale = sizeObj.sizeScale;
+    if (flowerKey !== "eucalyptus") {
+      bouquetState.activeShopPresetId = null;
+      bouquetState.activeShopPresetPrice = null;
+      if (currentFlowerMeaning) currentFlowerMeaning.textContent = `${def.name}: ${def.meaning}`;
+    }
   }
   if (typeof document !== "undefined" && document.querySelectorAll) {
     document.querySelectorAll(`.size-pill[data-flower="${flowerKey}"]`).forEach((pill) => {
@@ -1446,11 +1582,16 @@ function selectFlowerSize(flowerKey, sizeId) {
   updateBouquet();
 }
 
+function getAddonsPrice() {
+  return (bouquetState.includeCard ? CARD_ADDON_PRICE : 0) + (bouquetState.includeLed ? LED_ADDON_PRICE : 0);
+}
+
 function calculatePrice() {
   const mainCount = getMainFlowerCount();
   if (mainCount === 0) return 0;
+  const addons = getAddonsPrice();
   if (typeof bouquetState.activeShopPresetPrice === "number" && bouquetState.activeShopPresetPrice > 0) {
-    return bouquetState.activeShopPresetPrice;
+    return bouquetState.activeShopPresetPrice + addons;
   }
 
   const stems = bouquetState.stems || [];
@@ -1468,7 +1609,7 @@ function calculatePrice() {
     });
   }
 
-  return BASE_ARRANGEMENT_PRICE + stemSum;
+  return BASE_ARRANGEMENT_PRICE + stemSum + addons;
 }
 
 function renderSwatches() {
@@ -1542,7 +1683,8 @@ function updateSwatchesSelection() {
 
 function renderBouquetStems() {
   if (!stemsGroup) return;
-  stemsGroup.innerHTML = "";
+  if (visualizer3D && bouquetDisplay.classList.contains("has-3d-active")) return;
+  stemsGroup.replaceChildren();
 
   const stemList = bouquetState.stems || [];
   const total = Math.min(stemList.length, MAX_RENDER_STEMS);
@@ -1551,9 +1693,23 @@ function renderBouquetStems() {
     const def = flowerDefinitions[stem.type];
     if (!def) return;
     const el = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    const svgTilt = ((stem.tilt || 0) * 180 / Math.PI).toFixed(1);
-    el.setAttribute("transform", `translate(${170 + stem.x * 32}, ${310 - stem.y * 12 - stem.z * 4}) rotate(${svgTilt}) scale(${stem.scale})`);
-    el.innerHTML = `<use href="#flower-${stem.variantId || def.activeVariant}"/>`;
+    const x = Math.max(45, Math.min(295, 170 + stem.x * 104));
+    const y = Math.max(50, Math.min(178, 165 - stem.y * 84 + stem.z * 18));
+    const scale = Math.min(1.4, stem.scale * stem.sizeScale) * (total > 5 ? 0.7 : 1);
+    const color = def.variants.find(v => v.id === stem.variantId)?.color || "#7a9a74";
+    const count = { sunflower: 16, gerbera: 14, daisy: 12, lily: 6, poppy: 4 }[stem.type] || 8;
+    const petals = Array.from({length: count}, (_, i) =>
+      `<ellipse cy="-16" rx="${count > 10 ? 6 : 12}" ry="16" transform="rotate(${360 * i / count})"/>`).join("");
+    const head = {
+      eucalyptus: '<ellipse cy="-15" rx="12" ry="19"/><ellipse cx="12" cy="9" rx="16" ry="10"/><ellipse cx="-12" cy="24" rx="16" ry="10"/>',
+      tulip: '<path d="M-24 -28 L-10 -14 L0 -33 L10 -14 L24 -28 Q30 26 0 26 Q-30 26 -24 -28Z"/>',
+      lavender: '<ellipse rx="10" ry="36"/><ellipse cx="-10" cy="12" rx="7" ry="17"/><ellipse cx="10" cy="12" rx="7" ry="17"/>',
+      rose: petals + '<circle r="19"/><path fill="none" stroke="#fff9" stroke-width="3" d="M-14 0 A14 14 0 1 0 0 -14 A9 9 0 1 0 6 1"/>'
+    }[stem.type] || petals + (stem.type === "sunflower" ? '<circle r="15" fill="#65432d"/>' : '<circle r="9" fill="#ffc75c"/>');
+    el.innerHTML = `<title>${def.name}</title>
+      <path d="M170 297 L${x} ${y}" stroke="#63845f" stroke-width="4"/>
+      <g transform="translate(${x} ${y}) rotate(${(stem.tilt || 0) * 180 / Math.PI}) scale(${scale})"
+         fill="${color}" stroke="#48293940">${head}</g>`;
     el.dataset.stemIndex = idx;
     el.classList.toggle("is-selected", idx === selectedStemIndex);
     el.addEventListener("click", () => selectStem(idx));
@@ -1609,7 +1765,11 @@ function renderStemControls() {
           stem.sizeId = sz.id;
           stem.sizeScale = sz.sizeScale;
           if (stem.home) stem.home.sizeScale = sz.sizeScale;
-          if (stem.type !== "eucalyptus") bouquetState.activeShopPresetPrice = null;
+          if (stem.type !== "eucalyptus") {
+            bouquetState.activeShopPresetId = null;
+            bouquetState.activeShopPresetPrice = null;
+            if (currentFlowerMeaning) currentFlowerMeaning.textContent = `${def.name}: ${def.meaning}`;
+          }
           def.activeSize = sz.id;
           def.pricePerStem = sz.price;
           document.querySelectorAll(`.size-pill[data-flower="${stem.type}"]`).forEach((p) => {
@@ -1677,6 +1837,9 @@ function syncXYPadUI(stem) {
   if (stemXyKnob) {
     stemXyKnob.style.left = `${50 + nx * 40}%`;
     stemXyKnob.style.top = `${50 - ny * 40}%`;
+  }
+  if (stemXyPad && stemXyPad.setAttribute) {
+    stemXyPad.setAttribute("aria-valuetext", `แนวนอน ${Number(stem.x || 0).toFixed(1)}, แนวตั้ง ${Number(stem.y || 0).toFixed(1)}`);
   }
   const xyOut = typeof document !== "undefined" && document.querySelector ? document.querySelector('[data-stem-output="xy"]') : null;
   if (xyOut) xyOut.value = `${Number(stem.x || 0).toFixed(1)}, ${Number(stem.y || 0).toFixed(1)}`;
@@ -1786,17 +1949,225 @@ function syncDeliveryModeUI() {
   renderCart();
 }
 
-function buildCompleteOrderSummaryText() {
-  if (!summaryText) return "";
-  let fullText = summaryText.textContent || "";
-  if (cartItems.length > 0) {
-    fullText += "\n\n" + buildCartOrderText();
+function getBouquetSignature() {
+  const stemSig = (bouquetState.stems || [])
+    .map((s) => `${s.type}:${s.variantId || ""}:${s.sizeId || ""}`)
+    .join(",");
+  const cardMsg = bouquetState.includeCard ? (bouquetState.message || "").trim() : "";
+  return `${stemSig}|w:${bouquetState.wrap}|r:${bouquetState.ribbon}|c:${bouquetState.includeCard ? 1 : 0}:${cardMsg}|l:${bouquetState.includeLed ? 1 : 0}|p:${calculatePrice()}`;
+}
+
+function addActiveBouquetToCart() {
+  if (getMainFlowerCount() === 0) return false;
+  const sig = getBouquetSignature();
+  const currentWrap = wrapColors.find((item) => item.id === bouquetState.wrap) || wrapColors[0];
+  const currentRibbon = ribbonColors.find((item) => item.id === bouquetState.ribbon) || ribbonColors[0];
+  const addonSummary = [
+    "ห่อช่อ + โบว์ [ฟรี]",
+    bouquetState.includeCard ? `การ์ดอวยพร (+${CARD_ADDON_PRICE}.-): "${(bouquetState.message || "").trim() || "สุขสันต์วันพิเศษ 💐"}"` : null,
+    bouquetState.includeLed ? `ไฟประดับ LED (+${LED_ADDON_PRICE}.-)` : null
+  ].filter(Boolean).join(" · ");
+  const ok = addCartItem({
+    id: `custom:${sig}`,
+    name: `ช่อจัดเอง (${getTotalStems()} ก้าน)`,
+    details: `${buildFlowerSummaryLines().join("\n")}\nกระดาษห่อ: ${currentWrap.name} · โบว์: ${currentRibbon.name}\n${addonSummary}\nวันที่รับ: ${bouquetState.pickupDate || "ตามนัดทางแชต"} · ${bouquetState.pickupLoc || "ตกลงทางแชต"}`,
+    unitPrice: calculatePrice(),
+    quantity: 1
+  });
+  if (ok) lastAddedBouquetSignature = sig;
+  return ok;
+}
+
+function generateBouquetOrderText(options = {}) {
+  const mainCount = getMainFlowerCount();
+  if (mainCount === 0) return "";
+  const omitTotals = Boolean(options.omitTotals);
+  const currentWrap = wrapColors.find((w) => w.id === bouquetState.wrap) || wrapColors[0];
+  const currentRibbon = ribbonColors.find((r) => r.id === bouquetState.ribbon) || ribbonColors[0];
+  const totalStems = getTotalStems();
+  const flowerPrice = calculatePrice();
+  const shippingFee = calculateShippingFee(bouquetState.deliveryMode, flowerPrice);
+  const totalWithShipping = flowerPrice + shippingFee;
+  const flowerLines = buildFlowerSummaryLines();
+  const msg = (bouquetState.message || "").trim() || "สุขสันต์วันพิเศษ 💐";
+  const isPostal = bouquetState.deliveryMode === "postal";
+  const deliveryHeader = isPostal
+    ? `📦 วิธีจัดส่ง: ส่งพัสดุต่างจังหวัด (${shippingFee === 0 ? "ส่งฟรี! โปรครบ 200.-" : `ค่าส่ง ${shippingFee} บาท`})`
+    : "📍 วิธีรับสินค้า: นัดรับฟรีใน มข. (มหาวิทยาลัยขอนแก่น)";
+  const locationLine = isPostal
+    ? `• ที่อยู่จัดส่ง: ${bouquetState.pickupLoc || "แจ้งที่อยู่ทางแชต"}`
+    : `• จุดนัดรับใน มข.: ${bouquetState.pickupLoc || "นัดรับใน มข. (ตกลงจุดรับทางแชต)"}`;
+  const addonLines = [
+    "• สิทธิ์ฟรีทุกช่อ: ห่อช่อ + โบว์ริบบิ้น [ฟรี]",
+    bouquetState.includeCard
+      ? `• การ์ดอวยพร (+${CARD_ADDON_PRICE} บ.): "${msg}"`
+      : "• การ์ดอวยพร: ไม่รับการ์ดเพิ่ม",
+    bouquetState.includeLed
+      ? `• ไฟประดับ LED วิบวับ: รับเพิ่ม (+${LED_ADDON_PRICE} บ.) ✨`
+      : "• ไฟประดับ LED: ไม่รับเพิ่ม"
+  ].join("\n");
+
+  if (omitTotals) {
+    return (
+`💐 [ช่อดอกไม้ที่จัดบนหน้าเว็บ (${totalStems} ก้าน · ${flowerPrice} บาท)]
+• รายละเอียดดอกไม้ในช่อ:
+${flowerLines.join("\n")}
+${addonLines}
+• สีกระดาษห่อ: ${currentWrap.name} | โบว์: ${currentRibbon.name}
+• วันที่ต้องการรับ/ส่ง: ${bouquetState.pickupDate || "ตามนัดหมายทางแชต"}
+${locationLine}`
+    );
   }
-  return fullText;
+
+  return (
+`💐 [ออเดอร์จัดช่อดอกไม้ LoVe Gift] 💐
+• รายละเอียดดอกไม้ในช่อ (รวม ${totalStems} ก้าน):
+${flowerLines.join("\n")}
+${addonLines}
+• สีกระดาษห่อ: ${currentWrap.name}
+• สีโบว์ริบบิ้น: ${currentRibbon.name}
+• ${deliveryHeader}
+• วันที่ต้องการรับ/ส่ง: ${bouquetState.pickupDate || "ตามนัดหมายทางแชต"}
+${locationLine}
+• ราคาช่อดอกไม้: ${flowerPrice} บาท${isPostal ? ` | ค่าส่ง: ${shippingFee === 0 ? "ฟรี" : `${shippingFee} บาท`}` : ""}
+• ยอดรวมสุทธิ: ${totalWithShipping} บาท
+-----------------------------------
+(ส่งข้อความนี้ทาง IG: @lo_ve_gift / LINE: wika_1541 / TikTok: @lo_ve_gift ได้เลยครับ/ค่ะ)`
+  );
+}
+
+function buildCompleteOrderSummaryText() {
+  const hasMain = getMainFlowerCount() > 0;
+  if (cartItems.length === 0) {
+    if (!hasMain) return "";
+    return generateBouquetOrderText();
+  }
+
+  const currentSig = hasMain ? getBouquetSignature() : null;
+  // Prevent double-ordering if the customer already added this exact active bouquet into the cart!
+  if (!hasMain || (currentSig && currentSig === lastAddedBouquetSignature)) {
+    return buildCartOrderText();
+  }
+
+  // Combine active un-added bouquet + cart items into ONE unified order with SINGLE shipping calculation!
+  const bouquetSub = calculatePrice();
+  const cartSub = cartItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const combinedSubtotal = bouquetSub + cartSub;
+  const combinedShip = calculateShippingFee(bouquetState.deliveryMode, combinedSubtotal);
+  const combinedGrandTotal = combinedSubtotal + combinedShip;
+  const isPostal = bouquetState.deliveryMode === "postal";
+  const deliveryLine = isPostal
+    ? `📦 จัดส่งพัสดุต่างจังหวัด (คิดรวมทุกชิ้น): ${combinedShip === 0 ? "ส่งฟรี! (ยอดรวมครบ 200.-)" : `ค่าส่ง ${combinedShip} บาท`}`
+    : "📍 นัดรับใน มข. (มหาวิทยาลัยขอนแก่น): ส่งฟรี";
+
+  const cartLines = cartItems.map(
+    (item, i) => `${i + 1}. ${item.name} × ${item.quantity} = ${(item.unitPrice * item.quantity).toLocaleString("th-TH")} บาท${item.details ? `\n   ${item.details}` : ""}`
+  );
+
+  return [
+    "🛍️ [ออเดอร์รวม LoVe Gift — ช่อจัดเอง + สินค้าในตะกร้า]",
+    "",
+    generateBouquetOrderText({ omitTotals: true }),
+    "",
+    "🎁 [สินค้าเพิ่มเติมในตะกร้า]",
+    ...cartLines,
+    "",
+    `• ยอดสินค้ารวม: ${combinedSubtotal.toLocaleString("th-TH")} บาท (ช่อดอกไม้ ${bouquetSub} + ตะกร้า ${cartSub})`,
+    `• ${deliveryLine}`,
+    `• ยอดรวมสุทธิทั้งหมด: ${combinedGrandTotal.toLocaleString("th-TH")} บาท`,
+    "-----------------------------------",
+    "(ส่งข้อความนี้ทาง IG: @lo_ve_gift / LINE: wika_1541 / TikTok: @lo_ve_gift ได้เลยครับ/ค่ะ)"
+  ].join("\n");
 }
 
 // Update Bouquet View, Calculations & Summary
-function updateBouquet() {
+function getEffectiveOrderTotals(flowerPrice, mainCount) {
+  const cartSub = cartItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const hasMain = mainCount > 0;
+  const currentSig = hasMain ? getBouquetSignature() : null;
+  const alreadyInCart = Boolean(hasMain && currentSig && currentSig === lastAddedBouquetSignature);
+  const combinedSub = (!hasMain || alreadyInCart) ? cartSub : (flowerPrice + cartSub);
+  const combinedShip = calculateShippingFee(bouquetState.deliveryMode, combinedSub);
+  return { cartSub, alreadyInCart, combinedSub, combinedShip };
+}
+
+function syncOrderTabWithCart() {
+  if (!bouquetDisplay) return;
+  const mainCount = getMainFlowerCount();
+  const flowerPrice = calculatePrice();
+  const { cartSub, alreadyInCart, combinedSub, combinedShip } = getEffectiveOrderTotals(flowerPrice, mainCount);
+
+  if (shippingUpsellBanner) {
+    if (bouquetState.deliveryMode === "postal") {
+      if (combinedSub === 0) {
+        shippingUpsellBanner.textContent = "📦 ส่งพัสดุทั่วประเทศ 29.- (สั่งครบ 200.- ส่งฟรี!)";
+      } else if (combinedShip === 0) {
+        shippingUpsellBanner.textContent = cartSub > 0 && !alreadyInCart && flowerPrice < NATIONWIDE_FREE_SHIPPING_MIN
+          ? `🎉 ยอดรวมช่อนี้ + ตะกร้าครบ ${combinedSub.toLocaleString("th-TH")}.- ได้สิทธิ์ส่งพัสดุ ตจว. ฟรี!`
+          : "🎉 ยอดครบ 200.- ได้รับสิทธิ์ส่งพัสดุ ตจว. ฟรี!";
+      } else {
+        shippingUpsellBanner.textContent = `💡 ค่าส่งพัสดุ 29.- (เพิ่มอีกแค่ ${NATIONWIDE_FREE_SHIPPING_MIN - combinedSub} บาท ส่งฟรีทั่วไทย!)`;
+      }
+    } else {
+      shippingUpsellBanner.textContent = "📍 นัดรับใน มข. / กังสดาล / ตลาดเปิดท้าย ส่งฟรีไม่มีขั้นต่ำ";
+    }
+  }
+
+  if (mainCount > 0 && previewPriceVal) {
+    if (cartSub > 0 && !alreadyInCart) {
+      previewPriceVal.textContent = combinedShip > 0
+        ? `${flowerPrice} บาท (รวมตะกร้า+ส่ง ${combinedSub + combinedShip}.-)`
+        : `${flowerPrice} บาท (รวมตะกร้า ${combinedSub}.- ส่งฟรี!)`;
+    } else {
+      const soloShip = alreadyInCart ? 0 : calculateShippingFee(bouquetState.deliveryMode, flowerPrice);
+      previewPriceVal.textContent = soloShip > 0
+        ? `${flowerPrice + soloShip} บาท (รวมส่ง)`
+        : `${flowerPrice} บาท`;
+    }
+  }
+
+  if (mainCount > 0 && summaryText) {
+    summaryText.textContent = buildCompleteOrderSummaryText();
+  } else if (mainCount === 0 && cartItems.length > 0 && summaryText) {
+    summaryText.textContent = buildCartOrderText();
+  }
+}
+
+function refreshModelNotice() {
+  const notice = document.getElementById("pending-3d-notice");
+  if (!notice) return;
+  const types = [...new Set(bouquetState.stems.map(s => s.type))];
+  const missing = types.filter(type => visualizer3D?.modelStates[type] !== "ready");
+  const failed = missing.filter(type => visualizer3D?.modelStates[type] === "failed");
+  if (visualizer3D && !visualizer3D.glbBouquet.loaded) {
+    missing.push("กระดาษห่อ");
+    if (visualizer3D.glbBouquet.failed) failed.push("กระดาษห่อ");
+  }
+  const use3D = Boolean(visualizer3D) && !failed.length;
+  bouquetDisplay.classList.toggle("has-3d-active", use3D);
+  if (!use3D) renderBouquetStems();
+  notice.hidden = !missing.length;
+  if (notice.hidden) return;
+  if (!visualizer3D) {
+    notice.textContent = "กำลังแสดงภาพ 2D แทนภาพ 3D";
+    return;
+  }
+
+  const names = (failed.length ? failed : missing).map(type => flowerDefinitions[type]?.name || type).join(", ");
+  notice.textContent = failed.length
+    ? "แสดงภาพ 2D แทน เนื่องจากโหลด 3D ไม่สำเร็จ (" + names + ") ราคายังรวมทุกรายการ"
+    : "กำลังโหลดภาพ " + names;
+  if (failed.length) {
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "ลองใหม่";
+    retry.onclick = () => visualizer3D.retryFlowers();
+    notice.appendChild(retry);
+  }
+}
+
+function updateBouquet({ redraw = true } = {}) {
+  syncAddonCheckboxesUI();
   if (!bouquetDisplay) {
     saveDraftBouquet();
     return;
@@ -1810,16 +2181,26 @@ function updateBouquet() {
   const shippingFee = calculateShippingFee(bouquetState.deliveryMode, flowerPrice);
   const totalWithShipping = flowerPrice + shippingFee;
 
+  const sidebarPriceLabel = document.getElementById("sidebar-price-label");
+  if (sidebarPriceLabel) {
+    const extras = [
+      bouquetState.includeCard ? "การ์ด +10" : null,
+      bouquetState.includeLed ? "LED +10" : null
+    ].filter(Boolean);
+    sidebarPriceLabel.textContent = extras.length > 0
+      ? `ยอดรวม (ห่อฟรี · ${extras.join(" · ")})`
+      : "ยอดรวม (ห่อช่อ + โบว์ฟรี)";
+  }
+
   bouquetDisplay.style.setProperty("--wrap-color", currentWrap.color);
   bouquetDisplay.style.setProperty("--wrap-fold", currentWrap.fold);
   bouquetDisplay.style.setProperty("--wrap-stroke", currentWrap.stroke);
   bouquetDisplay.style.setProperty("--ribbon-color", currentRibbon.color);
 
-  renderBouquetStems();
-  renderStemControls();
-
-  if (visualizer3D && visualizer3D.renderer && typeof visualizer3D.update === "function") {
-    visualizer3D.update(bouquetState, flowerDefinitions, wrapColors, ribbonColors);
+  if (redraw) {
+    renderStemControls();
+    if (visualizer3D?.renderer) visualizer3D.update(bouquetState, flowerDefinitions, wrapColors, ribbonColors);
+    refreshModelNotice();
   }
 
   Object.keys(flowerDefinitions).forEach((key) => {
@@ -1834,22 +2215,12 @@ function updateBouquet() {
       : `🌸 ดอกไม้ในช่อ: ${mainCount} ดอก`;
   }
 
-  if (shippingUpsellBanner) {
-    if (bouquetState.deliveryMode === "postal") {
-      if (flowerPrice === 0) {
-        shippingUpsellBanner.textContent = "📦 ส่งพัสดุทั่วประเทศ 29.- (สั่งครบ 200.- ส่งฟรี!)";
-      } else if (shippingFee === 0) {
-        shippingUpsellBanner.textContent = "🎉 ยอดครบ 200.- ได้รับสิทธิ์ส่งพัสดุ ตจว. ฟรี!";
-      } else {
-        shippingUpsellBanner.textContent = `💡 ค่าส่งพัสดุ 29.- (เพิ่มดอกไม้อีกแค่ ${NATIONWIDE_FREE_SHIPPING_MIN - flowerPrice} บาท ส่งฟรีทั่วไทย!)`;
-      }
-    } else {
-      shippingUpsellBanner.textContent = "📍 นัดรับใน มข. / กังสดาล / ตลาดเปิดท้าย ส่งฟรีไม่มีขั้นต่ำ";
-    }
-  }
+  syncOrderTabWithCart();
 
   const msg = (bouquetState.message || "").trim() || "สุขสันต์วันพิเศษ 💐";
   if (previewCardText) previewCardText.textContent = msg;
+  const cardLayer = document.getElementById("card-layer");
+  if (cardLayer) cardLayer.hidden = !bouquetState.includeCard;
 
   if (wrapColorName) wrapColorName.textContent = currentWrap.name;
   if (ribbonColorName) ribbonColorName.textContent = currentRibbon.name;
@@ -1895,11 +2266,6 @@ function updateBouquet() {
   }
 
   if (previewBadge) previewBadge.textContent = `ช่อดอกไม้ (${totalStems} ก้าน) · ${flowerPrice}.-`;
-  if (previewPriceVal) {
-    previewPriceVal.textContent = shippingFee > 0
-      ? `${totalWithShipping} บาท (รวมส่ง)`
-      : `${flowerPrice} บาท`;
-  }
 
   let topFlowerName = "ช่อรวมมิตร";
   let maxCount = -1;
@@ -1912,32 +2278,10 @@ function updateBouquet() {
   });
   if (previewFlowerBadge) previewFlowerBadge.textContent = topFlowerName;
 
-  const flowerLines = buildFlowerSummaryLines();
-  const isPostal = bouquetState.deliveryMode === "postal";
-  const deliveryHeader = isPostal
-    ? `📦 วิธีจัดส่ง: ส่งพัสดุต่างจังหวัด (${shippingFee === 0 ? "ส่งฟรี! โปรครบ 200.-" : `ค่าส่ง ${shippingFee} บาท`})`
-    : "📍 วิธีรับสินค้า: นัดรับฟรีใน มข. (มหาวิทยาลัยขอนแก่น)";
-  const locationLine = isPostal
-    ? `• ที่อยู่จัดส่ง: ${bouquetState.pickupLoc || "แจ้งที่อยู่ทางแชต"}`
-    : `• จุดนัดรับใน มข.: ${bouquetState.pickupLoc || "นัดรับใน มข. (ตกลงจุดรับทางแชต)"}`;
-
   if (summaryText) {
-    summaryText.textContent =
-`💐 [ออเดอร์จัดช่อดอกไม้ LoVe Gift] 💐
-• รายละเอียดดอกไม้ในช่อ (รวม ${totalStems} ก้าน):
-${flowerLines.join("\n")}
-• ของแถมฟรีทุกช่อ: ห่อช่อ + โบว์ริบบิ้น + การ์ดอวยพร + ไฟประดับ LED วิบวับ ✨
-• สีกระดาษห่อ: ${currentWrap.name}
-• สีโบว์ริบบิ้น: ${currentRibbon.name}
-• การ์ดข้อความแนบช่อ: "${msg}"
-• ${deliveryHeader}
-• วันที่ต้องการรับ/ส่ง: ${bouquetState.pickupDate || "ตามนัดหมายทางแชต"}
-${locationLine}
-• ราคาช่อดอกไม้: ${flowerPrice} บาท${isPostal ? ` | ค่าส่ง: ${shippingFee === 0 ? "ฟรี" : `${shippingFee} บาท`}` : ""}
-• ยอดรวมสุทธิ: ${totalWithShipping} บาท
------------------------------------
-(ส่งข้อความนี้ทาง IG: @lo_ve_gift / LINE: wika_1541 / TikTok: @lo_ve_gift ได้เลยครับ/ค่ะ)`;
+    summaryText.textContent = buildCompleteOrderSummaryText();
   }
+  syncOrderTabWithCart();
 
   saveDraftBouquet();
 }
@@ -1968,6 +2312,7 @@ function applyPreset(presetKey, opts = {}) {
   }
 
   bouquetState.activePreset = presetKey;
+  bouquetState.activeShopPresetId = null;
   bouquetState.activeShopPresetPrice = null;
   bouquetState.stems = [];
   rebuildStems();
@@ -2023,6 +2368,7 @@ function applyShopPreset(presetId, opts = {}) {
   if (sp.wrap) bouquetState.wrap = sp.wrap;
   if (sp.ribbon) bouquetState.ribbon = sp.ribbon;
   bouquetState.activePreset = null;
+  bouquetState.activeShopPresetId = sp.id;
   bouquetState.activeShopPresetPrice = sp.price || null;
   bouquetState.stems = [];
 
@@ -2098,6 +2444,7 @@ function applyBudgetPreset(budget, opts = {}) {
     bouquetState.ribbon = "gold";
   }
 
+  bouquetState.activeShopPresetId = null;
   bouquetState.activeShopPresetPrice = null;
   bouquetState.stems = [];
   rebuildStems();
@@ -2127,6 +2474,7 @@ function initPickupDates() {
   pickupDateInput.min = formatISO(minDate);
   pickupDateInput.max = formatISO(maxDate);
   pickupDateInput.value = formatISO(defaultDate);
+  bouquetState.pickupDateISO = formatISO(defaultDate);
   bouquetState.pickupDate = formatThaiDate(defaultDate);
 }
 
@@ -2332,7 +2680,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => {
       bouquetState.deliveryMode = btn.dataset.deliveryMode === "postal" ? "postal" : "kku";
       syncDeliveryModeUI();
-      updateBouquet();
+      updateBouquet({ redraw: false });
     });
   });
 
@@ -2366,17 +2714,32 @@ document.addEventListener("DOMContentLoaded", () => {
     if (button) button.addEventListener("click", () => cartDialog?.close());
   });
   if (cartDialog) cartDialog.addEventListener("click", (event) => { if (event.target === cartDialog) cartDialog.close(); });
+  const clearCartBtn = document.getElementById("btn-cart-clear");
+  if (clearCartBtn) {
+    clearCartBtn.addEventListener("click", () => {
+      clearCart();
+      showToast("🗑 ล้างตะกร้าสินค้าเรียบร้อยแล้ว");
+    });
+  }
   const cartList = document.getElementById("cart-items");
   if (cartList) cartList.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-cart-action]");
     if (!button) return;
-    const item = cartItems.find((entry) => entry.id === button.dataset.cartId);
-    if (!item) return;
-    if (button.dataset.cartAction === "remove") cartItems = cartItems.filter((entry) => entry !== item);
-    else if (button.dataset.cartAction === "increase") item.quantity = Math.min(99, item.quantity + 1);
-    else if (button.dataset.cartAction === "decrease") item.quantity = Math.max(1, item.quantity - 1);
+    const idx = Number(button.dataset.cartIndex);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= cartItems.length) return;
+    const item = cartItems[idx];
+    if (button.dataset.cartAction === "remove") {
+      cartItems.splice(idx, 1);
+    } else if (button.dataset.cartAction === "increase") {
+      item.quantity = Math.min(99, item.quantity + 1);
+    } else if (button.dataset.cartAction === "decrease") {
+      if (item.quantity <= 1) cartItems.splice(idx, 1);
+      else item.quantity -= 1;
+    }
+    if (cartItems.length === 0) lastAddedBouquetSignature = null;
     saveCart();
     renderCart();
+    syncOrderTabWithCart();
   });
   const cartCopyButton = document.getElementById("btn-cart-copy");
   if (cartCopyButton) cartCopyButton.addEventListener("click", copyCartOrder);
@@ -2400,10 +2763,15 @@ document.addEventListener("DOMContentLoaded", () => {
       pushUndoSnapshot();
       bouquetState.wrap = "blush";
       bouquetState.ribbon = "gold";
+      bouquetState.includeCard = false;
+      bouquetState.includeLed = false;
+      currentSpreadFactor = 1.2;
+      syncSpreadUI(1.2);
+      syncAddonCheckboxesUI();
       closeInspector();
       updateSwatchesSelection();
-      applyPreset("mixed");
-      showToast("↺ รีเซ็ตเป็นช่อเริ่มต้นแล้ว (กด ↶ ย้อนกลับได้ครับ)");
+      applyPreset("rose");
+      showToast("↺ รีเซ็ตเป็นช่อกุหลาบเริ่มต้นแล้ว (กด ↶ ย้อนกลับได้ครับ)");
     });
   }
 
@@ -2454,6 +2822,25 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     stemXyPad.addEventListener("pointerup", endPadDrag);
     stemXyPad.addEventListener("pointercancel", endPadDrag);
+    stemXyPad.addEventListener("keydown", (e) => {
+      const stem = bouquetState.stems[selectedStemIndex];
+      if (!stem) return;
+      const step = 0.2;
+      let nx = Number(stem.x) || 0;
+      let ny = Number(stem.y) || 0;
+      if (e.key === "ArrowLeft") nx -= step;
+      else if (e.key === "ArrowRight") nx += step;
+      else if (e.key === "ArrowUp") ny += step;
+      else if (e.key === "ArrowDown") ny -= step;
+      else if (e.key === "Home") { nx = 0; ny = 0; }
+      else return;
+      e.preventDefault();
+      pushUndoSnapshot();
+      updateSelectedStemXY(
+        Number(Math.max(-2.5, Math.min(2.5, nx)).toFixed(2)),
+        Number(Math.max(-2.5, Math.min(2.5, ny)).toFixed(2))
+      );
+    });
   }
 
   const resetStemButton = document.getElementById("btn-reset-stem");
@@ -2478,6 +2865,7 @@ document.addEventListener("DOMContentLoaded", () => {
       bouquetState.counts[stem.type] -= 1;
     }
     if (stem.type !== "eucalyptus") {
+      bouquetState.activeShopPresetId = null;
       bouquetState.activeShopPresetPrice = null;
     }
     bouquetState.stems.splice(selectedStemIndex, 1);
@@ -2517,6 +2905,7 @@ document.addEventListener("DOMContentLoaded", () => {
       pushUndoSnapshot();
       bouquetState.counts[flower] = (bouquetState.counts[flower] || 0) + 1;
       if (flower !== "eucalyptus") {
+        bouquetState.activeShopPresetId = null;
         bouquetState.activeShopPresetPrice = null;
       }
       rebuildStems({ preserveTransforms: true });
@@ -2539,6 +2928,7 @@ document.addEventListener("DOMContentLoaded", () => {
         pushUndoSnapshot();
         bouquetState.counts[flower] -= 1;
         if (flower !== "eucalyptus") {
+          bouquetState.activeShopPresetId = null;
           bouquetState.activeShopPresetPrice = null;
         }
         rebuildStems({ preserveTransforms: true });
@@ -2591,12 +2981,31 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // Optional Card (+10.-) & LED (+10.-) Add-On Checkboxes
+  const addonCardCb = document.getElementById("addon-card-checkbox");
+  if (addonCardCb) {
+    addonCardCb.addEventListener("change", () => {
+      pushUndoSnapshot();
+      bouquetState.includeCard = addonCardCb.checked;
+      updateBouquet({ redraw: false });
+    });
+  }
+  const addonLedCb = document.getElementById("addon-led-checkbox");
+  if (addonLedCb) {
+    addonLedCb.addEventListener("change", () => {
+      pushUndoSnapshot();
+      bouquetState.includeLed = addonLedCb.checked;
+      updateBouquet({ redraw: false });
+    });
+  }
+
   // Greeting Card Input
   if (cardMessageInput) {
     cardMessageInput.addEventListener("input", (e) => {
       bouquetState.message = e.target.value;
+      bouquetState.includeCard = Boolean(e.target.value.trim());
       syncCharCount();
-      updateBouquet();
+      updateBouquet({ redraw: false });
     });
   }
 
@@ -2605,11 +3014,13 @@ document.addEventListener("DOMContentLoaded", () => {
       pushUndoSnapshot();
       const text = chip.textContent.trim();
       bouquetState.message = text;
+      bouquetState.includeCard = true;
+      syncAddonCheckboxesUI();
       if (cardMessageInput) {
         cardMessageInput.value = text;
         syncCharCount();
       }
-      updateBouquet();
+      updateBouquet({ redraw: false });
     });
   });
 
@@ -2617,6 +3028,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (pickupDateInput) {
     pickupDateInput.addEventListener("change", (e) => {
       if (e.target.value) {
+        bouquetState.pickupDateISO = e.target.value;
         const parts = e.target.value.split("-");
         const selectedDate = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
         const today = new Date();
@@ -2626,9 +3038,10 @@ document.addEventListener("DOMContentLoaded", () => {
           ? `${formatThaiDate(selectedDate)} (เช็กคิวด่วน/พร้อมส่ง)`
           : formatThaiDate(selectedDate);
       } else {
+        bouquetState.pickupDateISO = "";
         bouquetState.pickupDate = "ตกลงทางแชต";
       }
-      updateBouquet();
+      updateBouquet({ redraw: false });
     });
   }
 
@@ -2638,7 +3051,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ? "แจ้งชื่อ-ที่อยู่จัดส่งทางแชต"
         : "นัดรับใน มข. (ตกลงจุดรับทางแชต)";
       bouquetState.pickupLoc = e.target.value.trim() || fallback;
-      updateBouquet();
+      updateBouquet({ redraw: false });
     });
   }
 
@@ -2679,15 +3092,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const addCustomButton = document.getElementById("btn-add-custom-to-cart");
   if (addCustomButton) addCustomButton.addEventListener("click", () => {
-    if (getMainFlowerCount() === 0) return;
-    const id = `custom:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
-    addCartItem({
-      id,
-      name: `ช่อจัดเอง (${getTotalStems()} ก้าน)`,
-      details: `${buildFlowerSummaryLines().join("\n")}\nกระดาษห่อ: ${(wrapColors.find((item) => item.id === bouquetState.wrap) || wrapColors[0]).name} · โบว์: ${(ribbonColors.find((item) => item.id === bouquetState.ribbon) || ribbonColors[0]).name}\nข้อความการ์ด: ${(bouquetState.message || "").trim() || "สุขสันต์วันพิเศษ 💐"}\nวันที่รับ: ${bouquetState.pickupDate || "ตามนัดทางแชต"} · ${bouquetState.pickupLoc || "ตกลงทางแชต"}`,
-      unitPrice: calculatePrice(),
-      quantity: 1
-    });
+    addActiveBouquetToCart();
   });
 
   // Birthday card links
@@ -2720,6 +3125,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       visualizer3D = new Bouquet3D.Visualizer(viewport3D);
       if (visualizer3D && visualizer3D.renderer && visualizer3D.renderer.domElement) {
+        visualizer3D.onModelChange = refreshModelNotice;
         visualizer3D.onStemSelect = (idx) => selectStem(idx, { openInspector: true });
         visualizer3D.onEmptyClick = () => {
           closeInspector();
@@ -2813,7 +3219,7 @@ document.addEventListener("DOMContentLoaded", () => {
   rebuildStems();
   if (!applySharedBouquetFromHash()) {
     if (!restoreDraftBouquet()) {
-      applyPreset("mixed");
+      applyPreset("rose");
     }
   }
   draftPersistenceReady = true;

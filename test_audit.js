@@ -115,7 +115,16 @@ const fn = new Function("document", scriptJs + `
     selectFlowerSize: typeof selectFlowerSize === "function" ? selectFlowerSize : undefined,
     surpriseArrange: typeof surpriseArrange === "function" ? surpriseArrange : undefined,
     calculateShippingFee: typeof calculateShippingFee === "function" ? calculateShippingFee : undefined,
-    updateSelectedStemXY: typeof updateSelectedStemXY === "function" ? updateSelectedStemXY : undefined
+    updateSelectedStemXY: typeof updateSelectedStemXY === "function" ? updateSelectedStemXY : undefined,
+    pushUndoSnapshot: typeof pushUndoSnapshot === "function" ? pushUndoSnapshot : undefined,
+    getSpreadFactor: () => (typeof currentSpreadFactor !== "undefined" ? currentSpreadFactor : undefined),
+    applyDecodedBouquetState: typeof applyDecodedBouquetState === "function" ? applyDecodedBouquetState : undefined,
+    addCartItem: typeof addCartItem === "function" ? addCartItem : undefined,
+    clearCart: typeof clearCart === "function" ? clearCart : undefined,
+    getCartItems: () => (typeof cartItems !== "undefined" ? cartItems : []),
+    addActiveBouquetToCart: typeof addActiveBouquetToCart === "function" ? addActiveBouquetToCart : undefined,
+    buildCompleteOrderSummaryText: typeof buildCompleteOrderSummaryText === "function" ? buildCompleteOrderSummaryText : undefined,
+    formatThaiDate: typeof formatThaiDate === "function" ? formatThaiDate : undefined
   };
 `);
 
@@ -1077,6 +1086,8 @@ console.log("\n🧊 Section 23: Blender 5.3 Sculpted 360° 3D Empty Bouquet (.gl
     glbOk,
     "assets/models/bouquet-empty-wrap.glb exists (>30KB) with valid binary glTF header"
   );
+  assert(fs.existsSync(path.join(__dirname, "assets/vendor/three.min.js")) &&
+    indexHtml.includes('src="assets/vendor/three.min.js"'), "Three.js is bundled locally");
   const gltfLoaderPath = path.join(__dirname, "assets/vendor/GLTFLoader.js");
   assert(
     fs.existsSync(gltfLoaderPath) && indexHtml.includes("GLTFLoader.js"),
@@ -1137,7 +1148,8 @@ console.log("\n🌹 Section 25: Blender 5.3 Sculpted Realistic Rose (.glb)");
     "scripts/build_flower_rose_glb.py defines build_rose_petal, build_rose_calyx, and build_rose_leaf"
   );
   assert(
-    bouquet3dJs.includes("function loadBlenderFlowerModels") &&
+    bouquet3dJs.includes("this.loadFlowers(state.stems") &&
+      bouquet3dJs.includes("new THREE.GLTFLoader().load(url") &&
       bouquet3dJs.includes("flower-rose.glb") &&
       bouquet3dJs.includes("flowerBuilders.rose"),
     "bouquet3d.js loads flower-rose.glb and registers flowerBuilders.rose"
@@ -1285,6 +1297,175 @@ console.log("\n🔮 Section 28: Crystal Ball LED Lamp (179.-) & Festival Dropdow
       styleCss.includes(".product-card.is-festival-hidden"),
     "style.css styles festival filter bar, crystal design thumbnail strip, and hidden filter state"
   );
+}
+
+// 29. Deep Code Review & Picky-Customer Overhaul (12 Hypotheses)
+console.log("\n🧐 Section 29: Deep Code Review & Picky-Customer Overhaul");
+{
+  // H1: Unified Card (+10.-) & LED (+10.-) policy (zero contradictory 'การ์ด + ไฟ LED ฟรี' claims) + working add-on calculation
+  assert(
+    !indexHtml.includes("การ์ด + ไฟ LED ฟรี") &&
+      !indexHtml.includes("แถมไฟ LED ฟรี") &&
+      !indexHtml.includes("การ์ดข้อความอวยพร (แถมฟรี") &&
+      indexHtml.includes('id="addon-card-checkbox"') &&
+      indexHtml.includes('id="addon-led-checkbox"'),
+    "H1: index.html removes contradictory free card/LED claims and adds #addon-card-checkbox & #addon-led-checkbox (+10.- each)"
+  );
+  logic.applyPreset("rose");
+  logic.bouquetState.includeCard = false;
+  logic.bouquetState.includeLed = false;
+  const baseRosePrice = logic.calculatePrice();
+  logic.bouquetState.includeCard = true;
+  const withCardPrice = logic.calculatePrice();
+  logic.bouquetState.includeLed = true;
+  const withBothPrice = logic.calculatePrice();
+  logic.bouquetState.includeCard = false;
+  logic.bouquetState.includeLed = false;
+  assert(
+    baseRosePrice === 69 && withCardPrice === 79 && withBothPrice === 89,
+    "H1: calculatePrice() adds +10.- for includeCard and +10.- for includeLed accurately",
+    `Got base=${baseRosePrice}, card=${withCardPrice}, both=${withBothPrice}`
+  );
+
+  // H2: Fresh default bouquet uses 3D-ready 'rose' preset & stage includes #pending-3d-notice for pending non-rose models
+  assert(
+    indexHtml.includes('id="pending-3d-notice"') &&
+      scriptJs.includes('applyPreset("rose")'),
+    "H2: Fresh load defaults to 3D-ready rose bouquet and includes #pending-3d-notice banner for non-rose stems"
+  );
+
+  // H3: Deduplicated custom bouquet cart add + unified combined shipping (no double-order or double 29.- shipping)
+  if (typeof logic.clearCart === "function" && typeof logic.addActiveBouquetToCart === "function") {
+    logic.clearCart();
+    logic.applyPreset("rose"); // 69.-
+    logic.bouquetState.deliveryMode = "postal";
+    logic.addActiveBouquetToCart();
+    logic.addActiveBouquetToCart();
+    const cItems = logic.getCartItems();
+    assert(
+      cItems.length === 1 && cItems[0].quantity === 2,
+      "H3a: Clicking 'เพิ่มช่อนี้ลงตะกร้า' twice merges identical custom bouquets (quantity=2) instead of duplicating rows"
+    );
+    logic.clearCart();
+    logic.selectFlowerSize("rose", "L"); // 89.- active bouquet (NOT added to cart)
+    logic.addCartItem({ id: "catalog:gift-crystal-ball:ลายดาวเสาร์", name: "โคมไฟลูกแก้วคริสตัล", details: "ลายดาวเสาร์", unitPrice: 179, quantity: 1 });
+    // Combined = 89 + 179 = 268 (>= 200 -> FREE shipping! Total 268, NOT 89+29 + 179+29 = 326!)
+    const combinedOrder = logic.buildCompleteOrderSummaryText();
+    assert(
+      combinedOrder.includes("268") && !combinedOrder.includes("326") &&
+        /summaryText\.textContent\s*=\s*buildCompleteOrderSummaryText\(\)/.test(scriptJs),
+      "H3b: Combined active bouquet (89.-) + cart item (179.-) waives postal shipping (>=200.-) both in copied text and live #summary-text",
+      combinedOrder
+    );
+    logic.clearCart();
+    logic.bouquetState.deliveryMode = "kku";
+  } else {
+    assert(false, "H3: clearCart and addActiveBouquetToCart helpers exist");
+  }
+
+  // H4 & H7: Stacked full-width .product-cart-controls & .section scroll-margin-top
+  assert(
+    /\.product-cart-controls\s*\{[^}]*flex-direction:\s*column/.test(styleCss) &&
+      /\.section\s*\{[^}]*scroll-margin-top:\s*76px/.test(styleCss),
+    "H4 & H7: style.css stacks .product-cart-controls vertically and adds scroll-margin-top: 76px to .section"
+  );
+
+  // H5: Three.js sharedGeometry guard in disposeHierarchy & createRoseFromGlb
+  assert(
+    bouquet3dJs.includes("sharedGeometry") &&
+      /disposeHierarchy[\s\S]*?sharedGeometry/.test(bouquet3dJs),
+    "H5: bouquet3d.js marks cloned .glb meshes with sharedGeometry and guards disposeHierarchy against GPU buffer destruction"
+  );
+
+  // H6: Share link #b=... tampering protection (reject forged p: 1 on expensive stems)
+  {
+    const forgedPayload = { w: "blush", r: "gold", p: 1, pid: "preset-39", m: "hi", s: [{ t: "sunflower", v: "sunflower", z: "XL", x: 0, y: 0, d: 0, sc: 1, rt: 0, tl: 0 }] };
+    const forgedB64 = Buffer.from(JSON.stringify(forgedPayload), "utf8").toString("base64");
+    const decodedForged = logic.decodeBouquetFromHash("#b=" + encodeURIComponent(forgedB64));
+    logic.applyDecodedBouquetState(decodedForged);
+    assert(
+      logic.calculatePrice() === 149,
+      "H6: decodeBouquetFromHash rejects forged presetPrice (p:1 / pid:preset-39) when stems are XL Sunflower (149.-)",
+      `Got ${logic.calculatePrice()}`
+    );
+  }
+
+  // H8: Top Spread preserved across Undo and Share Link hash
+  if (typeof logic.pushUndoSnapshot === "function") {
+    logic.applyPreset("rose");
+    logic.applySpreadFactor(1.2);
+    logic.pushUndoSnapshot();
+    logic.applySpreadFactor(2.05);
+    const spreadHash = logic.encodeBouquetToHash();
+    logic.undoBouquet();
+    const afterUndoSpread = logic.getSpreadFactor();
+    const decodedSpread = logic.decodeBouquetFromHash(spreadHash);
+    assert(
+      Math.abs(afterUndoSpread - 1.2) < 0.01 && decodedSpread && Math.abs(decodedSpread.spreadFactor - 2.05) < 0.01,
+      "H8: Top Spread factor is restored by undoBouquet() and preserved in share link hash",
+      `afterUndo=${afterUndoSpread}, hashSpread=${decodedSpread && decodedSpread.spreadFactor}`
+    );
+  } else {
+    assert(false, "H8: pushUndoSnapshot is exported for testing");
+  }
+
+  // H9: Clicking size pill on an unused flower (count === 0) does NOT wipe active shop preset promo price
+  logic.applyShopPreset("preset-140-blue"); // has lily, daisy, lavender (0 roses)
+  logic.selectFlowerSize("rose", "L");
+  assert(
+    logic.calculatePrice() === 140,
+    "H9: Clicking size pill on unused flower (0 roses) preserves active shop preset promo price 140.-",
+    `Got ${logic.calculatePrice()}`
+  );
+
+  // H10, H11, H12: Cart index-based controls + Clear Cart button, safe formatThaiDate, XY pad keyboard handler
+  assert(
+    indexHtml.includes('id="btn-cart-clear"') &&
+      scriptJs.includes("dataset.cartIndex") &&
+      typeof logic.formatThaiDate === "function" &&
+      !logic.formatThaiDate("invalid-date").includes("NaN") &&
+      /stemXyPad\.addEventListener\(["']keydown["']/.test(scriptJs),
+    "H10–H12: Clear Cart button, index-safe cart actions, NaN-safe formatThaiDate, and keyboard-accessible #stem-xy-pad exist"
+  );
+}
+
+// 30. Complete 9-Flower Blender 5.3 (.glb) Botanical Collection
+console.log("\n💐 Section 30: Complete 9-Flower Blender 5.3 (.glb) Botanical Collection");
+{
+  const newFlowers = [
+    { key: "tulip", fn: "createTulipFromGlb" },
+    { key: "sunflower", fn: "createSunflowerFromGlb" },
+    { key: "gerbera", fn: "createGerberaFromGlb" },
+    { key: "daisy", fn: "createDaisyFromGlb" },
+    { key: "lily", fn: "createLilyFromGlb" },
+    { key: "poppy", fn: "createPoppyFromGlb" },
+    { key: "lavender", fn: "createLavenderFromGlb" },
+    { key: "eucalyptus", fn: "createEucalyptusFromGlb" }
+  ];
+
+  newFlowers.forEach(({ key, fn }) => {
+    const glbPath = path.join(__dirname, `assets/models/flower-${key}.glb`);
+    const size = fs.existsSync(glbPath) ? fs.statSync(glbPath).size : 0;
+    const header = size >= 4 ? fs.readFileSync(glbPath).subarray(0, 4).toString("ascii") : "";
+    assert(
+      size > 25000 && size < 950000 && header === "glTF",
+      `assets/models/flower-${key}.glb exists (25KB–950KB) with valid binary glTF header`,
+      `size=${size}, header=${header}`
+    );
+
+    const pyPath = path.join(__dirname, `scripts/build_flower_${key}_glb.py`);
+    assert(
+      fs.existsSync(pyPath) && fs.statSync(pyPath).size > 500,
+      `scripts/build_flower_${key}_glb.py generator script exists`
+    );
+
+    assert(
+      bouquet3dJs.includes(`function ${fn}`) &&
+        bouquet3dJs.includes(`flower-${key}.glb`) &&
+        (bouquet3dJs.includes(`flowerBuilders.${key}`) || bouquet3dJs.includes(`flowerBuilders["${key}"]`) || bouquet3dJs.includes(`${key}: ${fn}`)),
+      `bouquet3d.js defines ${fn}, loads flower-${key}.glb, and registers flowerBuilders.${key}`
+    );
+  });
 }
 
 console.log("\n=========================================");
