@@ -13,7 +13,7 @@
     <meta property="og:image" content="https://worawootriro.github.io/love-gift-shop/assets/images/hero-bouquet-clean.png" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>" />
     <title>LoVe Gift | ช่อดอกไม้สำหรับทุกวันพิเศษ (มข. ส่งฟรี · ส่งทั่วไทย)</title>
-    <link rel="stylesheet" href="style.css?v=20261229c" />
+    <link rel="stylesheet" href="style.css?v=20261230c" />
   </head>
   <body>
     <header class="site-header">
@@ -62,8 +62,8 @@
             </ul>
           </div>
           <img
-            class="hero-image"
-            src="assets/images/hero-bouquet-clean.png"
+            class="hero-image" fetchpriority="high"
+            src="assets/images/hero-bouquet-clean.webp"
             alt="ช่อดอกไม้ลวดกำมะหยี่แฮนด์เมด ลิลลี่ เยอบีร่า ทิวลิป และเดซี่ โทนชมพูพาสเทล"
             width="640"
             height="800"
@@ -96,48 +96,6 @@
 
                 <!-- Three.js 3D Viewport Container -->
                 <div class="bouquet-3d-viewport" id="bouquet-3d-viewport"></div>
-
-                <!-- Floating Stem Inspector (shown only when a flower is selected) -->
-                <aside class="stem-controls floating-inspector" id="stem-controls" hidden aria-label="ปรับแต่งดอกไม้ที่เลือก">
-                  <div class="stem-controls-head">
-                    <strong id="inspector-stem-title">🌹 กุหลาบ #1</strong>
-                    <button type="button" class="inspector-close-btn" id="btn-close-inspector" aria-label="ปิดหน้าต่างปรับแต่ง">✕</button>
-                  </div>
-                  <div class="stem-controls-body">
-                    <div class="inspector-pick-row" id="inspector-size-row">
-                      <span class="inspector-pick-label">ขนาดดอกนี้</span>
-                      <div class="flower-size-picks" id="inspector-size-picks" role="group" aria-label="เปลี่ยนขนาดดอกที่เลือก"></div>
-                    </div>
-                    <div class="inspector-pick-row" id="inspector-color-row">
-                      <span class="inspector-pick-label">สีดอกนี้</span>
-                      <div class="flower-color-picks" id="inspector-color-picks" role="group" aria-label="เปลี่ยนสีดอกที่เลือก"></div>
-                    </div>
-                    <label class="inspector-slider-row">
-                      <span>ความยาวก้าน</span>
-                      <output data-stem-output="scale">1.00</output>
-                      <input type="range" min="0.75" max="1.25" step="0.05" value="1" data-stem-property="scale" />
-                    </label>
-                    <div class="stem-xy-field">
-                      <div class="stem-xy-label">
-                        <span>ตำแหน่งในช่อ</span>
-                        <output data-stem-output="xy">0.0, 0.0</output>
-                      </div>
-                      <div class="stem-xy-pad" id="stem-xy-pad" role="slider" tabindex="0" aria-label="ลากจุดเพื่อย้ายตำแหน่งดอกไม้ในช่อ">
-                        <div class="stem-xy-crosshair" aria-hidden="true"></div>
-                        <div class="stem-xy-knob" id="stem-xy-knob"></div>
-                      </div>
-                    </div>
-                    <label class="inspector-slider-row">
-                      <span>หมุน</span>
-                      <output data-stem-output="rotation">0°</output>
-                      <input type="range" min="0" max="360" step="1" value="0" data-stem-property="rotation" />
-                    </label>
-                    <div class="inspector-actions">
-                      <button type="button" class="btn-inspector-secondary" id="btn-reset-stem">รีเซ็ตดอกนี้</button>
-                      <button type="button" class="btn-inspector-danger" id="btn-remove-stem">เอาดอกนี้ออก</button>
-                    </div>
-                  </div>
-                </aside>
 
                 <p class="pending-3d-notice" id="pending-3d-notice" role="status" aria-live="polite" hidden></p>
 
@@ -198,6 +156,50 @@
                 <span class="stem-strip-label">ดอกในช่อ:</span>
                 <div class="stem-list" id="stem-list" role="group" aria-label="เลือกดอกไม้ในช่อ"></div>
               </div>
+
+              <!-- Floating Stem Inspector (shown only when a flower is selected) -->
+              <aside class="stem-controls floating-inspector" id="stem-controls" hidden aria-label="ปรับแต่งดอกไม้ที่เลือก">
+                <div class="stem-controls-head">
+                  <strong id="inspector-stem-title">🌹 กุหลาบ #1</strong>
+                  <button type="button" class="inspector-close-btn" id="btn-close-inspector" aria-label="ปิดหน้าต่างปรับแต่ง">✕</button>
+                </div>
+                <div class="stem-controls-body">
+                  <div class="inspector-pick-row" id="inspector-size-row">
+                    <span class="inspector-pick-label">ขนาดดอกนี้</span>
+                    <div class="flower-size-picks" id="inspector-size-picks" role="group" aria-label="เปลี่ยนขนาดดอกที่เลือก"></div>
+                  </div>
+                  <div class="inspector-pick-row" id="inspector-color-row">
+                    <span class="inspector-pick-label">สีดอกนี้</span>
+                    <div class="flower-color-picks" id="inspector-color-picks" role="group" aria-label="เปลี่ยนสีดอกที่เลือก"></div>
+                  </div>
+                  <label class="inspector-slider-row">
+                    <span>ความยาวก้าน</span>
+                    <output data-stem-output="scale">1.00</output>
+                    <input type="range" min="0.75" max="1.25" step="0.05" value="1" data-stem-property="scale" />
+                  </label>
+                  <div class="stem-xy-field">
+                    <div class="stem-xy-label">
+                      <span>ตำแหน่งในช่อ</span>
+                      <output data-stem-output="xy">X 0.0 · Z 0.0</output>
+                    </div>
+                    <div class="stem-xy-pad" id="stem-xy-pad" role="group" tabindex="0" aria-label="มองจากด้านบน ลากหรือใช้ลูกศร ซ้ายขวาเพื่อขยับด้านข้าง ขึ้นไปหลังช่อ ลงมาหน้าช่อ">
+                      <span class="pad-back" aria-hidden="true">หลังช่อ</span>
+                      <span class="pad-front" aria-hidden="true">หน้าช่อ</span>
+                      <div class="stem-xy-crosshair" aria-hidden="true"></div>
+                      <div class="stem-xy-knob" id="stem-xy-knob"></div>
+                    </div>
+                  </div>
+                  <label class="inspector-slider-row">
+                    <span>หมุน</span>
+                    <output data-stem-output="rotation">0°</output>
+                    <input type="range" min="0" max="360" step="1" value="0" data-stem-property="rotation" />
+                  </label>
+                  <div class="inspector-actions">
+                    <button type="button" class="btn-inspector-secondary" id="btn-reset-stem">รีเซ็ตดอกนี้</button>
+                    <button type="button" class="btn-inspector-danger" id="btn-remove-stem">เอาดอกนี้ออก</button>
+                  </div>
+                </div>
+              </aside>
             </div>
           </div>
 
@@ -533,7 +535,7 @@
                     <button type="button" class="btn-quick" data-budget="39">งบ 39.-</button>
                     <button type="button" class="btn-quick" data-budget="69">งบ 69.-</button>
                     <button type="button" class="btn-quick" data-budget="89">งบ 89.-</button>
-                    <button type="button" class="btn-quick" data-budget="119">งบ 128.- (ทานตะวัน+ลาเวนเดอร์)</button>
+                    <button type="button" class="btn-quick" data-budget="128">งบ 128.- (ทานตะวัน+ลาเวนเดอร์)</button>
                   </div>
                   <a href="#presets-section" class="btn-view-shop-presets">ดูตัวอย่างช่อ ↓</a>
                 </div>
@@ -649,7 +651,7 @@
             <strong>M 69 · L 89 บาท</strong>
           </article>
           <article id="product-tulip" class="product-card" data-cart-flower="tulip">
-            <img class="catalog-thumb" src="assets/images/tulip.png" alt="ช่อดอกทิวลิปลวดกำมะหยี่" loading="lazy" />
+            <img class="catalog-thumb" src="assets/images/tulip.webp" alt="ช่อดอกทิวลิปลวดกำมะหยี่" loading="lazy" />
             <span class="product-mark mark-purple" aria-hidden="true"></span>
             <h3>Tulip <small>ทิวลิป</small></h3>
             <p>ดอกตูมทรงละมุน มีชมพู ขาว ม่วง ส้ม น้ำเงิน และแดง</p>
@@ -663,35 +665,35 @@
             <strong>M 89 · L 119 · XL 149 บาท</strong>
           </article>
           <article id="product-gerbera" class="product-card" data-cart-flower="gerbera">
-            <img class="catalog-thumb" src="assets/images/gerbera.png" alt="ช่อดอกเยอบีร่าลวดกำมะหยี่" loading="lazy" />
+            <img class="catalog-thumb" src="assets/images/gerbera.webp" alt="ช่อดอกเยอบีร่าลวดกำมะหยี่" loading="lazy" />
             <span class="product-mark mark-coral" aria-hidden="true"></span>
             <h3>Gerbera <small>เยอบีร่า</small></h3>
             <p>กลีบซ้อนฟูวงเกสรขาวน่ารัก มีชมพู เหลือง ส้ม ขาว และแดง</p>
             <strong>M 69 · L 89 บาท</strong>
           </article>
           <article id="product-vegetables" class="product-card" data-cart-options="S:39|M:69|L:89" data-cart-name="ช่อผักและผลไม้">
-            <img class="catalog-thumb" src="assets/images/vegetables-fruits.png" alt="ช่อผักและผลไม้ลวดกำมะหยี่ แครอท พริก บรอกโคลี มะเขือเทศ" loading="lazy" />
+            <img class="catalog-thumb" src="assets/images/vegetables-fruits.webp" alt="ช่อผักและผลไม้ลวดกำมะหยี่ แครอท พริก บรอกโคลี มะเขือเทศ" loading="lazy" />
             <span class="product-mark mark-green" aria-hidden="true"></span>
             <h3>Vegetables &amp; Fruits <small>ผักและผลไม้</small></h3>
             <p>ช่อแครอท บรอกโคลี มะเขือเทศ พริก สุดกวนไม่ซ้ำใคร</p>
             <strong>S 39 · M 69 · L 89 บาท</strong>
           </article>
           <article id="product-lavender" class="product-card" data-cart-flower="lavender">
-            <img class="catalog-thumb" src="assets/images/lavender.png" alt="ช่อดอกลาเวนเดอร์ลวดกำมะหยี่" loading="lazy" />
+            <img class="catalog-thumb" src="assets/images/lavender.webp" alt="ช่อดอกลาเวนเดอร์ลวดกำมะหยี่" loading="lazy" />
             <span class="product-mark mark-violet" aria-hidden="true"></span>
             <h3>Lavender <small>ลาเวนเดอร์</small></h3>
             <p>รวงถักสีม่วงและฟ้าน้ำเงิน ใช้แซมหรือจัดช่อเดี่ยวสุดเก๋</p>
             <strong>S 39 บาท</strong>
           </article>
           <article id="product-rose" class="product-card" data-cart-flower="rose">
-            <img class="catalog-thumb" src="assets/images/rose.png" alt="ช่อดอกกุหลาบลวดกำมะหยี่" loading="lazy" />
+            <img class="catalog-thumb" src="assets/images/rose.webp" alt="ช่อดอกกุหลาบลวดกำมะหยี่" loading="lazy" />
             <span class="product-mark mark-red" aria-hidden="true"></span>
             <h3>Rose <small>กุหลาบ</small></h3>
             <p>มีสีแดง ชมพู ขาว และฟ้าโรแมนติก เหมาะกับทุกโอกาสพิเศษ</p>
             <strong>S 39 · M 69 · L 89 บาท</strong>
           </article>
           <article id="product-pipe" class="product-card" data-cart-flower="poppy">
-            <img class="catalog-thumb" src="assets/images/poppy.png" alt="ช่อดอกป๊อปปี้ลวดกำมะหยี่" loading="lazy" />
+            <img class="catalog-thumb" src="assets/images/poppy.webp" alt="ช่อดอกป๊อปปี้ลวดกำมะหยี่" loading="lazy" />
             <span class="product-mark mark-coral" aria-hidden="true"></span>
             <h3>Poppy <small>ป๊อปปี้</small></h3>
             <p>กลีบใหญ่เกสรขดมุกขาว เพิ่มความโดดเด่นเต็มช่อ</p>
@@ -752,25 +754,25 @@
             <strong>179 บาท (ทุกลาย)</strong>
           </article>
           <article id="gift-flower-pot" class="product-card" data-festivals="birthday newyear valentine" data-cart-options="กระถาง S:69|กระถาง M:89" data-cart-name="กระถางดอกไม้/แคคตัสตั้งโต๊ะ">
-            <img class="catalog-thumb" src="assets/images/shop/gift_flower_pot.png" alt="กระถางดอกไม้และแคคตัสลวดกำมะหยี่" loading="lazy" />
+            <img class="catalog-thumb" src="assets/images/shop/gift_flower_pot.webp" alt="กระถางดอกไม้และแคคตัสลวดกำมะหยี่" loading="lazy" />
             <h3>Flower Pot &amp; Cactus <small>กระถางดอกไม้ &amp; แคคตัส</small></h3>
             <p>เลือกเป็นทานตะวัน กุหลาบ ทิวลิป หรือแคคตัส ตั้งโต๊ะทำงานน่ารักไม่เหี่ยว</p>
             <strong>S 69 · M 89 บาท</strong>
           </article>
           <article id="gift-memory-cake" class="product-card" data-festivals="birthday anniversary valentine" data-cart-options="1/2 ปอนด์:159|1 ปอนด์:239" data-cart-name="Memory Cake เค้กซ่อนรูปความทรงจำ">
-            <img class="catalog-thumb" src="assets/images/shop/gift_memory_cake.png" alt="Memory Cake เค้กลวดกำมะหยี่เปิดฝาใส่รูปได้" loading="lazy" />
+            <img class="catalog-thumb" src="assets/images/shop/gift_memory_cake.webp" alt="Memory Cake เค้กลวดกำมะหยี่เปิดฝาใส่รูปได้" loading="lazy" />
             <h3>Memory Cake <small>เค้กซ่อนร้อยความทรงจำ</small></h3>
             <p>เค้กลวดกำมะหยี่เปิดฝาซ่อนรูปและของขวัญด้านในได้ เลือกสีหน้าเค้กได้ตามใจ</p>
             <strong>1/2 ปอนด์ 159 · 1 ปอนด์ 239 บาท</strong>
           </article>
           <article id="gift-photo-frame" class="product-card" data-festivals="birthday valentine anniversary newyear" data-cart-options="กรอบเดี่ยว 4x6:89|เซ็ทกรอบรูป+ไฟ+ถุงของขวัญ:119|อัดโพลารอยด์ 9 ใบ:45" data-cart-name="เซ็ทกรอบรูปของขวัญ & โพลารอยด์">
-            <img class="catalog-thumb" src="assets/images/shop/gift_polaroid_frame.png" alt="เซ็ทกรอบรูปของขวัญและรูปโพลารอยด์" loading="lazy" />
+            <img class="catalog-thumb" src="assets/images/shop/gift_polaroid_frame.webp" alt="เซ็ทกรอบรูปของขวัญและรูปโพลารอยด์" loading="lazy" />
             <h3>Photo Frame &amp; Polaroid <small>เซ็ทกรอบรูป &amp; โพลารอยด์</small></h3>
             <p>กรอบรูป 4×6 พร้อมรูปโพลารอยด์ แถมฟรีถุงของขวัญ กล่อง โบว์ และไฟ LED</p>
             <strong>89 · 119 บาท (โพลารอยด์ 5.-/ใบ)</strong>
           </article>
           <article id="gift-money-bouquet" class="product-card" data-festivals="birthday newyear" data-cart-options="ช่อตุ๊กตาคัสตอม:199|ช่อใส่ธนบัตร 10 ซอง:350" data-cart-name="ช่อใส่ธนบัตรรับปริญญา / ช่อตุ๊กตา">
-            <img class="catalog-thumb" src="assets/images/shop/gift_special_bouquet.png" alt="ช่อตุ๊กตาและช่อใส่ธนบัตรรับปริญญา" loading="lazy" />
+            <img class="catalog-thumb" src="assets/images/shop/gift_special_bouquet.webp" alt="ช่อตุ๊กตาและช่อใส่ธนบัตรรับปริญญา" loading="lazy" />
             <h3>Money &amp; Plush Bouquet <small>ช่อใส่เงิน 10 ซอง &amp; ช่อตุ๊กตา</small></h3>
             <p>ช่อใส่ธนบัตร 10 ซองพร้อมดอกไม้แซมเลือกโทนสีได้ สำหรับรับปริญญาและวันเกิด</p>
             <strong>199 · 350 บาท (ส่งฟรี!)</strong>
@@ -868,7 +870,7 @@
             </div>
           </article>
           <article class="review-card">
-            <img src="assets/images/shop/canva_lily_pink_130.png" alt="ช่อลิลลี่ชมพูคู่ห่อหนังสือพิมพ์" loading="lazy" />
+            <img src="assets/images/shop/canva_lily_pink_130.webp" alt="ช่อลิลลี่ชมพูคู่ห่อหนังสือพิมพ์" loading="lazy" />
             <div class="review-body">
               <p class="review-stars" aria-label="5 ดาว">★★★★★</p>
               <p class="review-quote">“ชอบที่ลองจัดช่อ 3 มิติเลือกสีดอกเองก่อนได้ พอของจริงมาคือตรงปกมาก เพื่อนชอบจนเก็บตั้งโต๊ะเลย”</p>
@@ -981,9 +983,20 @@
     </dialog>
 
     <!-- Pinned Three.js r128 local & Procedural 3D Bouquet Visualizer -->
+    <script>
+      // The navigation wraps differently as fonts load and the viewport rotates.
+      (() => {
+        const header = document.querySelector(".site-header");
+        const measure = () => document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+        measure();
+        if (window.ResizeObserver) new ResizeObserver(measure).observe(header);
+        else window.addEventListener("resize", measure);
+      })();
+    </script>
     <script src="assets/vendor/three.min.js"></script>
+    <script src="assets/vendor/meshopt_decoder.js"></script>
     <script src="assets/vendor/GLTFLoader.js?v=2"></script>
-    <script src="bouquet3d.js?v=20261229c"></script>
-    <script src="script.js?v=20261229c"></script>
+    <script src="bouquet3d.js?v=20261230c"></script>
+    <script src="script.js?v=20261230c"></script>
   </body>
 </html>

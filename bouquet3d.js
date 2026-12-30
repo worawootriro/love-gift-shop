@@ -27,11 +27,7 @@
       if (typeof THREE === "undefined" || !THREE.GLTFLoader || !THREE.WebGLRenderer || !THREE.Scene) {
         return false;
       }
-      var canvas = document.createElement("canvas");
-      return !!(
-        window.WebGLRenderingContext &&
-        (canvas.getContext("webgl") || canvas.getContext("experimental-webgl"))
-      );
+      return Boolean(window.WebGLRenderingContext);
     } catch (e) {
       return false;
     }
@@ -1505,12 +1501,6 @@
       this.renderer.toneMappingExposure = 1.02;
     }
 
-    // Real PBR softbox studio environment map for silky Korean paper & pearl reflections
-    this.studioEnv = createStudioEnvironment(this.renderer);
-    if (this.studioEnv) {
-      this.scene.environment = this.studioEnv;
-    }
-
     var canvas = this.renderer.domElement;
     canvas.className = "bouquet-3d-canvas";
     canvas.style.position = "absolute";
@@ -1526,6 +1516,20 @@
       "โมเดลช่อดอกไม้ 3 มิติ ใช้ปุ่มลูกศรซ้ายขวาเพื่อหมุนช่อ ลูกศรขึ้นลงเพื่อปรับมุมมอง และปุ่ม Home เพื่อรีเซ็ตหน้าตรง"
     );
     this.container.appendChild(canvas);
+
+    // Real PBR softbox studio environment map for silky Korean paper & pearl reflections
+    this.studioEnv = createStudioEnvironment(this.renderer);
+    if (this.studioEnv) {
+      this.scene.environment = this.studioEnv;
+    }
+
+    this.bouquetGroup = new THREE.Group();
+    this.bouquetGroup.position.set(0, -1.2, 0);
+    this.scene.add(this.bouquetGroup);
+
+    // Primary true 360° Blender 5.3 sculpted empty bouquet (.glb + PMREM studio lighting)
+    this.glbBouquet = loadBlenderBouquetModel(this);
+    this.bouquetGroup.add(this.glbBouquet.group);
 
     // Balanced boutique studio lighting (paired with dark-walled PMREM softbox reflections for rich color!)
     var hemiLight = new THREE.HemisphereLight(0xfff6f2, 0xb88d8a, 0.28);
@@ -1555,14 +1559,6 @@
     rimLight.position.set(-8, 11, -11);
     this.scene.add(rimLight);
 
-    this.bouquetGroup = new THREE.Group();
-    this.bouquetGroup.position.set(0, -1.2, 0);
-    this.scene.add(this.bouquetGroup);
-
-    // Primary true 360° Blender 5.3 sculpted empty bouquet (.glb + PMREM studio lighting)
-    this.glbBouquet = loadBlenderBouquetModel(this);
-    this.bouquetGroup.add(this.glbBouquet.group);
-
     // Layered studio photo fallback (deferred unless Blender .glb fails to load — zero refresh flash!)
     this.studioGroup = buildStudioPhotoWrap(this, { deferLoad: true });
     this.studioGroup.backHolder.visible = false;
@@ -1574,18 +1570,11 @@
 
     this.bouquetGroup.add(this.studioGroup.frontHolder);
 
-    // Procedural 3D fallback wrap & ribbon (kept hidden while Blender .glb is active)
-    this.wrapGroup = buildWrapping(0xf2bebd, 0xdfa09f);
-    this.wrapGroup.visible = false;
-    this.bouquetGroup.add(this.wrapGroup);
-
-    this.ribbonGroup = buildRibbon(0xd4a373);
-    this.ribbonGroup.visible = false;
-    this.bouquetGroup.add(this.ribbonGroup);
-
-    this.cardGroup = buildGreetingCard("สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐");
-    this.cardGroup.visible = false;
-    this.bouquetGroup.add(this.cardGroup);
+    // Procedural 3D fallback wrap, ribbon & greeting card are constructed lazily only when needed
+    this.wrapGroup = null;
+    this.ribbonGroup = null;
+    this.cardGroup = null;
+    this.lastCardMessage = null;
 
     this.lastPackagingArgs = null;
     this.lastUpdateArgs = null;
@@ -1787,6 +1776,27 @@
     this.updatePackaging(state, wrapColors, ribbonColors);
   };
 
+  Visualizer.prototype.ensureProceduralFallback = function () {
+    if (!this.bouquetGroup) return;
+    if (!this.wrapGroup) {
+      this.wrapGroup = buildWrapping(0xf2bebd, 0xdfa09f);
+      this.wrapGroup.visible = false;
+      this.bouquetGroup.add(this.wrapGroup);
+    }
+    if (!this.ribbonGroup) {
+      this.ribbonGroup = buildRibbon(0xd4a373);
+      this.ribbonGroup.visible = false;
+      this.bouquetGroup.add(this.ribbonGroup);
+    }
+    if (this.lastPackagingArgs) {
+      this.updatePackaging(
+        this.lastPackagingArgs.state,
+        this.lastPackagingArgs.wrapColors,
+        this.lastPackagingArgs.ribbonColors
+      );
+    }
+  };
+
   Visualizer.prototype.updatePackaging = function (state, wrapColors, ribbonColors) {
     if (!state) return;
     this.lastPackagingArgs = { state: state, wrapColors: wrapColors, ribbonColors: ribbonColors };
@@ -1845,15 +1855,22 @@
     }
 
     // Show floating greeting card cleanly when user opts into card add-on OR writes a custom message
+    var mainCount = (state.stems || []).filter(function (s) { return s.type !== "eucalyptus"; }).length;
+    var trimmedMsg = (state.message || "").trim();
+    var isDefaultMsg = !trimmedMsg || trimmedMsg === "สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐";
+    var wantsCard = typeof state.includeCard === "boolean"
+      ? (state.includeCard || !isDefaultMsg)
+      : (mainCount > 0 || !isDefaultMsg);
+    var showCard = mainCount > 0 && wantsCard;
+    if (showCard && !this.cardGroup && this.bouquetGroup) {
+      this.cardGroup = buildGreetingCard(state.message || "สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐");
+      this.lastCardMessage = state.message || "สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐";
+      this.bouquetGroup.add(this.cardGroup);
+    }
     if (this.cardGroup) {
-      var mainCount = (state.stems || []).filter(function (s) { return s.type !== "eucalyptus"; }).length;
-      var trimmedMsg = (state.message || "").trim();
-      var isDefaultMsg = !trimmedMsg || trimmedMsg === "สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐";
-      var wantsCard = typeof state.includeCard === "boolean"
-        ? (state.includeCard || !isDefaultMsg)
-        : (mainCount > 0 || !isDefaultMsg);
-      this.cardGroup.visible = mainCount > 0 && wantsCard;
-      if (this.cardGroup.userData && this.cardGroup.userData.updateMessage) {
+      this.cardGroup.visible = showCard;
+      if (showCard && this.cardGroup.userData && this.cardGroup.userData.updateMessage && this.lastCardMessage !== state.message) {
+        this.lastCardMessage = state.message;
         this.cardGroup.userData.updateMessage(state.message);
       }
     }
@@ -2060,92 +2077,104 @@
   function buildStudioPhotoWrap(visualizer, opts) {
     var deferLoad = !!(opts && opts.deferLoad);
     var startedLoad = false;
+    var initialized = false;
     var backHolder = new THREE.Group();
     var frontHolder = new THREE.Group();
     var visible = false;
 
-    var backCanvas = document.createElement("canvas");
-    var frontCanvas = document.createElement("canvas");
-    backCanvas.width = 1024;
-    backCanvas.height = 1200;
-    frontCanvas.width = 1024;
-    frontCanvas.height = 1200;
-
-    var backTex = new THREE.CanvasTexture(backCanvas);
-    var frontTex = new THREE.CanvasTexture(frontCanvas);
-    backTex.minFilter = THREE.LinearFilter;
-    frontTex.minFilter = THREE.LinearFilter;
-    if (visualizer && visualizer.renderer && visualizer.renderer.capabilities) {
-      var maxAniso = visualizer.renderer.capabilities.getMaxAnisotropy();
-      backTex.anisotropy = Math.min(4, maxAniso);
-      frontTex.anisotropy = Math.min(4, maxAniso);
-    }
-
-    var planeW = 17.6;
-    var planeH = 20.625; // exact 1024:1200 aspect ratio
-
-    var backPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(planeW, planeH),
-      new THREE.MeshBasicMaterial({
-        map: backTex,
-        transparent: true,
-        alphaTest: 0.01,
-        toneMapped: false
-      })
-    );
-    backPlane.position.set(0, 2.8, -0.85);
-    backHolder.add(backPlane);
-
-    var frontPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(planeW, planeH),
-      new THREE.MeshBasicMaterial({
-        map: frontTex,
-        transparent: true,
-        alphaTest: 0.01,
-        toneMapped: false
-      })
-    );
-    frontPlane.position.set(0, 2.8, 0.85);
-    frontHolder.add(frontPlane);
-
-    // Subtle soft studio contact shadow grounding the bell skirt cleanly
-    var shCanvas = document.createElement("canvas");
-    shCanvas.width = 256;
-    shCanvas.height = 128;
-    var shCtx = shCanvas.getContext("2d");
-    if (shCtx) {
-      var sg = shCtx.createRadialGradient(128, 64, 14, 128, 64, 118);
-      sg.addColorStop(0, "rgba(72, 46, 54, 0.22)");
-      sg.addColorStop(0.55, "rgba(72, 46, 54, 0.09)");
-      sg.addColorStop(1, "rgba(72, 46, 54, 0)");
-      shCtx.fillStyle = sg;
-      shCtx.fillRect(0, 0, 256, 128);
-    }
-    var studioShadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(9.6, 3.6),
-      new THREE.MeshBasicMaterial({
-        map: new THREE.CanvasTexture(shCanvas),
-        transparent: true,
-        depthWrite: false,
-        toneMapped: false
-      })
-    );
-    studioShadow.position.set(0, -5.55, -1.05);
-    backHolder.add(studioShadow);
-
     backHolder.visible = false;
     frontHolder.visible = false;
 
+    var backCanvas = null;
+    var frontCanvas = null;
+    var backTex = null;
+    var frontTex = null;
     var baseBackData = null;
     var baseFrontData = null;
     var loadedCount = 0;
-    var newspaperPatternData = createNewspaperPatternData();
+    var newspaperPatternData = null;
     var lastColorKey = "";
 
     var pendingWrapId = "blush";
     var pendingWrapHex = 0xf2bebd;
     var pendingRibbonId = "white";
     var pendingRibbonHex = 0xf7f7f7;
+
+    function ensureAssets() {
+      if (initialized) return;
+      initialized = true;
+
+      backCanvas = document.createElement("canvas");
+      frontCanvas = document.createElement("canvas");
+      backCanvas.width = 1024;
+      backCanvas.height = 1200;
+      frontCanvas.width = 1024;
+      frontCanvas.height = 1200;
+
+      backTex = new THREE.CanvasTexture(backCanvas);
+      frontTex = new THREE.CanvasTexture(frontCanvas);
+      backTex.minFilter = THREE.LinearFilter;
+      frontTex.minFilter = THREE.LinearFilter;
+      if (visualizer && visualizer.renderer && visualizer.renderer.capabilities) {
+        var maxAniso = visualizer.renderer.capabilities.getMaxAnisotropy();
+        backTex.anisotropy = Math.min(4, maxAniso);
+        frontTex.anisotropy = Math.min(4, maxAniso);
+      }
+
+      var planeW = 17.6;
+      var planeH = 20.625; // exact 1024:1200 aspect ratio
+
+      var backPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(planeW, planeH),
+        new THREE.MeshBasicMaterial({
+          map: backTex,
+          transparent: true,
+          alphaTest: 0.01,
+          toneMapped: false
+        })
+      );
+      backPlane.position.set(0, 2.8, -0.85);
+      backHolder.add(backPlane);
+
+      var frontPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(planeW, planeH),
+        new THREE.MeshBasicMaterial({
+          map: frontTex,
+          transparent: true,
+          alphaTest: 0.01,
+          toneMapped: false
+        })
+      );
+      frontPlane.position.set(0, 2.8, 0.85);
+      frontHolder.add(frontPlane);
+
+      // Subtle soft studio contact shadow grounding the bell skirt cleanly
+      var shCanvas = document.createElement("canvas");
+      shCanvas.width = 256;
+      shCanvas.height = 128;
+      var shCtx = shCanvas.getContext("2d");
+      if (shCtx) {
+        var sg = shCtx.createRadialGradient(128, 64, 14, 128, 64, 118);
+        sg.addColorStop(0, "rgba(72, 46, 54, 0.22)");
+        sg.addColorStop(0.55, "rgba(72, 46, 54, 0.09)");
+        sg.addColorStop(1, "rgba(72, 46, 54, 0)");
+        shCtx.fillStyle = sg;
+        shCtx.fillRect(0, 0, 256, 128);
+      }
+      var studioShadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(9.6, 3.6),
+        new THREE.MeshBasicMaterial({
+          map: new THREE.CanvasTexture(shCanvas),
+          transparent: true,
+          depthWrite: false,
+          toneMapped: false
+        })
+      );
+      studioShadow.position.set(0, -5.55, -1.05);
+      backHolder.add(studioShadow);
+
+      newspaperPatternData = createNewspaperPatternData();
+    }
 
     function applyColors(wrapId, wrapHex, ribbonId, ribbonHex, force) {
       pendingWrapId = wrapId || "blush";
@@ -2216,6 +2245,9 @@
       img.onerror = function () {
         // Gracefully reveal procedural 3D fallback wrap if studio photos cannot load
         if (visualizer) {
+          if (typeof visualizer.ensureProceduralFallback === "function") {
+            visualizer.ensureProceduralFallback();
+          }
           if (visualizer.wrapGroup) visualizer.wrapGroup.visible = true;
           if (visualizer.ribbonGroup) visualizer.ribbonGroup.visible = true;
         }
@@ -2226,6 +2258,7 @@
     function loadNow() {
       if (startedLoad) return;
       startedLoad = true;
+      ensureAssets();
       loadLayer("assets/images/bouquet-studio-back.png?v=20261226a", function (img) {
         baseBackData = extractImageData(img, backCanvas);
       });
@@ -2254,7 +2287,6 @@
     if (typeof THREE === "undefined" || !THREE.PMREMGenerator || !renderer) return null;
     try {
       var pmrem = new THREE.PMREMGenerator(renderer);
-      pmrem.compileEquirectangularShader();
 
       var envScene = new THREE.Scene();
       // Mid-dark studio walls so glowing softboxes create authentic silky highlights & rich color contrast!
@@ -2358,6 +2390,18 @@
     return tex;
   }
 
+  // Keep the original GLBs usable on browsers without the WebAssembly decoder.
+  function modelLoader() {
+    const loader = new THREE.GLTFLoader();
+    if (typeof MeshoptDecoder !== "undefined" && MeshoptDecoder.supported) {
+      loader.setMeshoptDecoder(MeshoptDecoder);
+      loader.setPath("assets/models/packed/");
+    } else {
+      loader.setPath("assets/models/");
+    }
+    return loader;
+  }
+
   function loadBlenderBouquetModel(visualizer) {
     var group = new THREE.Group();
     group.visible = false;
@@ -2376,33 +2420,20 @@
       pearls: null
     };
 
-    var grainTex = createPaperGrainTexture();
-    var tissueTex = createCrinkledTissueTexture();
-    var organzaTex = createWiredOrganzaTexture();
-    var newsprintTex = createNewsprintTexture3D();
+    var grainTex = null;
+    var tissueTex = null;
+    var organzaTex = null;
+    var newsprintTex = null;
     var luckyTex = null;
 
     var pendingArgs = { wrapId: "blush", wrapHex: 0xf2bebd, foldHex: 0xdfa09f, ribbonId: "white", ribbonHex: 0xf7f7f7 };
 
-    var shCanvas = document.createElement("canvas");
-    shCanvas.width = 256;
-    shCanvas.height = 256;
-    var shCtx = shCanvas.getContext("2d");
-    if (shCtx) {
-      var sg = shCtx.createRadialGradient(128, 128, 22, 128, 128, 118);
-      sg.addColorStop(0, "rgba(65, 38, 46, 0.28)");
-      sg.addColorStop(0.55, "rgba(65, 38, 46, 0.11)");
-      sg.addColorStop(1, "rgba(65, 38, 46, 0)");
-      shCtx.fillStyle = sg;
-      shCtx.fillRect(0, 0, 256, 256);
+    var floorShadow = null;
+
+    function ensureNewsprintTex() {
+      if (!newsprintTex) newsprintTex = createNewsprintTexture3D();
+      return newsprintTex;
     }
-    var floorShadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(8.2, 8.2),
-      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shCanvas), transparent: true, depthWrite: false })
-    );
-    floorShadow.rotation.x = -Math.PI / 2;
-    floorShadow.position.set(0, -4.76, 0);
-    group.add(floorShadow);
 
     function applyColors(wrapId, wrapHex, foldHex, ribbonId, ribbonHex) {
       pendingArgs = {
@@ -2428,19 +2459,19 @@
 
       if (mats.wrapMain) {
         setLinearColor(mats.wrapMain, mainCol);
-        mats.wrapMain.map = isNews ? newsprintTex : null;
+        mats.wrapMain.map = isNews ? ensureNewsprintTex() : null;
         mats.wrapMain.roughness = isBlack ? 0.56 : 0.38;
         mats.wrapMain.needsUpdate = true;
       }
       if (mats.wrapFold) {
         setLinearColor(mats.wrapFold, foldCol);
-        mats.wrapFold.map = isNews ? newsprintTex : null;
+        mats.wrapFold.map = isNews ? ensureNewsprintTex() : null;
         mats.wrapFold.roughness = isBlack ? 0.60 : 0.42;
         mats.wrapFold.needsUpdate = true;
       }
       if (mats.backerFront) {
         if (isNews) {
-          mats.backerFront.map = newsprintTex;
+          mats.backerFront.map = ensureNewsprintTex();
           mats.backerFront.color.setHex(0xffffff);
         } else {
           mats.backerFront.map = luckyTex;
@@ -2485,13 +2516,38 @@
     }
 
     if (typeof THREE !== "undefined" && typeof THREE.GLTFLoader === "function") {
-      var loader = new THREE.GLTFLoader();
+      var loader = modelLoader();
       loader.load(
-        "assets/models/bouquet-empty-wrap.glb?v=20261227d",
+        "bouquet-empty-wrap.glb?v=20261230b",
         function (gltf) {
           var root = gltf.scene;
           root.scale.setScalar(1.52);
           root.position.set(0, 1.45, 0);
+
+          grainTex = createPaperGrainTexture();
+          tissueTex = createCrinkledTissueTexture();
+          organzaTex = createWiredOrganzaTexture();
+
+          var shCanvas = document.createElement("canvas");
+          shCanvas.width = 256;
+          shCanvas.height = 256;
+          var shCtx = shCanvas.getContext("2d");
+          if (shCtx) {
+            var sg = shCtx.createRadialGradient(128, 128, 22, 128, 128, 118);
+            sg.addColorStop(0, "rgba(65, 38, 46, 0.28)");
+            sg.addColorStop(0.55, "rgba(65, 38, 46, 0.11)");
+            sg.addColorStop(1, "rgba(65, 38, 46, 0)");
+            shCtx.fillStyle = sg;
+            shCtx.fillRect(0, 0, 256, 256);
+          }
+          floorShadow = new THREE.Mesh(
+            new THREE.PlaneGeometry(8.2, 8.2),
+            new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shCanvas), transparent: true, depthWrite: false })
+          );
+          floorShadow.rotation.x = -Math.PI / 2;
+          floorShadow.position.set(0, -4.45, 0);
+          floorShadow.scale.setScalar(0.88);
+          group.add(floorShadow);
 
           mats.wrapMain = new THREE.MeshPhysicalMaterial({
             color: 0xf0adaa,
@@ -2606,8 +2662,6 @@
             }
           });
 
-          floorShadow.position.set(0, -4.45, 0);
-          floorShadow.scale.setScalar(0.88);
           group.add(root);
           loaded = true;
           if (visualizer.onModelChange) visualizer.onModelChange();
@@ -2810,15 +2864,15 @@
   flowerBuilders.eucalyptus = createEucalyptusFromGlb;
 
   var BLENDER_FLOWER_SPECS = [
-    { key: "rose", url: "assets/models/flower-rose.glb?v=20261227f" },
-    { key: "tulip", url: "assets/models/flower-tulip.glb?v=20261228c" },
-    { key: "sunflower", url: "assets/models/flower-sunflower.glb?v=20261228c" },
-    { key: "gerbera", url: "assets/models/flower-gerbera.glb?v=20261228c" },
-    { key: "daisy", url: "assets/models/flower-daisy.glb?v=20261228c" },
-    { key: "lily", url: "assets/models/flower-lily.glb?v=20261228c" },
-    { key: "poppy", url: "assets/models/flower-poppy.glb?v=20261228c" },
-    { key: "lavender", url: "assets/models/flower-lavender.glb?v=20261228c" },
-    { key: "eucalyptus", url: "assets/models/flower-eucalyptus.glb?v=20261228c" }
+    { key: "rose", url: "flower-rose.glb?v=20261230b" },
+    { key: "tulip", url: "flower-tulip.glb?v=20261230b" },
+    { key: "sunflower", url: "flower-sunflower.glb?v=20261230b" },
+    { key: "gerbera", url: "flower-gerbera.glb?v=20261230b" },
+    { key: "daisy", url: "flower-daisy.glb?v=20261230b" },
+    { key: "lily", url: "flower-lily.glb?v=20261230b" },
+    { key: "poppy", url: "flower-poppy.glb?v=20261230b" },
+    { key: "lavender", url: "flower-lavender.glb?v=20261230b" },
+    { key: "eucalyptus", url: "flower-eucalyptus.glb?v=20261230b" }
   ];
 
   Visualizer.prototype.loadFlowers = function (stems) {
@@ -2838,7 +2892,7 @@
         if (scene) this.update(args.state, args.flowerDefs, args.wrapColors, args.ribbonColors);
         if (this.onModelChange) this.onModelChange();
       };
-      new THREE.GLTFLoader().load(url, gltf => {
+      modelLoader().load(url, gltf => {
         const root = gltf.scene;
         finish(root && root.getObjectByProperty("isMesh", true) ? root : null);
       }, undefined, () => finish(null));

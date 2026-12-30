@@ -315,7 +315,7 @@ const shopPresets = [
     name: "ช่อเยอบีร่าชมพู + ทิวลิป",
     description: "เยอบีร่าชมพูพาสเทล M คู่ทิวลิปชมพู ห่อคราฟต์ทูโทนขาวละมุน",
     price: 108,
-    image: "assets/images/shop/canva_gerbera_tulip_108.png",
+    image: "assets/images/shop/canva_gerbera_tulip_108.webp",
     counts: { rose: 0, tulip: 1, sunflower: 0, gerbera: 1, daisy: 0, lily: 0, poppy: 0, lavender: 0, eucalyptus: 1 },
     variantOverrides: { gerbera: "gerbera-pink", tulip: "tulip-pink" },
     sizeOverrides: { gerbera: "M", tulip: "S" },
@@ -519,7 +519,7 @@ const shopPresets = [
     name: "ลิลลี่แดงห่อดำทอง",
     description: "ลิลลี่แดงขอบขาว L ห่อดำขอบทองหรูหรา",
     price: 89,
-    image: "assets/images/shop/canva_lily_black_89.png",
+    image: "assets/images/shop/canva_lily_black_89.webp",
     counts: { rose: 0, tulip: 0, sunflower: 0, gerbera: 0, daisy: 0, lily: 1, poppy: 0, lavender: 0, eucalyptus: 0 },
     variantOverrides: { lily: "lily-red" },
     sizeOverrides: { lily: "L" },
@@ -531,7 +531,7 @@ const shopPresets = [
     name: "ช่อลิลลี่ชมพูคู่ ห่อหนังสือพิมพ์ (โปรจาก 138.-)",
     description: "ลิลลี่ชมพู M 2 ดอก ห่อกระดาษหนังสือพิมพ์และจีบครีม",
     price: 130,
-    image: "assets/images/shop/canva_lily_pink_130.png",
+    image: "assets/images/shop/canva_lily_pink_130.webp",
     counts: { rose: 0, tulip: 0, sunflower: 0, gerbera: 0, daisy: 0, lily: 2, poppy: 0, lavender: 0, eucalyptus: 0 },
     variantOverrides: { lily: "lily" },
     sizeOverrides: { lily: "M" },
@@ -543,7 +543,7 @@ const shopPresets = [
     name: "ช่อลิลลี่ม่วง + ลาเวนเดอร์คู่ (โปรจาก 167.-)",
     description: "ลิลลี่ม่วงอ่อน L คู่ลาเวนเดอร์ 2 ก้าน ห่อพลีทละมุนผูกโบว์ครีม",
     price: 150,
-    image: "assets/images/shop/canva_lily_purple_150.png",
+    image: "assets/images/shop/canva_lily_purple_150.webp",
     counts: { rose: 0, tulip: 0, sunflower: 0, gerbera: 0, daisy: 0, lily: 1, poppy: 0, lavender: 2, eucalyptus: 0 },
     variantOverrides: { lily: "lily-purple", lavender: "lavender" },
     sizeOverrides: { lily: "L" },
@@ -572,6 +572,7 @@ const bouquetState = {
   deliveryMode: "kku",
   message: "สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐",
   includeCard: false,
+  cardSelectionMode: "none",
   includeLed: false,
   pickupDate: "",
   pickupDateISO: "",
@@ -715,6 +716,35 @@ function rebuildStems(options = {}) {
   if (newStems[selectedStemIndex]) newStems[selectedStemIndex].selected = true;
 }
 
+function normalizeCardSelectionMode(includeCard, mode, message) {
+  if (!includeCard) return "none";
+  if (mode === "manual" || mode === "auto") return mode;
+  return (typeof message === "string" && message.trim().length > 0) ? "auto" : "manual";
+}
+
+function setCardAddonManual(checked) {
+  const on = Boolean(checked);
+  bouquetState.includeCard = on;
+  bouquetState.cardSelectionMode = on ? "manual" : "none";
+}
+
+function handleCardMessageInput(value) {
+  const text = typeof value === "string" ? value : "";
+  const hasText = Boolean(text.trim());
+  bouquetState.message = text;
+  if (hasText) {
+    if (!bouquetState.includeCard) {
+      bouquetState.includeCard = true;
+      bouquetState.cardSelectionMode = "auto";
+    } else if (bouquetState.cardSelectionMode !== "manual") {
+      bouquetState.cardSelectionMode = "auto";
+    }
+  } else if (bouquetState.cardSelectionMode !== "manual") {
+    bouquetState.includeCard = false;
+    bouquetState.cardSelectionMode = "none";
+  }
+}
+
 function syncAddonCheckboxesUI() {
   if (typeof document === "undefined" || !document.getElementById) return;
   const cardCb = document.getElementById("addon-card-checkbox");
@@ -739,6 +769,7 @@ function pushUndoSnapshot() {
     ribbon: bouquetState.ribbon,
     message: bouquetState.message,
     includeCard: Boolean(bouquetState.includeCard),
+    cardSelectionMode: normalizeCardSelectionMode(bouquetState.includeCard, bouquetState.cardSelectionMode, bouquetState.message),
     includeLed: Boolean(bouquetState.includeLed),
     spreadFactor: currentSpreadFactor,
     activeShopPresetId: bouquetState.activeShopPresetId,
@@ -779,6 +810,7 @@ function undoBouquet() {
       syncCharCount();
     }
   }
+  bouquetState.cardSelectionMode = normalizeCardSelectionMode(bouquetState.includeCard, prev.cardSelectionMode, bouquetState.message);
   bouquetState.activeShopPresetId = prev.activeShopPresetId || null;
   bouquetState.activeShopPresetPrice = prev.activeShopPresetPrice;
   const undoBtn = typeof document !== "undefined" && document.getElementById ? document.getElementById("btn-undo-bouquet") : null;
@@ -925,6 +957,7 @@ function encodeBouquetToHash() {
     p: typeof bouquetState.activeShopPresetPrice === "number" ? bouquetState.activeShopPresetPrice : null,
     sp: Number(currentSpreadFactor.toFixed(2)),
     ic: bouquetState.includeCard ? 1 : 0,
+    cm: bouquetState.includeCard ? (normalizeCardSelectionMode(true, bouquetState.cardSelectionMode, bouquetState.message) === "manual" ? "m" : "a") : "n",
     il: bouquetState.includeLed ? 1 : 0,
     m: (bouquetState.message || "").slice(0, 60),
     s: (bouquetState.stems || []).slice(0, MAX_RENDER_STEMS).map((st) => ({
@@ -999,6 +1032,11 @@ function decodeBouquetFromHash(hashStr) {
     const rawSpread = Number(data.sp);
     const spreadFactor = Number.isFinite(rawSpread) && rawSpread >= 0.4 && rawSpread <= 2.4 ? rawSpread : 1.2;
 
+    const decodedMessage = typeof data.m === "string" ? data.m.slice(0, 60) : "";
+    const decodedIncludeCard = Boolean(data.ic);
+    const rawCardMode = data.cm === "m" ? "manual" : (data.cm === "a" ? "auto" : (data.cm === "n" ? "none" : null));
+    const decodedCardSelectionMode = normalizeCardSelectionMode(decodedIncludeCard, rawCardMode, decodedMessage);
+
     return {
       wrap: wrapColors.some((w) => w.id === data.w) ? data.w : "blush",
       ribbon: ribbonColors.some((r) => r.id === data.r) ? data.r : "gold",
@@ -1010,9 +1048,10 @@ function decodeBouquetFromHash(hashStr) {
       presetId: verifiedPreset ? verifiedPreset.id : null,
       presetPrice: verifiedPreset ? verifiedPreset.price : null,
       spreadFactor,
-      includeCard: Boolean(data.ic),
+      includeCard: decodedIncludeCard,
+      cardSelectionMode: decodedCardSelectionMode,
       includeLed: Boolean(data.il),
-      message: typeof data.m === "string" ? data.m.slice(0, 60) : "",
+      message: decodedMessage,
       stems: validStems
     };
   } catch (_) {
@@ -1042,16 +1081,16 @@ function applyDecodedBouquetState(decoded) {
   bouquetState.backdrop = decoded.backdrop || "warm";
   bouquetState.deliveryMode = decoded.deliveryMode || "kku";
   bouquetState.includeCard = Boolean(decoded.includeCard);
+  bouquetState.cardSelectionMode = normalizeCardSelectionMode(bouquetState.includeCard, decoded.cardSelectionMode, decoded.message);
   bouquetState.includeLed = Boolean(decoded.includeLed);
   currentSpreadFactor = typeof decoded.spreadFactor === "number" ? decoded.spreadFactor : 1.2;
   syncSpreadUI(currentSpreadFactor);
   syncAddonCheckboxesUI();
 
-  if (decoded.pickupDateISO && /^\d{4}-\d{2}-\d{2}$/.test(decoded.pickupDateISO) && decoded.pickupDateISO >= getTodayISO()) {
+  const parsedPickupDate = decoded.pickupDateISO ? parseStrictISODate(decoded.pickupDateISO) : null;
+  if (parsedPickupDate && decoded.pickupDateISO >= getTodayISO()) {
     bouquetState.pickupDateISO = decoded.pickupDateISO;
-    const parts = decoded.pickupDateISO.split("-");
-    const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-    bouquetState.pickupDate = decoded.pickupDate || formatThaiDate(dt);
+    bouquetState.pickupDate = decoded.pickupDate || formatThaiDate(parsedPickupDate);
     if (pickupDateInput) pickupDateInput.value = decoded.pickupDateISO;
   } else if (pickupDateInput) {
     initPickupDates();
@@ -1295,14 +1334,49 @@ let stemXyKnob = null;
 let visualizer3D = null;
 let selectedStemIndex = 0;
 
+function parseStrictISODate(isoStr) {
+  if (typeof isoStr !== "string") return null;
+  const m = isoStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const y = parseInt(m[1], 10);
+  const mo = parseInt(m[2], 10);
+  const day = parseInt(m[3], 10);
+  if (mo < 1 || mo > 12 || day < 1 || day > 31) return null;
+  const dt = new Date(y, mo - 1, day);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== day) return null;
+  return dt;
+}
+
 function formatThaiDate(date) {
   const months = [
     "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
     "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
   ];
   const days = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
-  const d = new Date(date);
-  if (Number.isNaN(d.getTime())) return "ตามนัดหมายทางแชต";
+  if (date === null || date === undefined || typeof date === "boolean") {
+    return "ตามนัดหมายทางแชต";
+  }
+  let d = null;
+  if (date instanceof Date) {
+    d = date;
+  } else if (typeof date === "string") {
+    const trimmed = date.trim();
+    if (!trimmed) return "ตามนัดหมายทางแชต";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      d = parseStrictISODate(trimmed);
+      if (!d) return "ตามนัดหมายทางแชต";
+    } else {
+      const isoPrefix = trimmed.match(/^(\d{4}-\d{2}-\d{2})T/);
+      if (!isoPrefix || !parseStrictISODate(isoPrefix[1])) return "ตามนัดหมายทางแชต";
+      d = new Date(trimmed);
+    }
+  } else if (typeof date === "number") {
+    if (!Number.isFinite(date) || date <= 0) return "ตามนัดหมายทางแชต";
+    d = new Date(date);
+  } else {
+    return "ตามนัดหมายทางแชต";
+  }
+  if (!d || Number.isNaN(d.getTime())) return "ตามนัดหมายทางแชต";
   return `วัน${days[d.getDay()]}ที่ ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
 }
 
@@ -1826,28 +1900,35 @@ function renderStemControls() {
     const output = document.querySelector(`[data-stem-output="${prop}"]`);
     if (output) output.value = prop === "rotation" ? `${input.value}°` : Number(input.value).toFixed(prop === "scale" ? 2 : 1);
   });
-  syncXYPadUI(stem);
+  syncPositionPad(stem);
 }
 
-function syncXYPadUI(stem) {
+function syncPositionPad(stem) {
   if (!stem) return;
-  const maxRange = 2.5;
-  const nx = Math.max(-1, Math.min(1, (stem.x || 0) / maxRange));
-  const ny = Math.max(-1, Math.min(1, (stem.y || 0) / maxRange));
+  const x = stem.x || 0;
+  const z = stem.z || 0;
   if (stemXyKnob) {
-    stemXyKnob.style.left = `${50 + nx * 40}%`;
-    stemXyKnob.style.top = `${50 - ny * 40}%`;
+    stemXyKnob.style.left = (50 + 40 * clampUnit(x / PAD_X)) + "%";
+    stemXyKnob.style.top = (50 + 40 * clampUnit(z / PAD_Z)) + "%";
   }
-  if (stemXyPad && stemXyPad.setAttribute) {
-    stemXyPad.setAttribute("aria-valuetext", `แนวนอน ${Number(stem.x || 0).toFixed(1)}, แนวตั้ง ${Number(stem.y || 0).toFixed(1)}`);
-  }
-  const xyOut = typeof document !== "undefined" && document.querySelector ? document.querySelector('[data-stem-output="xy"]') : null;
-  if (xyOut) xyOut.value = `${Number(stem.x || 0).toFixed(1)}, ${Number(stem.y || 0).toFixed(1)}`;
+  const out = typeof document !== "undefined" && document.querySelector?.('[data-stem-output="xy"]');
+  if (out) out.value = "X " + x.toFixed(1) + " · Z " + z.toFixed(1);
 }
+
+// Match the tilt limits of the pinned stem. Positive Z points toward the front.
+const PAD_X = 1.8;
+const PAD_Z = 2.2;
+function clampUnit(n) { return Math.max(-1, Math.min(1, n)); }
 
 function openInspector() {
   if (stemInspector && bouquetState.stems[selectedStemIndex]) {
+    const opening = stemInspector.hidden;
     stemInspector.hidden = false;
+    if (opening && stemXyPad?.scrollIntoView && getComputedStyle(stemInspector).position === "static") {
+      requestAnimationFrame(() => {
+        if (!stemInspector.hidden) stemXyPad.parentElement.scrollIntoView({ block: "nearest", behavior: "instant" });
+      });
+    }
   }
 }
 
@@ -1896,13 +1977,15 @@ function updateSelectedStem(property, rawValue) {
   saveDraftBouquet();
 }
 
-function updateSelectedStemXY(xVal, yVal) {
+function updateSelectedStemXZ(xVal, zVal) {
   const stem = bouquetState.stems[selectedStemIndex];
   if (!stem) return;
+  // A hand-placed stem no longer needs the auto-layout sideways lean.
+  if (stem.x !== xVal) stem.tilt = 0;
   stem.x = xVal;
-  stem.y = yVal;
+  stem.z = zVal;
   stem.customTransform = true;
-  syncXYPadUI(stem);
+  syncPositionPad(stem);
   renderBouquetStems();
   if (visualizer3D && typeof visualizer3D.setStemTransform === "function") visualizer3D.setStemTransform(selectedStemIndex, stem);
   saveDraftBouquet();
@@ -2448,9 +2531,27 @@ function applyBudgetPreset(budget, opts = {}) {
   bouquetState.activeShopPresetPrice = null;
   bouquetState.stems = [];
   rebuildStems();
+  const targetBudget = (budget === 119 || budget === 128) ? 128 : Number(budget);
+  const disabledAddons = [];
+  if (Number.isFinite(targetBudget) && targetBudget > 0 && calculatePrice() > targetBudget) {
+    if (bouquetState.includeLed && calculatePrice() > targetBudget) {
+      bouquetState.includeLed = false;
+      disabledAddons.push("ไฟ LED");
+    }
+    if (bouquetState.includeCard && calculatePrice() > targetBudget) {
+      bouquetState.includeCard = false;
+      bouquetState.cardSelectionMode = "none";
+      disabledAddons.push("การ์ดอวยพร");
+    }
+  }
+  syncAddonCheckboxesUI();
   updateSwatchesSelection();
   updateBouquet();
   triggerBouquetPulse();
+  if (disabledAddons.length > 0) {
+    const draftNote = bouquetState.message.trim() ? " ข้อความการ์ดยังอยู่ในฉบับร่าง" : "";
+    showToast(`ปิด${disabledAddons.join(" และ ")} เพื่อให้ยอดช่อตรงงบ ${targetBudget} บาท${draftNote}`);
+  }
 }
 
 // Pickup Date Picker Initialization (Today up to +90 Days ahead for ready-to-ship & advance pre-orders)
@@ -2749,8 +2850,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  renderProductCartControls();
-  setupCrystalBallGallery();
   document.querySelectorAll(".festival-filter-btn[data-festival-filter]").forEach((btn) => {
     btn.addEventListener("click", () => filterGiftsByFestival(btn.dataset.festivalFilter));
   });
@@ -2764,6 +2863,7 @@ document.addEventListener("DOMContentLoaded", () => {
       bouquetState.wrap = "blush";
       bouquetState.ribbon = "gold";
       bouquetState.includeCard = false;
+      bouquetState.cardSelectionMode = "none";
       bouquetState.includeLed = false;
       currentSpreadFactor = 1.2;
       syncSpreadUI(1.2);
@@ -2775,7 +2875,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Floating Inspector Controls & Circular XY Pad
+  // Floating Inspector Controls & top-down XZ pad
   const closeInspectorBtn = document.getElementById("btn-close-inspector");
   if (closeInspectorBtn) closeInspectorBtn.addEventListener("click", () => {
     closeInspector();
@@ -2788,58 +2888,51 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   if (stemXyPad) {
-    let draggingPad = false;
-    const handlePadPointer = (e) => {
+    let drag = null;
+    function movePad(e) {
+      if (!drag || e.pointerId !== drag.id || drag.stem !== bouquetState.stems[selectedStemIndex]) return;
       const rect = stemXyPad.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const radius = rect.width / 2;
-      let dx = (e.clientX - cx) / radius;
-      let dy = (e.clientY - cy) / radius;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 1) {
-        dx /= dist;
-        dy /= dist;
-      }
-      updateSelectedStemXY(Number((dx * 2.5).toFixed(2)), Number((-dy * 2.5).toFixed(2)));
-    };
+      const dx = (e.clientX - drag.offsetX - rect.left - rect.width / 2) / (stemXyPad.clientWidth * 0.4);
+      const dz = (e.clientY - drag.offsetY - rect.top - rect.height / 2) / (stemXyPad.clientHeight * 0.4);
+      const x = drag.onKnob && Math.abs(e.clientX - drag.startX) < 1 ? drag.x : +(clampUnit(dx) * PAD_X).toFixed(2);
+      const z = drag.onKnob && Math.abs(e.clientY - drag.startY) < 1 ? drag.z : +(clampUnit(dz) * PAD_Z).toFixed(2);
+      updateSelectedStemXZ(x, z);
+    }
     stemXyPad.addEventListener("pointerdown", (e) => {
+      const stem = bouquetState.stems[selectedStemIndex];
+      if (!stem || drag || e.button !== 0) return;
+      const knob = stemXyKnob.getBoundingClientRect();
+      const dx = e.clientX - knob.left - knob.width / 2;
+      const dy = e.clientY - knob.top - knob.height / 2;
+      const onKnob = Math.hypot(dx, dy) <= knob.width / 2;
+      stemXyPad.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, stem, onKnob, x: stem.x, z: stem.z, startX: e.clientX, startY: e.clientY,
+        offsetX: onKnob ? dx : 0, offsetY: onKnob ? dy : 0 };
       pushUndoSnapshot();
-      draggingPad = true;
-      if (stemXyPad.setPointerCapture) stemXyPad.setPointerCapture(e.pointerId);
-      handlePadPointer(e);
+      if (!onKnob) movePad(e);
     });
-    stemXyPad.addEventListener("pointermove", (e) => {
-      if (!draggingPad) return;
-      handlePadPointer(e);
-    });
-    const endPadDrag = (e) => {
-      draggingPad = false;
-      if (stemXyPad.releasePointerCapture && e.pointerId) {
-        try { stemXyPad.releasePointerCapture(e.pointerId); } catch (_) {}
-      }
-    };
-    stemXyPad.addEventListener("pointerup", endPadDrag);
-    stemXyPad.addEventListener("pointercancel", endPadDrag);
+    stemXyPad.addEventListener("pointermove", movePad);
+    function endDrag(e) {
+      if (drag?.id === e.pointerId) drag = null;
+    }
+    for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      stemXyPad.addEventListener(event, endDrag);
+    }
     stemXyPad.addEventListener("keydown", (e) => {
       const stem = bouquetState.stems[selectedStemIndex];
-      if (!stem) return;
-      const step = 0.2;
-      let nx = Number(stem.x) || 0;
-      let ny = Number(stem.y) || 0;
-      if (e.key === "ArrowLeft") nx -= step;
-      else if (e.key === "ArrowRight") nx += step;
-      else if (e.key === "ArrowUp") ny += step;
-      else if (e.key === "ArrowDown") ny -= step;
-      else if (e.key === "Home") { nx = 0; ny = 0; }
+      if (!stem || drag) return;
+      let { x, z } = stem;
+      if (e.key === "ArrowLeft") x -= 0.2;
+      else if (e.key === "ArrowRight") x += 0.2;
+      else if (e.key === "ArrowUp") z -= 0.2;
+      else if (e.key === "ArrowDown") z += 0.2;
+      else if (e.key === "Home") { x = 0; z = 0; }
       else return;
       e.preventDefault();
       pushUndoSnapshot();
-      updateSelectedStemXY(
-        Number(Math.max(-2.5, Math.min(2.5, nx)).toFixed(2)),
-        Number(Math.max(-2.5, Math.min(2.5, ny)).toFixed(2))
-      );
+      updateSelectedStemXZ(+Math.max(-PAD_X, Math.min(PAD_X, x)).toFixed(3),
+        +Math.max(-PAD_Z, Math.min(PAD_Z, z)).toFixed(3));
     });
   }
 
@@ -2986,7 +3079,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (addonCardCb) {
     addonCardCb.addEventListener("change", () => {
       pushUndoSnapshot();
-      bouquetState.includeCard = addonCardCb.checked;
+      setCardAddonManual(addonCardCb.checked);
       updateBouquet({ redraw: false });
     });
   }
@@ -3002,8 +3095,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // Greeting Card Input
   if (cardMessageInput) {
     cardMessageInput.addEventListener("input", (e) => {
-      bouquetState.message = e.target.value;
-      bouquetState.includeCard = Boolean(e.target.value.trim());
+      handleCardMessageInput(e.target.value);
+      syncAddonCheckboxesUI();
       syncCharCount();
       updateBouquet({ redraw: false });
     });
@@ -3013,8 +3106,7 @@ document.addEventListener("DOMContentLoaded", () => {
     chip.addEventListener("click", () => {
       pushUndoSnapshot();
       const text = chip.textContent.trim();
-      bouquetState.message = text;
-      bouquetState.includeCard = true;
+      handleCardMessageInput(text);
       syncAddonCheckboxesUI();
       if (cardMessageInput) {
         cardMessageInput.value = text;
@@ -3027,10 +3119,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // Date & Location Inputs
   if (pickupDateInput) {
     pickupDateInput.addEventListener("change", (e) => {
-      if (e.target.value) {
+      const selectedDate = parseStrictISODate(e.target.value);
+      if (selectedDate) {
         bouquetState.pickupDateISO = e.target.value;
-        const parts = e.target.value.split("-");
-        const selectedDate = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const diffDays = Math.round((selectedDate - today) / 86400000);
@@ -3158,11 +3249,24 @@ document.addEventListener("DOMContentLoaded", () => {
     if (bouquetDisplay) bouquetDisplay.classList.remove("has-3d-active");
   }
 
+  // Start initial bouquet state & 3D model fetches before building below-the-fold DOM controls
   initPickupDates();
   renderSwatches();
   renderBackdropSwatches();
-  renderShopPresets();
   syncDeliveryModeUI();
+  syncCharCount();
+  rebuildStems();
+  if (!applySharedBouquetFromHash()) {
+    if (!restoreDraftBouquet()) {
+      applyPreset("rose");
+    }
+  }
+  draftPersistenceReady = true;
+  saveDraftBouquet();
+
+  renderProductCartControls();
+  setupCrystalBallGallery();
+  renderShopPresets();
 
   const btnArrange = document.getElementById("btn-arrange");
   if (btnArrange) btnArrange.addEventListener("click", () => { arrangeBouquet(); triggerBouquetPulse(); });
@@ -3214,16 +3318,6 @@ document.addEventListener("DOMContentLoaded", () => {
         : "🔗 สร้างลิงก์ช่อในแถบที่อยู่แล้ว สามารถคัดลอกส่งได้เลย");
     });
   }
-
-  syncCharCount();
-  rebuildStems();
-  if (!applySharedBouquetFromHash()) {
-    if (!restoreDraftBouquet()) {
-      applyPreset("rose");
-    }
-  }
-  draftPersistenceReady = true;
-  saveDraftBouquet();
 });
 
 function showCopyToast() {

@@ -29,7 +29,7 @@ const styleCss = fs.readFileSync(path.join(__dirname, "style.css"), "utf8");
 const bouquet3dJs = fs.readFileSync(path.join(__dirname, "bouquet3d.js"), "utf8");
 
 console.log("📦 Section 1: File Integrity & Elements");
-assert(indexHtml.includes('data-budget="119"'), "HTML has Budget 119 button");
+assert(indexHtml.includes('data-budget="128"') && !indexHtml.includes('data-budget="119"'), "Budget button uses 128 and not legacy 119");
 assert(indexHtml.includes('data-preset="lily"'), "HTML has Lily preset chip");
 assert(!indexHtml.includes('data-flower="sunflowers"'), "HTML does not contain obsolete 'sunflowers' (with s)");
 assert(indexHtml.includes('data-flower="sunflower"'), "HTML Sunday card uses 'sunflower' (singular)");
@@ -37,7 +37,7 @@ assert(indexHtml.includes('id="stem-controls"'), "HTML has per-stem control pane
 assert(indexHtml.includes('id="stem-list"'), "HTML has selectable stem list");
 assert(indexHtml.includes('data-stem-property="scale"'), "HTML has selected stem scale control");
 assert(indexHtml.includes('data-stem-property="rotation"'), "HTML has selected stem rotation control");
-assert(indexHtml.includes('id="stem-xy-pad"') && indexHtml.includes('id="stem-xy-knob"'), "HTML has Circular XY Pad for stem position");
+assert(indexHtml.includes('id="stem-xy-pad"') && indexHtml.includes('id="stem-xy-knob"'), "HTML has top-down XZ pad for stem position");
 assert(indexHtml.includes('id="btn-reset-stem"'), "HTML has selected stem reset button");
 assert(indexHtml.includes('id="btn-remove-stem"'), "HTML has remove selected stem button");
 assert(styleCss.includes(".stem-controls"), "CSS styles per-stem controls");
@@ -115,7 +115,7 @@ const fn = new Function("document", scriptJs + `
     selectFlowerSize: typeof selectFlowerSize === "function" ? selectFlowerSize : undefined,
     surpriseArrange: typeof surpriseArrange === "function" ? surpriseArrange : undefined,
     calculateShippingFee: typeof calculateShippingFee === "function" ? calculateShippingFee : undefined,
-    updateSelectedStemXY: typeof updateSelectedStemXY === "function" ? updateSelectedStemXY : undefined,
+    updateSelectedStemXZ: typeof updateSelectedStemXZ === "function" ? updateSelectedStemXZ : undefined,
     pushUndoSnapshot: typeof pushUndoSnapshot === "function" ? pushUndoSnapshot : undefined,
     getSpreadFactor: () => (typeof currentSpreadFactor !== "undefined" ? currentSpreadFactor : undefined),
     applyDecodedBouquetState: typeof applyDecodedBouquetState === "function" ? applyDecodedBouquetState : undefined,
@@ -124,7 +124,12 @@ const fn = new Function("document", scriptJs + `
     getCartItems: () => (typeof cartItems !== "undefined" ? cartItems : []),
     addActiveBouquetToCart: typeof addActiveBouquetToCart === "function" ? addActiveBouquetToCart : undefined,
     buildCompleteOrderSummaryText: typeof buildCompleteOrderSummaryText === "function" ? buildCompleteOrderSummaryText : undefined,
-    formatThaiDate: typeof formatThaiDate === "function" ? formatThaiDate : undefined
+    formatThaiDate: typeof formatThaiDate === "function" ? formatThaiDate : undefined,
+    setCardAddonManual: typeof setCardAddonManual === "function" ? setCardAddonManual : undefined,
+    handleCardMessageInput: typeof handleCardMessageInput === "function" ? handleCardMessageInput : undefined,
+    saveDraftBouquet: typeof saveDraftBouquet === "function" ? saveDraftBouquet : undefined,
+    restoreDraftBouquet: typeof restoreDraftBouquet === "function" ? restoreDraftBouquet : undefined,
+    parseStrictISODate: typeof parseStrictISODate === "function" ? parseStrictISODate : undefined
   };
 `);
 
@@ -934,16 +939,17 @@ console.log("\n🕵️‍♀️ Section 19: Picky-Customer Overhaul & Gerbera Re
   // 19.5 Custom 3D Stem Position Preserved When Adding Another Stem
   logic.applyPreset("rose");
   logic.selectStem(0, { openInspector: false });
-  if (typeof logic.updateSelectedStemXY === "function") {
-    logic.updateSelectedStemXY(1.75, 0.85);
+  const initialHeight = logic.bouquetState.stems[0].y;
+  if (typeof logic.updateSelectedStemXZ === "function") {
+    logic.updateSelectedStemXZ(1.75, 0.85);
   }
   logic.bouquetState.counts.eucalyptus = 1;
   logic.rebuildStems({ preserveTransforms: true });
   const movedRose = logic.bouquetState.stems.find((s) => s.type === "rose");
   assert(
-    movedRose && movedRose.x === 1.75 && movedRose.y === 0.85,
+    movedRose && movedRose.x === 1.75 && movedRose.z === 0.85 && movedRose.y === initialHeight,
     "rebuildStems({ preserveTransforms: true }) preserves user-customized 3D stem coordinates when adding foliage",
-    `Got x=${movedRose ? movedRose.x : "none"}, y=${movedRose ? movedRose.y : "none"}`
+    `Got x=${movedRose ? movedRose.x : "none"}, z=${movedRose ? movedRose.z : "none"}`
   );
 
   // 19.6 Surprise Arrange Preserves Custom Card Message & Supports Undo
@@ -1149,7 +1155,7 @@ console.log("\n🌹 Section 25: Blender 5.3 Sculpted Realistic Rose (.glb)");
   );
   assert(
     bouquet3dJs.includes("this.loadFlowers(state.stems") &&
-      bouquet3dJs.includes("new THREE.GLTFLoader().load(url") &&
+      bouquet3dJs.includes("modelLoader().load(url") && bouquet3dJs.includes("loader.setMeshoptDecoder(MeshoptDecoder)") &&
       bouquet3dJs.includes("flower-rose.glb") &&
       bouquet3dJs.includes("flowerBuilders.rose"),
     "bouquet3d.js loads flower-rose.glb and registers flowerBuilders.rose"
@@ -1366,8 +1372,8 @@ console.log("\n🧐 Section 29: Deep Code Review & Picky-Customer Overhaul");
   // H4 & H7: Stacked full-width .product-cart-controls & .section scroll-margin-top
   assert(
     /\.product-cart-controls\s*\{[^}]*flex-direction:\s*column/.test(styleCss) &&
-      /\.section\s*\{[^}]*scroll-margin-top:\s*76px/.test(styleCss),
-    "H4 & H7: style.css stacks .product-cart-controls vertically and adds scroll-margin-top: 76px to .section"
+      /\.section\s*\{[^}]*scroll-margin-top:\s*calc\(var\(--header-height/.test(styleCss) && indexHtml.includes("new ResizeObserver(measure)"),
+    "H4 & H7: style.css stacks .product-cart-controls vertically and adds dynamic header scroll offset to .section"
   );
 
   // H5: Three.js sharedGeometry guard in disposeHierarchy & createRoseFromGlb
@@ -1466,6 +1472,159 @@ console.log("\n💐 Section 30: Complete 9-Flower Blender 5.3 (.glb) Botanical C
       `bouquet3d.js defines ${fn}, loads flower-${key}.glb, and registers flowerBuilders.${key}`
     );
   });
+}
+
+// 31. LG-047 Card Manual/Auto Mode, Budget Add-ons, and Strict Thai Date
+console.log("\n🧪 Section 31: LG-047 Card Manual/Auto Mode, Budget Add-ons, and Strict Thai Date");
+{
+  // Bug #39: Auto vs Manual card selection + Undo / Share Hash / Draft persistence
+  logic.applyPreset("rose");
+  logic.setCardAddonManual(false);
+  logic.bouquetState.includeLed = false;
+  logic.bouquetState.message = "";
+  const baseRosePrice = logic.calculatePrice();
+  assert(
+    logic.bouquetState.includeCard === false && logic.bouquetState.cardSelectionMode === "none",
+    "Card starts off with cardSelectionMode === 'none'"
+  );
+
+  logic.handleCardMessageInput("hello");
+  assert(
+    logic.bouquetState.includeCard === true &&
+      logic.bouquetState.cardSelectionMode === "auto" &&
+      logic.calculatePrice() === baseRosePrice + 10,
+    "Typing turns auto card ON (+10.-) with cardSelectionMode === 'auto'"
+  );
+  const autoHash = logic.encodeBouquetToHash();
+  const autoDecoded = logic.decodeBouquetFromHash(autoHash);
+  assert(
+    autoDecoded && autoDecoded.includeCard === true && autoDecoded.cardSelectionMode === "auto",
+    "Share/draft hash preserves auto card mode (cm='a')"
+  );
+
+  logic.handleCardMessageInput("   ");
+  assert(
+    logic.bouquetState.includeCard === false &&
+      logic.bouquetState.cardSelectionMode === "none" &&
+      logic.calculatePrice() === baseRosePrice,
+    "Clearing text disables auto-selected card and removes +10.-"
+  );
+
+  // Manual blank card stays ON after typing then clearing
+  logic.setCardAddonManual(true);
+  assert(
+    logic.bouquetState.includeCard === true &&
+      logic.bouquetState.cardSelectionMode === "manual" &&
+      logic.calculatePrice() === baseRosePrice + 10,
+    "Manual check turns card ON (+10.-) with cardSelectionMode === 'manual'"
+  );
+  logic.handleCardMessageInput("hi");
+  logic.handleCardMessageInput("");
+  assert(
+    logic.bouquetState.includeCard === true &&
+      logic.bouquetState.cardSelectionMode === "manual" &&
+      logic.calculatePrice() === baseRosePrice + 10,
+    "Manually checked blank card stays ON after typing and clearing text"
+  );
+
+  // Survives Undo
+  logic.pushUndoSnapshot();
+  logic.setCardAddonManual(false);
+  assert(logic.bouquetState.includeCard === false, "Manual uncheck turns card OFF");
+  logic.undoBouquet();
+  logic.handleCardMessageInput("");
+  assert(
+    logic.bouquetState.includeCard === true && logic.bouquetState.cardSelectionMode === "manual",
+    "Undo restores manual card mode so clearing text keeps card ON"
+  );
+
+  // Survives Share Hash & Draft encoding/decoding
+  const manualHash = logic.encodeBouquetToHash();
+  const manualDecoded = logic.decodeBouquetFromHash(manualHash);
+  assert(
+    manualDecoded && manualDecoded.includeCard === true && manualDecoded.cardSelectionMode === "manual",
+    "Share/draft hash preserves manual card mode (cm='m')"
+  );
+  logic.setCardAddonManual(false);
+  logic.applyDecodedBouquetState(manualDecoded);
+  logic.handleCardMessageInput("temp");
+  logic.handleCardMessageInput("");
+  assert(
+    logic.bouquetState.includeCard === true && logic.bouquetState.cardSelectionMode === "manual",
+    "applyDecodedBouquetState restores manual mode (clearing text keeps card ON)"
+  );
+
+  // Bug #40: Budget presets match 39/69/89/128 even when Card & LED were previously ON, while preserving draft message
+  const draftMsg = "รักนะคนเก่ง";
+  [
+    { input: 39, expected: 39 },
+    { input: 69, expected: 69 },
+    { input: 89, expected: 89 },
+    { input: 119, expected: 128 },
+    { input: 128, expected: 128 }
+  ].forEach(({ input, expected }) => {
+    logic.setCardAddonManual(true);
+    logic.bouquetState.includeLed = true;
+    logic.bouquetState.message = draftMsg;
+    logic.applyBudgetPreset(input);
+    assert(
+      logic.calculatePrice() === expected &&
+        logic.bouquetState.includeCard === false &&
+        logic.bouquetState.cardSelectionMode === "none" &&
+        logic.bouquetState.includeLed === false &&
+        logic.bouquetState.message === draftMsg,
+      `applyBudgetPreset(${input}) matches ${expected}.- by turning off excess add-ons and preserving draft message`,
+      `price=${logic.calculatePrice()}, card=${logic.bouquetState.includeCard}, mode=${logic.bouquetState.cardSelectionMode}, led=${logic.bouquetState.includeLed}, msg=${logic.bouquetState.message}`
+    );
+  });
+
+  // Undo restores previous add-ons & manual card mode after budget preset
+  logic.setCardAddonManual(true);
+  logic.bouquetState.includeLed = true;
+  logic.bouquetState.message = draftMsg;
+  logic.applyBudgetPreset(39, { recordUndo: true });
+  logic.undoBouquet();
+  assert(
+    logic.bouquetState.includeCard === true &&
+      logic.bouquetState.cardSelectionMode === "manual" &&
+      logic.bouquetState.includeLed === true &&
+      logic.bouquetState.message === draftMsg,
+    "Undo after applyBudgetPreset restores manual card, LED, and draft message"
+  );
+  assert(
+    /function applyBudgetPreset[\s\S]*?showToast\(/.test(scriptJs),
+    "applyBudgetPreset notifies customer via showToast when disabling add-ons"
+  );
+
+  // Bug #43: Strict Thai date formatting rejects null, empty, zero, and nonexistent calendar dates
+  const fallbackDate = "ตามนัดหมายทางแชต";
+  assert(logic.formatThaiDate(null) === fallbackDate, "formatThaiDate(null) returns chat fallback");
+  assert(logic.formatThaiDate(undefined) === fallbackDate, "formatThaiDate(undefined) returns chat fallback");
+  assert(logic.formatThaiDate("") === fallbackDate, "formatThaiDate('') returns chat fallback");
+  assert(logic.formatThaiDate("   ") === fallbackDate, "formatThaiDate('   ') returns chat fallback");
+  assert(logic.formatThaiDate("invalid") === fallbackDate, "formatThaiDate('invalid') returns chat fallback");
+  assert(logic.formatThaiDate(0) === fallbackDate, "formatThaiDate(0) returns chat fallback");
+  assert(logic.formatThaiDate("2026-02-31") === fallbackDate, "formatThaiDate('2026-02-31') returns chat fallback");
+  assert(logic.formatThaiDate("2026-02-29") === fallbackDate, "formatThaiDate('2026-02-29') rejects non-leap year");
+  assert(logic.formatThaiDate("2026-04-31") === fallbackDate, "formatThaiDate('2026-04-31') rejects April 31");
+  assert(
+    logic.formatThaiDate("2024-02-29") === "วันพฤหัสบดีที่ 29 กุมภาพันธ์ 2567",
+    "formatThaiDate('2024-02-29') accepts valid leap year date"
+  );
+  assert(
+    logic.formatThaiDate("2026-12-30") === "วันพุธที่ 30 ธันวาคม 2569",
+    "formatThaiDate('2026-12-30') formats valid ISO date in Buddhist Era"
+  );
+  assert(
+    logic.formatThaiDate(new Date(2026, 11, 30)) === "วันพุธที่ 30 ธันวาคม 2569",
+    "formatThaiDate(Date) formats Date instance in Buddhist Era"
+  );
+  assert(
+    logic.decodeBouquetFromHash(
+      "#b=" + encodeURIComponent(Buffer.from(JSON.stringify({ s: [{ t: "rose", v: "rose-red", z: "M" }], pdi: "2026-02-31" })).toString("base64"))
+    ) !== null && logic.parseStrictISODate("2026-02-31") === null,
+    "parseStrictISODate rejects '2026-02-31' for hash/draft validation"
+  );
 }
 
 console.log("\n=========================================");
