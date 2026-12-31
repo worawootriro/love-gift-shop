@@ -57,7 +57,7 @@ const transformTarget = {
   scale: { setScalar: (value) => Object.assign(appliedScale, { value }) }
 };
 bouquet3d.applyStemTransform(transformTarget, { x: 1.25, y: -0.5, z: 2, scale: 1.25, sizeScale: 1.15, rotation: Math.PI / 2, tilt: 0.15 });
-assert(appliedPosition.x === 0 && appliedPosition.z === 0 && appliedPosition.y > -0.5, "3D stem transform pins base at center (x=0, z=0) and uses stem.scale to adjust height");
+assert(appliedPosition.x === 0 && appliedPosition.z === 0 && appliedPosition.y === -0.5, "3D stem transform pins base at center and keeps stem scale out of root position");
 assert(appliedRotation.y === Math.PI / 2 && appliedRotation.x > 0 && transformTarget.rotation.order === "XZY" && appliedScale.value === 1.15, "3D stem transform spins on local Y first (XZY), tilts upper bloom from anchored base, and uses sizeScale for flower size");
 
 // NEW: BASE_ARRANGEMENT_PRICE must be 0 (ห่อช่อฟรีทุกอัน ไม่มีขั้นต่ำ)
@@ -102,6 +102,7 @@ const fn = new Function("document", scriptJs + `
     applyPreset,
     applyShopPreset,
     rebuildStems,
+    computeDefaultStemPlacement: typeof computeDefaultStemPlacement === "function" ? computeDefaultStemPlacement : undefined,
     buildFlowerSummaryLines: typeof buildFlowerSummaryLines === "function" ? buildFlowerSummaryLines : undefined,
     archivedPendingFlowers: typeof archivedPendingFlowers === "object" ? archivedPendingFlowers : undefined,
     clearBouquet: typeof clearBouquet === "function" ? clearBouquet : undefined,
@@ -854,6 +855,32 @@ console.log("\n🎁 Section 18: 3D Packaging & Stage Integrity");
       bouquet3dJs.includes("function buildGreetingCard"),
     "bouquet3d.js preserves 3D wrapping cone, satin ribbon bow, and greeting card intact"
   );
+  logic.applyPreset("rose");
+  assert(
+    typeof logic.computeDefaultStemPlacement === "function" && logic.computeDefaultStemPlacement(0, 1).y === 0 && logic.bouquetState.stems[0]?.y === 0,
+    "Default single-flower stem base stays at the wrap core anchor"
+  );
+  const versionedHash = logic.encodeBouquetToHash();
+  const versionedPayload = JSON.parse(Buffer.from(decodeURIComponent(versionedHash.slice(3)), "base64").toString("utf8"));
+  assert(
+    versionedPayload.layoutVersion === 2 && logic.decodeBouquetFromHash(versionedHash)?.stems[0]?.y === 0,
+    "Current draft/share hashes keep the anchored flower base"
+  );
+  const makeStemHash = (stems) => "#b=" + encodeURIComponent(Buffer.from(JSON.stringify({ s: Array.isArray(stems) ? stems : [stems] }), "utf8").toString("base64"));
+  const legacyDefault = logic.decodeBouquetFromHash(makeStemHash({ t: "rose", v: "rose-red", z: "M", x: 0, y: 0.42, d: 0.16, sc: 1, ct: 0 }));
+  const legacyCustom = logic.decodeBouquetFromHash(makeStemHash({ t: "rose", v: "rose-red", z: "M", x: 0.3, y: 0.2, d: 0.16, sc: 1, ct: 1 }));
+  assert(
+    legacyDefault?.stems[0]?.y === 0 && legacyCustom?.stems[0]?.y === 0.2,
+    "Legacy drafts migrate default stem lift while preserving manually adjusted height"
+  );
+  const legacyMultiSlots = [0, 1, 2].map((idx) => logic.computeDefaultStemPlacement(idx, 3, 1, 1));
+  const legacyMulti = logic.decodeBouquetFromHash(makeStemHash(legacyMultiSlots.map((slot) => ({
+    t: "rose", v: "rose-red", z: "M", x: slot.x, y: slot.y, d: slot.z, sc: 1, ct: 0
+  }))));
+  assert(
+    legacyMulti?.stems.every((stem, idx) => Math.abs(stem.y - (legacyMultiSlots[idx].y - 0.42)) < 0.001),
+    "Legacy multi-flower hashes migrate each auto-arranged stem base exactly once"
+  );
 }
 
 // 19. Picky-Customer Overhaul & Gerbera (เยอบีร่า) Restoration
@@ -1196,6 +1223,25 @@ console.log("\n📌 Section 26: Center-Anchored Stem Base Pivot");
   assert(
     m3.pos.x === 0 && m3.pos.y === 0.42 && m3.pos.z === 0,
     "applyStemTransform respects userData.baseAnchorY = 0.42 for neutral stem"
+  );
+
+  const stemMesh = { scale: { y: 1 }, position: { y: 0 } };
+  const bloomRoot = { position: { y: 6.4 } };
+  const stretchData = {
+    stemMesh,
+    stemMinY: 0.42,
+    stemHeight: 6,
+    baseScaleY: 1,
+    basePositionY: 0,
+    followNodes: [{ node: bloomRoot, baseY: 6.4 }]
+  };
+  const m4 = makeMockFlower({ baseAnchorY: 0.42, stemLengthParts: stretchData });
+  bouquet3d.applyStemTransform(m4.flower, { x: 0, y: 0, z: 0, scale: 1.25, sizeScale: 1 });
+  const stretchedStemBaseY = stemMesh.position.y + stretchData.stemMinY * stemMesh.scale.y;
+  assert(
+    m4.pos.y === 0.42 && Math.abs(stretchedStemBaseY - 0.42) < 0.0001 &&
+      Math.abs(stemMesh.scale.y - 1.1) < 0.0001 && bloomRoot.position.y === 7,
+    "Stretching stem to 1.25 extends stem and bloom while keeping the base anchored"
   );
 
   assert(

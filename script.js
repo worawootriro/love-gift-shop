@@ -584,6 +584,8 @@ const bouquetState = {
 };
 
 const DRAFT_STORAGE_KEY = "love-gift-draft-bouquet-v1";
+const STEM_LAYOUT_VERSION = 2;
+const LEGACY_STEM_BASE_OFFSET = 0.42;
 let draftPersistenceReady = false;
 
 const backdropColors = [
@@ -616,16 +618,17 @@ function resetFlowerDefaultSizes() {
   });
 }
 
-function computeDefaultStemPlacement(idx, total, spreadRatio) {
+function computeDefaultStemPlacement(idx, total, spreadRatio, layoutVersion = STEM_LAYOUT_VERSION) {
   const ratio = spreadRatio || (currentSpreadFactor / 1.2);
+  const baseOffset = layoutVersion >= STEM_LAYOUT_VERSION ? LEGACY_STEM_BASE_OFFSET : 0;
   if (total === 1) {
-    return { x: 0, y: 0.42, z: 0.16, tilt: 0 };
+    return { x: 0, y: Number((0.42 - baseOffset).toFixed(3)), z: 0.16, tilt: 0 };
   }
   if (total <= 3) {
     const spread = (idx / (total - 1)) * 2 - 1;
     const x = Number((spread * 0.68 * ratio).toFixed(3));
     const z = Number(((idx % 2 === 0 ? 0.34 : -0.28) * Math.min(1.25, ratio * 0.88)).toFixed(3));
-    const y = Number((0.50 - Math.abs(spread) * 0.10 + (z < 0 ? 0.34 : 0)).toFixed(3));
+    const y = Number((0.50 - Math.abs(spread) * 0.10 + (z < 0 ? 0.34 : 0) - baseOffset).toFixed(3));
     const tilt = Number(Math.max(-0.14, Math.min(0.14, -x * 0.03)).toFixed(3));
     return { x, y, z, tilt };
   }
@@ -638,7 +641,7 @@ function computeDefaultStemPlacement(idx, total, spreadRatio) {
   const x = Number((Math.cos(angle) * radiusX).toFixed(3));
   const z = Number((Math.sin(angle) * radiusZ + 0.14).toFixed(3));
   const backLift = Math.max(-0.34, Math.min(0.76, -z * 0.56));
-  const y = Number((0.52 + backLift + (1 - normR * 0.40) * 0.24).toFixed(3));
+  const y = Number((0.52 + backLift + (1 - normR * 0.40) * 0.24 - baseOffset).toFixed(3));
   const tilt = Number(Math.max(-0.16, Math.min(0.16, -x * 0.04)).toFixed(3));
   return { x, y, z, tilt };
 }
@@ -946,6 +949,7 @@ function verifyShopPresetStems(sp, stems) {
 
 function encodeBouquetToHash() {
   const payload = {
+    layoutVersion: STEM_LAYOUT_VERSION,
     w: bouquetState.wrap,
     r: bouquetState.ribbon,
     bg: bouquetState.backdrop || "warm",
@@ -990,15 +994,23 @@ function decodeBouquetFromHash(hashStr) {
       : Buffer.from(b64, "base64").toString("utf8");
     const data = JSON.parse(json);
     if (!data || !Array.isArray(data.s)) return null;
-    const validStems = data.s
+    const rawSpread = Number(data.sp);
+    const spreadFactor = Number.isFinite(rawSpread) && rawSpread >= 0.4 && rawSpread <= 2.4 ? rawSpread : 1.2;
+    const savedLayoutVersion = Number(data.layoutVersion);
+    const sourceStems = data.s
       .filter((st) => st && flowerDefinitions[st.t])
-      .slice(0, MAX_RENDER_STEMS)
-      .map((st) => {
+      .slice(0, MAX_RENDER_STEMS);
+    const validStems = sourceStems.map((st, idx) => {
         const sizeObj = getFlowerSizeObj(st.t, st.z);
         const def = flowerDefinitions[st.t];
         const validVar = (def.variants || []).some((v) => v.id === st.v) ? st.v : def.activeVariant;
         const x = Number(st.x) || 0;
-        const y = Number(st.y) || 0;
+        const rawY = Number(st.y) || 0;
+        const isCustomTransform = Boolean(st.ct);
+        const legacyDefaultY = computeDefaultStemPlacement(idx, sourceStems.length, spreadFactor / 1.2, 1).y;
+        const needsLegacyBaseCorrection = (!Number.isFinite(savedLayoutVersion) || savedLayoutVersion < STEM_LAYOUT_VERSION) &&
+          Math.abs(rawY - legacyDefaultY) < 0.001;
+        const y = needsLegacyBaseCorrection ? rawY - LEGACY_STEM_BASE_OFFSET : rawY;
         const z = Number(st.d) || 0;
         const scale = Math.max(0.75, Math.min(1.25, Number(st.sc) || 1));
         const rotation = Number(st.rt) || 0;
@@ -1014,7 +1026,7 @@ function decodeBouquetFromHash(hashStr) {
           sizeScale: sizeObj.sizeScale,
           rotation,
           tilt,
-          customTransform: Boolean(st.ct),
+          customTransform: isCustomTransform,
           home: { x, y, z, scale: 1, sizeScale: sizeObj.sizeScale, rotation: 0, tilt },
           selected: false
         };
@@ -1028,9 +1040,6 @@ function decodeBouquetFromHash(hashStr) {
     } else if (typeof data.p === "number" && data.p > 0) {
       verifiedPreset = shopPresets.find((s) => s.price === data.p && verifyShopPresetStems(s, validStems)) || null;
     }
-
-    const rawSpread = Number(data.sp);
-    const spreadFactor = Number.isFinite(rawSpread) && rawSpread >= 0.4 && rawSpread <= 2.4 ? rawSpread : 1.2;
 
     const decodedMessage = typeof data.m === "string" ? data.m.slice(0, 60) : "";
     const decodedIncludeCard = Boolean(data.ic);

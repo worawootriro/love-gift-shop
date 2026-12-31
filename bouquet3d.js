@@ -352,7 +352,7 @@
   function applyStemTransform(flower, stem) {
     var stemLen = Number.isFinite(stem.scale) ? Math.max(0.75, Math.min(1.25, stem.scale)) : 1;
     var sizeScale = Number.isFinite(stem.sizeScale) ? Math.max(0.75, Math.min(1.35, stem.sizeScale)) : 1;
-    var yOffset = Math.max(-0.85, Math.min(1.55, (stem.y || 0) + (stemLen - 1) * 2.4));
+    var yOffset = Math.max(-0.85, Math.min(1.55, stem.y || 0));
     var baseAnchorY = (flower && flower.userData && Number.isFinite(flower.userData.baseAnchorY))
       ? flower.userData.baseAnchorY
       : 0;
@@ -367,6 +367,17 @@
     var rotX = Math.max(-0.34, Math.min(0.34, baseRotX + Math.atan2(stemZ, STEM_PIVOT_ARM)));
 
     flower.position.set(0, baseAnchorY + yOffset, 0);
+    var stemParts = flower.userData && flower.userData.stemLengthParts;
+    if (stemParts && stemParts.stemMesh && stemParts.stemHeight > 0) {
+      var heightDelta = (stemLen - 1) * 2.4;
+      var nextStemScaleY = stemParts.baseScaleY + heightDelta / stemParts.stemHeight;
+      stemParts.stemMesh.scale.y = nextStemScaleY;
+      stemParts.stemMesh.position.y = stemParts.basePositionY +
+        stemParts.stemMinY * (stemParts.baseScaleY - nextStemScaleY);
+      stemParts.followNodes.forEach(function (part) {
+        part.node.position.y = part.baseY + heightDelta;
+      });
+    }
     if (flower.rotation) {
       flower.rotation.order = "XZY";
       flower.rotation.set(rotX, spinY, rotZ, "XZY");
@@ -2758,7 +2769,12 @@
     if (!template) return createEmptyFlowerSlot();
 
     var clone = template.clone(true);
+    var stemMesh = null;
     clone.traverse(function (node) {
+      if (templateKey !== "eucalyptus" && /leaf/i.test(node.name || "")) {
+        node.visible = false;
+      }
+      if (node.isMesh && /stem$/i.test(node.name || "")) stemMesh = node;
       if (!node.isMesh || !node.material) return;
       node.userData = Object.assign({}, node.userData, { sharedGeometry: true });
       var mName = node.material.name || "";
@@ -2772,6 +2788,25 @@
     var pivotGroup = new THREE.Group();
     clone.position.y = -0.42;
     pivotGroup.userData.baseAnchorY = 0.42;
+    if (stemMesh && stemMesh.geometry) {
+      if (!stemMesh.geometry.boundingBox) stemMesh.geometry.computeBoundingBox();
+      var bounds = stemMesh.geometry.boundingBox;
+      var stemHeight = bounds ? bounds.max.y - bounds.min.y : 0;
+      if (bounds && Number.isFinite(stemHeight) && stemHeight > 0) {
+        pivotGroup.userData.stemLengthParts = {
+          stemMesh: stemMesh,
+          stemMinY: bounds.min.y,
+          stemHeight: stemHeight,
+          baseScaleY: stemMesh.scale.y,
+          basePositionY: stemMesh.position.y,
+          followNodes: clone.children.filter(function (node) {
+            return node !== stemMesh && (templateKey === "eucalyptus" || !/leaf/i.test(node.name || ""));
+          }).map(function (node) {
+            return { node: node, baseY: node.position.y };
+          })
+        };
+      }
+    }
     pivotGroup.add(clone);
     return pivotGroup;
   }

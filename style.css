@@ -235,15 +235,160 @@ a {
   margin: 0 auto;
 }
 
-.hero-image {
+.hero-carousel {
   grid-area: photo;
   justify-self: center;
-  width: min(100%, 520px);
-  max-height: min(70svh, 660px);
-  height: auto;
+  width: min(100%, 520px, calc(70svh * 0.8));
+  aspect-ratio: 4 / 5;
+}
+
+.hero-carousel-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   border-radius: 18px;
-  object-fit: contain;
+  background: #f8eeeb;
   box-shadow: var(--shadow);
+  isolation: isolate;
+}
+
+.hero-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: opacity 220ms ease, transform 420ms ease;
+}
+
+.hero-image.is-fading {
+  opacity: 0;
+  transform: scale(0.985);
+}
+
+.hero-carousel-controls {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+  pointer-events: none;
+}
+
+.hero-carousel-arrow {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  padding: 0 0 3px;
+  place-items: center;
+  border: 1px solid rgba(80, 49, 57, 0.14);
+  border-radius: 50%;
+  background: rgba(255, 253, 251, 0.94);
+  color: #3a2930;
+  font: inherit;
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(43, 24, 31, 0.18);
+  pointer-events: auto;
+  transition: transform 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.hero-carousel-arrow:hover,
+.hero-carousel-arrow:focus-visible {
+  transform: scale(1.06);
+  background: #fff;
+  color: var(--pink-strong);
+}
+
+.hero-carousel-arrow:focus-visible,
+.hero-carousel-dot:focus-visible {
+  outline: 2px solid var(--pink-strong);
+  outline-offset: 2px;
+}
+
+.hero-carousel-footer {
+  position: absolute;
+  inset: auto 12px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 2px 8px 2px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  border-radius: 999px;
+  background: rgba(255, 253, 251, 0.93);
+  box-shadow: 0 4px 18px rgba(43, 24, 31, 0.15);
+}
+
+.hero-carousel-indicators {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+}
+
+.hero-carousel-dot {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 22px;
+  min-height: 40px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.hero-carousel-dot span {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c8b4ba;
+  transition: width 180ms ease, background 180ms ease;
+}
+
+.hero-carousel-dot.is-active span {
+  width: 17px;
+  border-radius: 999px;
+  background: var(--pink-strong);
+}
+
+.hero-carousel-count {
+  flex: 0 0 auto;
+  margin-left: 7px;
+  color: #66535b;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-carousel:focus-visible {
+  outline: 2px solid var(--pink-strong);
+  outline-offset: 5px;
+  border-radius: 18px;
+}
+
+.hero-carousel[aria-busy="true"] .hero-carousel-arrow {
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-image,
+  .hero-carousel-arrow,
+  .hero-carousel-dot span {
+    transition: none;
+  }
+}
+
+.hero-image {
+  max-height: 100%;
 }
 
 .hero-copy {
@@ -509,6 +654,53 @@ a {
 
 .birthday-section {
   background: #fffdf9;
+}
+
+.jewelry-section {
+  background: #fffaf7;
+}
+
+.jewelry-empty-state {
+  display: grid;
+  justify-items: center;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 52px);
+  border: 1px solid #f0dce2;
+  border-radius: 16px;
+  background: #fffdfb;
+  text-align: center;
+}
+
+.jewelry-empty-state .eyebrow {
+  margin-bottom: 8px;
+}
+
+.jewelry-empty-state h2 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 42px);
+}
+
+.jewelry-empty-state > p:not(.eyebrow) {
+  max-width: 460px;
+  margin: 14px 0 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.jewelry-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  margin-top: 20px;
+  padding: 0 16px;
+  border: 1px solid #efd3dc;
+  border-radius: 999px;
+  background: #fff5f8;
+  color: #9c4563;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .birthday-grid {
@@ -2064,8 +2256,8 @@ footer strong {
     width: 100%;
   }
 
-  .hero-image {
-    width: min(100%, 480px);
+  .hero-carousel {
+    width: min(100%, 480px, calc(70svh * 0.8));
   }
 
   .hero h1 {
@@ -2197,8 +2389,8 @@ footer strong {
     gap: 28px;
   }
 
-  .hero-image {
-    width: min(400px, 100%);
+  .hero-carousel {
+    width: min(400px, 100%, calc(60svh * 0.8));
     max-height: none;
     justify-self: center;
   }
@@ -2337,9 +2529,9 @@ footer strong {
     margin: 0 auto;
   }
 
-  .hero-image {
-    width: min(100%, 440px);
-    max-height: 56svh;
+  .hero-carousel {
+    width: min(100%, 440px, calc(56svh * 0.8));
+    max-height: none;
     justify-self: center;
   }
 }

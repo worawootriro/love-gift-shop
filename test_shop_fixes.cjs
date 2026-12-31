@@ -49,8 +49,27 @@ try {
       bouquetState.stems=[];rebuildStems();updateBouquet();
     },type);
     await ready();
-    const count=await p.evaluate(type=>{const i=bouquetState.stems.findIndex(s=>s.type===type);let n=0;visualizer3D.stemsGroup.children[i].traverse(m=>{if(m.isMesh)n++});return n},type);
-    console.log(type,count);assert.ok(count>0);
+    const geometry=await p.evaluate(type=>{
+      const i=bouquetState.stems.findIndex(s=>s.type===type),flower=visualizer3D.stemsGroup.children[i],stem=bouquetState.stems[i];
+      const bounds=object=>{const box=new THREE.Box3().setFromObject(object);return {min:box.min.y,max:box.max.y}};
+      let stemMesh,bloomRoot,meshes=0,visibleLeaves=0;
+      flower.traverse(node=>{
+        if(node.isMesh){meshes++;if(/stem$/i.test(node.name))stemMesh=node;}
+        if(/bloom_root$/i.test(node.name))bloomRoot=node;
+        if(node.isMesh&&/leaf/i.test(node.name)){let visible=true;for(let parent=node;parent;parent=parent.parent)if(!parent.visible)visible=false;if(visible)visibleLeaves++;}
+      });
+      visualizer3D.scene.updateMatrixWorld(true);
+      const baseBefore=bounds(stemMesh).min,headBefore=bloomRoot?bloomRoot.position.y:null;
+      stem.scale=1.25;visualizer3D.setStemTransform(i,stem);visualizer3D.scene.updateMatrixWorld(true);
+      const baseAfter=bounds(stemMesh).min,headAfter=bloomRoot?bloomRoot.position.y:null;
+      stem.scale=1;visualizer3D.setStemTransform(i,stem);visualizer3D.scene.updateMatrixWorld(true);
+      return {meshes,visibleLeaves,baseDrift:baseAfter-baseBefore,headRise:headBefore===null?null:headAfter-headBefore};
+    },type);
+    console.log(type,geometry.meshes,"stem drift",geometry.baseDrift,"visible leaves",geometry.visibleLeaves);
+    assert.ok(geometry.meshes>0);
+    assert.ok(Math.abs(geometry.baseDrift)<0.0001,"stem extension keeps base in place");
+    if(type!=="eucalyptus")assert.equal(geometry.visibleLeaves,0,"flower leaves are hidden");
+    if(geometry.headRise!==null)assert.ok(Math.abs(geometry.headRise-0.6)<0.0001,"stem length moves bloom without stretching petals");
   }
   fallback=true;await p.reload();await ready();
   assert.ok(await p.evaluate(()=>performance.getEntriesByType("resource").some(x=>x.name.includes("/assets/models/flower-rose.glb"))));

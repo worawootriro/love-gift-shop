@@ -13,7 +13,7 @@
     <meta property="og:image" content="https://worawootriro.github.io/love-gift-shop/assets/images/hero-bouquet-clean.png" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>" />
     <title>LoVe Gift | ช่อดอกไม้สำหรับทุกวันพิเศษ (มข. ส่งฟรี · ส่งทั่วไทย)</title>
-    <link rel="stylesheet" href="style.css?v=20261230c" />
+    <link rel="stylesheet" href="style.css?v=20270101a" />
   </head>
   <body>
     <header class="site-header">
@@ -23,6 +23,7 @@
         <a href="#presets-section">ตัวอย่างช่อ</a>
         <a href="#catalog">ราคาดอกไม้</a>
         <a href="#more-gifts-section">ของขวัญอื่นๆ</a>
+        <a href="#jewelry-section">จิวเวลรี่</a>
         <details class="nav-dropdown" id="festival-nav-dropdown">
           <summary>สินค้าตามเทศกาล</summary>
           <ul class="nav-dropdown-menu">
@@ -61,13 +62,40 @@
               <li>ราคาเริ่มต้น 39฿</li>
             </ul>
           </div>
-          <img
-            class="hero-image" fetchpriority="high"
-            src="assets/images/hero-bouquet-clean.webp"
-            alt="ช่อดอกไม้ลวดกำมะหยี่แฮนด์เมด ลิลลี่ เยอบีร่า ทิวลิป และเดซี่ โทนชมพูพาสเทล"
-            width="640"
-            height="800"
-          />
+          <div class="hero-carousel" id="hero-carousel" data-initial-index="1" role="region" aria-roledescription="carousel" aria-label="ภาพสินค้าจากร้าน LoVe Gift">
+            <div class="hero-carousel-frame">
+              <img
+                class="hero-image"
+                id="hero-carousel-image"
+                src="assets/images/hero-gallery/02-red-rose-bouquet.jpg"
+                alt="ช่อกุหลาบแดงห่อกระดาษชมพู ราคา 450 บาท"
+                width="640"
+                height="800"
+                fetchpriority="high"
+                decoding="async"
+              />
+              <div class="hero-carousel-controls" aria-label="ควบคุมภาพสินค้า">
+                <button class="hero-carousel-arrow hero-carousel-prev" type="button" data-carousel-prev aria-label="ดูภาพก่อนหน้า">‹</button>
+                <button class="hero-carousel-arrow hero-carousel-next" type="button" data-carousel-next aria-label="ดูภาพถัดไป">›</button>
+              </div>
+              <div class="hero-carousel-footer">
+                <div class="hero-carousel-indicators" role="group" aria-label="เลือกภาพสินค้า">
+                  <button type="button" class="hero-carousel-dot" data-carousel-index="0" aria-label="ไปภาพที่ 1: ช่อดอกไม้สีแดงและชมพู" aria-pressed="false"><span></span></button>
+                  <button type="button" class="hero-carousel-dot is-active" data-carousel-index="1" aria-label="ไปภาพที่ 2: ช่อกุหลาบแดงห่อกระดาษชมพู" aria-pressed="true"><span></span></button>
+                  <button type="button" class="hero-carousel-dot" data-carousel-index="2" aria-label="ไปภาพที่ 3: ช่อทานตะวันและเดซี่" aria-pressed="false"><span></span></button>
+                  <button type="button" class="hero-carousel-dot" data-carousel-index="3" aria-label="ไปภาพที่ 4: ช่อดอกทานตะวันห่อขาว" aria-pressed="false"><span></span></button>
+                  <button type="button" class="hero-carousel-dot" data-carousel-index="4" aria-label="ไปภาพที่ 5: ตัวอย่างช่อดอกไม้หลายสี" aria-pressed="false"><span></span></button>
+                  <button type="button" class="hero-carousel-dot" data-carousel-index="5" aria-label="ไปภาพที่ 6: ช่อดอกไม้เดี่ยวผูกโบว์หัวใจ" aria-pressed="false"><span></span></button>
+                  <button type="button" class="hero-carousel-dot" data-carousel-index="6" aria-label="ไปภาพที่ 7: ช่อเยอบีร่าสีส้มในกระดาษห่อแดง" aria-pressed="false"><span></span></button>
+                  <button type="button" class="hero-carousel-dot" data-carousel-index="7" aria-label="ไปภาพที่ 8: ช่อลาเวนเดอร์โทนเหลืองและม่วง" aria-pressed="false"><span></span></button>
+                  <button type="button" class="hero-carousel-dot" data-carousel-index="8" aria-label="ไปภาพที่ 9: ตัวอย่างช่อดอกไม้ที่ร้าน" aria-pressed="false"><span></span></button>
+                  <button type="button" class="hero-carousel-dot" data-carousel-index="9" aria-label="ไปภาพที่ 10: ช่อดอกไม้ประดับไฟ LED" aria-pressed="false"><span></span></button>
+                  <button type="button" class="hero-carousel-dot" data-carousel-index="10" aria-label="ไปภาพที่ 11: รายละเอียดแพ็กเกจจิ้งของขวัญ" aria-pressed="false"><span></span></button>
+                </div>
+                <span class="hero-carousel-count" id="hero-carousel-count" aria-hidden="true">02 / 11</span>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -780,6 +808,15 @@
         </div>
       </section>
 
+      <section id="jewelry-section" class="section jewelry-section" aria-labelledby="jewelry-title">
+        <div class="jewelry-empty-state">
+          <p class="eyebrow">หมวดสินค้าใหม่</p>
+          <h2 id="jewelry-title">จิวเวลรี่</h2>
+          <p>กำลังเตรียมสินค้าในหมวดนี้ แล้วจะแจ้งให้ทราบเมื่อพร้อมให้เลือกชม</p>
+          <span class="jewelry-status"><span aria-hidden="true">✦</span> กำลังเตรียมสินค้า</span>
+        </div>
+      </section>
+
       <section id="birthday" class="section birthday-section">
         <div class="section-heading">
           <p class="eyebrow">ไอเดียจับคู่ดอกไม้ครบทั้ง 7 วัน</p>
@@ -996,7 +1033,8 @@
     <script src="assets/vendor/three.min.js"></script>
     <script src="assets/vendor/meshopt_decoder.js"></script>
     <script src="assets/vendor/GLTFLoader.js?v=2"></script>
-    <script src="bouquet3d.js?v=20261230c"></script>
-    <script src="script.js?v=20261230c"></script>
+    <script src="bouquet3d.js?v=20270101a"></script>
+    <script src="script.js?v=20270101a"></script>
+    <script src="hero-carousel.js?v=20270101a"></script>
   </body>
 </html>
