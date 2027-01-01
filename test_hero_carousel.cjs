@@ -7,17 +7,16 @@ const { chromium } = require("playwright");
 const root = __dirname;
 const gallery = path.join(root, "assets", "images", "hero-gallery");
 const expectedSlides = [
-  "01-flower-arrangement.jpg",
-  "02-red-rose-bouquet.jpg",
-  "03-student-sunflower-bouquet.jpg",
-  "04-sunflower-gift.jpg",
-  "05-pink-yellow-bouquets.jpg",
-  "06-heart-flower-gift.jpg",
-  "07-sunflower-wrap.jpg",
-  "08-lavender-bouquet.jpg",
-  "09-shop-bouquet-display.jpg",
-  "10-lighted-bouquet.jpg",
-  "11-gift-wrap-detail.jpg"
+  "02-red-rose-bouquet.webp",
+  "03-student-sunflower-bouquet.webp",
+  "04-sunflower-gift.webp",
+  "05-pink-yellow-bouquets.webp",
+  "06-heart-flower-gift.webp",
+  "07-sunflower-wrap.webp",
+  "08-lavender-bouquet.webp",
+  "09-shop-bouquet-display.webp",
+  "10-lighted-bouquet.webp",
+  "11-gift-wrap-detail.webp"
 ];
 
 for (const file of expectedSlides) assert.ok(fs.existsSync(path.join(gallery, file)), `missing carousel photo ${file}`);
@@ -64,25 +63,28 @@ async function main() {
     page.on("pageerror", (error) => pageErrors.push(error.message));
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.locator("#hero-carousel-image").waitFor();
+    const rose = page.locator("#product-rose .catalog-thumb");
+    assert.equal(await rose.getAttribute("src"), "assets/images/hero-gallery/01-flower-arrangement.webp");
+    await rose.evaluate(img => { img.loading = "eager"; return img.decode(); });
     await page.waitForFunction(() => document.querySelector("#hero-carousel-image")?.naturalWidth > 0);
 
-    assert.equal(await page.locator("#hero-carousel .hero-carousel-dot[data-carousel-index]").count(), 11, "11 indicators");
-    assert.ok(await page.locator("#hero-carousel-image").getAttribute("src").then((src) => src.endsWith("02-red-rose-bouquet.jpg")), "initial slide is visible");
+    assert.equal(await page.locator("#hero-carousel .hero-carousel-dot[data-carousel-index]").count(), expectedSlides.length, "one indicator per slide");
+    assert.ok(await page.locator("#hero-carousel-image").getAttribute("src").then((src) => src.endsWith("02-red-rose-bouquet.webp")), "initial slide is visible");
 
     await page.locator("[data-carousel-next]").click();
-    await waitForImage(page, "03-student-sunflower-bouquet.jpg");
+    await waitForImage(page, "03-student-sunflower-bouquet.webp");
     await page.locator("[data-carousel-prev]").click();
-    await waitForImage(page, "02-red-rose-bouquet.jpg");
+    await waitForImage(page, "02-red-rose-bouquet.webp");
 
     await page.locator('.hero-carousel-dot[data-carousel-index="0"]').click();
-    await waitForImage(page, "01-flower-arrangement.jpg", 6500);
+    await waitForImage(page, "02-red-rose-bouquet.webp", 6500);
     await page.locator("[data-carousel-prev]").click();
-    await waitForImage(page, "11-gift-wrap-detail.jpg");
+    await waitForImage(page, "11-gift-wrap-detail.webp");
     await page.locator("[data-carousel-next]").click();
-    await waitForImage(page, "01-flower-arrangement.jpg");
-    await page.locator('.hero-carousel-dot[data-carousel-index="1"]').focus();
+    await waitForImage(page, "02-red-rose-bouquet.webp");
+    await page.locator('.hero-carousel-dot[data-carousel-index="0"]').focus();
     await page.keyboard.press("ArrowRight");
-    await waitForImage(page, "02-red-rose-bouquet.jpg");
+    await waitForImage(page, "03-student-sunflower-bouquet.webp");
 
     for (let index = 0; index < expectedSlides.length; index += 1) {
       await page.locator(`.hero-carousel-dot[data-carousel-index="${index}"]`).click();
@@ -93,9 +95,9 @@ async function main() {
 
     await page.locator("#hero-carousel").hover();
     await page.waitForTimeout(5200);
-    assert.ok(await page.locator("#hero-carousel-image").getAttribute("src").then((src) => src.endsWith("11-gift-wrap-detail.jpg")), "hover pauses autoplay");
+    assert.ok(await page.locator("#hero-carousel-image").getAttribute("src").then((src) => src.endsWith("11-gift-wrap-detail.webp")), "hover pauses autoplay");
     await page.locator("body").click({ position: { x: 4, y: 4 } });
-    await waitForImage(page, "01-flower-arrangement.jpg", 6500);
+    await waitForImage(page, "02-red-rose-bouquet.webp", 6500);
 
     const jewelryNav = page.locator('.site-nav a[href="#jewelry-section"]');
     await jewelryNav.click();
@@ -129,12 +131,12 @@ async function main() {
     await reduced.waitForTimeout(5200);
     assert.equal(await reduced.locator("#hero-carousel-image").getAttribute("src"), initial, "reduced motion disables autoplay");
     await reduced.locator("[data-carousel-next]").click();
-    await waitForImage(reduced, "03-student-sunflower-bouquet.jpg");
+    await waitForImage(reduced, "03-student-sunflower-bouquet.webp");
     await reduced.close();
 
     assert.deepEqual(pageErrors, [], "no uncaught page errors");
     await page.close();
-    console.log("PASS hero carousel: 11 photos, arrows, dots, wraparound, autoplay, hover pause, reduced motion, jewelry empty state, 390/810/320px responsive");
+    console.log("PASS hero carousel: 10 photos, arrows, dots, wraparound, autoplay, hover pause, reduced motion, jewelry empty state, 390/810/320px responsive");
   } finally {
     await browser.close();
     await new Promise((resolve) => server.close(resolve));

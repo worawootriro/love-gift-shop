@@ -1989,6 +1989,8 @@ footer strong {
   outline: none;
 }
 
+.color-dot:focus-visible,
+.sidebar-tab:focus-visible,
 .color-swatch:focus-visible {
   outline: 3px solid var(--pink-strong);
   outline-offset: 3px;
@@ -3394,6 +3396,11 @@ footer span {
   padding: 6px;
   margin-bottom: 12px;
   border: 1px solid #f4e4ea;
+}
+
+#product-rose .catalog-thumb {
+  object-fit: cover;
+  object-position: center 76%;
 }
 
 .product-card .product-cart-controls {

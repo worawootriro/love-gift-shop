@@ -5,9 +5,17 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const sharp = require("sharp");
 const root = path.resolve(__dirname, "..");
-const pack = path.join(path.dirname(require.resolve("gltfpack")), "cli.js");
+
 
 async function build() {
+  const gallery = path.join(root, "assets/images/hero-gallery");
+  for (const name of fs.readdirSync(gallery).filter(name => name.endsWith(".jpg"))) {
+    await sharp(path.join(gallery, name)).autoOrient()
+      .resize({ width: name.startsWith("01-") ? 900 : 1440, withoutEnlargement: true })
+      .webp({ quality: 83, effort: 5 }).toFile(path.join(gallery, name.replace(".jpg", ".webp")));
+  }
+  if (process.argv.includes("--gallery-only")) return;
+  const pack = path.join(path.dirname(require.resolve("gltfpack")), "cli.js");
   const sources = ["index.html","script.js"].map(name => fs.readFileSync(path.join(root,name),"utf8")).join("\n");
   const images = new Set(sources.match(/assets\/images\/(?:shop\/)?[\w-]+\.webp/g) || []);
   for (const image of images) {
@@ -19,9 +27,11 @@ async function build() {
   const models = path.join(root,"assets","models");
   fs.mkdirSync(path.join(models,"packed"),{recursive:true});
   for (const name of fs.readdirSync(models).filter(name=>name.endsWith(".glb"))) {
+    // Runtime velvet materials need UVs and constant vertex colours that GLTF does not sample.
+    const attributes = name === "flower-velvet-gerbera.glb" ? ["-kv"] : [];
     // Keep material and node names used by the flower colour picker.
     execFileSync(process.execPath,[pack,"-i",path.join(models,name),"-o",path.join(models,"packed",name),
-      "-kn","-km","-ke","-noq","-c"],{stdio:"inherit"});
+      "-kn","-km","-ke",...attributes,"-noq","-c"],{stdio:"inherit"});
   }
 }
 

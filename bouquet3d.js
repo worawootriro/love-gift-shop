@@ -1674,6 +1674,10 @@
             var pickedIdx = null;
             for (var h = 0; h < hits.length; h++) {
               var obj = hits[h].object;
+              // Three r128 raycasts invisible descendants, including hidden leaves.
+              var ancestor = obj;
+              while (ancestor && ancestor.visible !== false) ancestor = ancestor.parent;
+              if (ancestor) continue;
               while (obj && obj !== self.stemsGroup) {
                 if (obj.userData && typeof obj.userData.stemIndex === "number") {
                   pickedIdx = obj.userData.stemIndex;
@@ -1865,14 +1869,12 @@
       this.ribbonGroup.userData.ribbonMat.color.setHex(toHex(ribbonDef.color));
     }
 
-    // Show floating greeting card cleanly when user opts into card add-on OR writes a custom message
+    this.updateCard(state);
+  };
+
+  Visualizer.prototype.updateCard = function (state) {
     var mainCount = (state.stems || []).filter(function (s) { return s.type !== "eucalyptus"; }).length;
-    var trimmedMsg = (state.message || "").trim();
-    var isDefaultMsg = !trimmedMsg || trimmedMsg === "สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐";
-    var wantsCard = typeof state.includeCard === "boolean"
-      ? (state.includeCard || !isDefaultMsg)
-      : (mainCount > 0 || !isDefaultMsg);
-    var showCard = mainCount > 0 && wantsCard;
+    var showCard = mainCount > 0 && state.includeCard === true;
     if (showCard && !this.cardGroup && this.bouquetGroup) {
       this.cardGroup = buildGreetingCard(state.message || "สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐");
       this.lastCardMessage = state.message || "สุขสันต์วันพิเศษ มีความสุขมากๆ น้า 💐";
@@ -2402,15 +2404,19 @@
   }
 
   // Keep the original GLBs usable on browsers without the WebAssembly decoder.
-  function modelLoader() {
-    const loader = new THREE.GLTFLoader();
-    if (typeof MeshoptDecoder !== "undefined" && MeshoptDecoder.supported) {
-      loader.setMeshoptDecoder(MeshoptDecoder);
-      loader.setPath("assets/models/packed/");
-    } else {
-      loader.setPath("assets/models/");
+  function loadModel(url, onLoad, onProgress, onError) {
+    const loadOriginal = () => new THREE.GLTFLoader().setPath("assets/models/")
+      .load(url, onLoad, onProgress, onError);
+    if (typeof MeshoptDecoder === "undefined" || !MeshoptDecoder.supported) {
+      return loadOriginal();
     }
-    return loader;
+    const loader = new THREE.GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    loader.setPath("assets/models/packed/");
+    loader.load(url, gltf => {
+      if (gltf.scene && gltf.scene.getObjectByProperty("isMesh", true)) onLoad(gltf);
+      else loadOriginal();
+    }, onProgress, loadOriginal);
   }
 
   function loadBlenderBouquetModel(visualizer) {
@@ -2527,8 +2533,7 @@
     }
 
     if (typeof THREE !== "undefined" && typeof THREE.GLTFLoader === "function") {
-      var loader = modelLoader();
-      loader.load(
+      loadModel(
         "bouquet-empty-wrap.glb?v=20261230b",
         function (gltf) {
           var root = gltf.scene;
@@ -2722,7 +2727,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Blender 5.3 Sculpted Flower Models (.glb) — All 9 Flowers, Per-Stem Independent Materials
+  // Blender 5.3 Sculpted Flower Models (.glb) — Per-Stem Independent Materials
   // -------------------------------------------------------------------------
   var blenderFlowerTemplates = {};
 
@@ -2793,14 +2798,17 @@
       var bounds = stemMesh.geometry.boundingBox;
       var stemHeight = bounds ? bounds.max.y - bounds.min.y : 0;
       if (bounds && Number.isFinite(stemHeight) && stemHeight > 0) {
+        // Eucalyptus branches attach at several heights. Stretch their shared parent.
+        var foliage = templateKey === "eucalyptus";
+        var stretchTarget = foliage ? clone : stemMesh;
         pivotGroup.userData.stemLengthParts = {
-          stemMesh: stemMesh,
-          stemMinY: bounds.min.y,
-          stemHeight: stemHeight,
-          baseScaleY: stemMesh.scale.y,
-          basePositionY: stemMesh.position.y,
-          followNodes: clone.children.filter(function (node) {
-            return node !== stemMesh && (templateKey === "eucalyptus" || !/leaf/i.test(node.name || ""));
+          stemMesh: stretchTarget,
+          stemMinY: foliage ? stemMesh.position.y + bounds.min.y * stemMesh.scale.y : bounds.min.y,
+          stemHeight: foliage ? stemHeight * stemMesh.scale.y : stemHeight,
+          baseScaleY: stretchTarget.scale.y,
+          basePositionY: stretchTarget.position.y,
+          followNodes: foliage ? [] : clone.children.filter(function (node) {
+            return node !== stemMesh && !/leaf/i.test(node.name || "");
           }).map(function (node) {
             return { node: node, baseY: node.position.y };
           })
@@ -2833,6 +2841,15 @@
       mat_sunflower_center: makeLinearStandardMat(0x462214, { roughness: 0.84, useBump: true, bumpScale: 0.016 }),
       mat_sunflower_leaf: makeLinearStandardMat(0x356b34, { roughness: 0.56 }),
       mat_sunflower_stem: makeLinearStandardMat(0x3a7237, { roughness: 0.62 })
+    });
+  }
+
+  function createVelvetGerberaFromGlb(colorHex) {
+    return instantiateFlowerGlb("velvetGerbera", {
+      velvet_cream: makeLinearPhysicalMat(colorHex || 0xfff1d2, { roughness: .94, clearcoat: 0, bumpScale: .022 }),
+      velvet_orange: makeLinearStandardMat(0xe38a42, { roughness: .90, useBump: true }),
+      velvet_dark: makeLinearStandardMat(0x211816, { roughness: .96, useBump: true }),
+      velvet_green: makeLinearStandardMat(0x678832, { roughness: .88, useBump: true })
     });
   }
 
@@ -2891,6 +2908,7 @@
   flowerBuilders.rose = createRoseFromGlb;
   flowerBuilders.tulip = createTulipFromGlb;
   flowerBuilders.sunflower = createSunflowerFromGlb;
+  flowerBuilders.velvetGerbera = createVelvetGerberaFromGlb;
   flowerBuilders.gerbera = createGerberaFromGlb;
   flowerBuilders.daisy = createDaisyFromGlb;
   flowerBuilders.lily = createLilyFromGlb;
@@ -2902,6 +2920,7 @@
     { key: "rose", url: "flower-rose.glb?v=20261230b" },
     { key: "tulip", url: "flower-tulip.glb?v=20261230b" },
     { key: "sunflower", url: "flower-sunflower.glb?v=20261230b" },
+    { key: "velvetGerbera", url: "flower-velvet-gerbera.glb?v=20270102d" },
     { key: "gerbera", url: "flower-gerbera.glb?v=20261230b" },
     { key: "daisy", url: "flower-daisy.glb?v=20261230b" },
     { key: "lily", url: "flower-lily.glb?v=20261230b" },
@@ -2927,7 +2946,7 @@
         if (scene) this.update(args.state, args.flowerDefs, args.wrapColors, args.ribbonColors);
         if (this.onModelChange) this.onModelChange();
       };
-      modelLoader().load(url, gltf => {
+      loadModel(url, gltf => {
         const root = gltf.scene;
         finish(root && root.getObjectByProperty("isMesh", true) ? root : null);
       }, undefined, () => finish(null));

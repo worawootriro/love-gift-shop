@@ -4,17 +4,16 @@
   if (!carousel || !image) return;
 
   const slides = [
-    { src: "assets/images/hero-gallery/01-flower-arrangement.jpg", alt: "ภาพใกล้ช่อดอกไม้แดงและชมพูจาก LoVe Gift" },
-    { src: "assets/images/hero-gallery/02-red-rose-bouquet.jpg", alt: "ช่อกุหลาบแดงห่อกระดาษชมพู ราคา 450 บาท" },
-    { src: "assets/images/hero-gallery/03-student-sunflower-bouquet.jpg", alt: "ช่อทานตะวันและเดซี่สีเหลือง ราคานักศึกษา" },
-    { src: "assets/images/hero-gallery/04-sunflower-gift.jpg", alt: "ช่อทานตะวันและเดซี่ห่อกระดาษสีขาว" },
-    { src: "assets/images/hero-gallery/05-pink-yellow-bouquets.jpg", alt: "ตัวอย่างช่อดอกไม้หลายสีจาก LoVe Gift" },
-    { src: "assets/images/hero-gallery/06-heart-flower-gift.jpg", alt: "ช่อดอกไม้เดี่ยวโทนชมพู ผูกโบว์ประดับหัวใจ" },
-    { src: "assets/images/hero-gallery/07-sunflower-wrap.jpg", alt: "ช่อเยอบีร่าสีส้มในกระดาษห่อสีแดง" },
-    { src: "assets/images/hero-gallery/08-lavender-bouquet.jpg", alt: "ช่อลาเวนเดอร์โทนเหลืองและม่วง" },
-    { src: "assets/images/hero-gallery/09-shop-bouquet-display.jpg", alt: "ตัวอย่างช่อดอกไม้ที่จัดแสดงในร้าน" },
-    { src: "assets/images/hero-gallery/10-lighted-bouquet.jpg", alt: "ช่อดอกไม้ตกแต่งด้วยไฟ LED" },
-    { src: "assets/images/hero-gallery/11-gift-wrap-detail.jpg", alt: "รายละเอียดการห่อและจัดช่อของขวัญ" }
+    { src: "assets/images/hero-gallery/02-red-rose-bouquet.webp", alt: "ช่อกุหลาบแดงห่อกระดาษชมพู ราคา 450 บาท" },
+    { src: "assets/images/hero-gallery/03-student-sunflower-bouquet.webp", alt: "ช่อทานตะวันและเดซี่สีเหลือง ราคานักศึกษา" },
+    { src: "assets/images/hero-gallery/04-sunflower-gift.webp", alt: "ช่อทานตะวันและเดซี่ห่อกระดาษสีขาว" },
+    { src: "assets/images/hero-gallery/05-pink-yellow-bouquets.webp", alt: "ตัวอย่างช่อดอกไม้หลายสีจาก LoVe Gift" },
+    { src: "assets/images/hero-gallery/06-heart-flower-gift.webp", alt: "ช่อดอกไม้เดี่ยวโทนชมพู ผูกโบว์ประดับหัวใจ" },
+    { src: "assets/images/hero-gallery/07-sunflower-wrap.webp", alt: "ช่อเยอบีร่าสีส้มในกระดาษห่อสีแดง" },
+    { src: "assets/images/hero-gallery/08-lavender-bouquet.webp", alt: "ช่อลาเวนเดอร์โทนเหลืองและม่วง" },
+    { src: "assets/images/hero-gallery/09-shop-bouquet-display.webp", alt: "ตัวอย่างช่อดอกไม้ที่จัดแสดงในร้าน" },
+    { src: "assets/images/hero-gallery/10-lighted-bouquet.webp", alt: "ช่อดอกไม้ตกแต่งด้วยไฟ LED" },
+    { src: "assets/images/hero-gallery/11-gift-wrap-detail.webp", alt: "รายละเอียดการห่อและจัดช่อของขวัญ" }
   ];
 
   const dots = [...carousel.querySelectorAll("[data-carousel-index]")];

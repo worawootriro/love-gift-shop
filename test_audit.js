@@ -1182,7 +1182,7 @@ console.log("\n🌹 Section 25: Blender 5.3 Sculpted Realistic Rose (.glb)");
   );
   assert(
     bouquet3dJs.includes("this.loadFlowers(state.stems") &&
-      bouquet3dJs.includes("modelLoader().load(url") && bouquet3dJs.includes("loader.setMeshoptDecoder(MeshoptDecoder)") &&
+      bouquet3dJs.includes("loadModel(url, gltf =>") && bouquet3dJs.includes("loader.setMeshoptDecoder(MeshoptDecoder)") &&
       bouquet3dJs.includes("flower-rose.glb") &&
       bouquet3dJs.includes("flowerBuilders.rose"),
     "bouquet3d.js loads flower-rose.glb and registers flowerBuilders.rose"
