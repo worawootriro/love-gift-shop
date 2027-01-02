@@ -20,10 +20,12 @@
   const count = document.getElementById("hero-carousel-count");
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const intervalMs = 5000;
+  const slideDurationMs = 460;
   let currentIndex = Number(carousel.dataset.initialIndex) || 0;
   let timerId = 0;
   let transitionId = 0;
   let pendingLoad = null;
+  let activeCleanup = null;
   let mouseInside = false;
   let focusInside = false;
   let swipeStartX = null;
@@ -55,7 +57,7 @@
     if (!canAutoplay()) return;
     timerId = window.setTimeout(() => {
       timerId = 0;
-      showSlide(currentIndex + 1);
+      showSlide(currentIndex + 1, 1);
     }, intervalMs);
   }
 
@@ -66,7 +68,13 @@
     const probe = new Image();
     probe.decoding = "async";
     const promise = new Promise((resolve, reject) => {
-      probe.onload = () => resolve(probe);
+      probe.onload = () => {
+        if (typeof probe.decode === "function") {
+          probe.decode().catch(() => {}).then(() => resolve(probe));
+        } else {
+          resolve(probe);
+        }
+      };
       probe.onerror = () => reject(new Error(`โหลดภาพ carousel ไม่สำเร็จ: ${slides[targetIndex].src}`));
     });
     pendingLoad = { index: targetIndex, promise };
@@ -74,14 +82,32 @@
     return promise;
   }
 
-  async function showSlide(index) {
+  function finishActiveSlide() {
+    if (activeCleanup) {
+      const cleanup = activeCleanup;
+      activeCleanup = null;
+      cleanup();
+    }
+    const frame = image.parentNode;
+    if (frame) {
+      frame.querySelectorAll(".hero-image-outgoing").forEach((node) => node.remove());
+    }
+    image.classList.remove("is-sliding", "is-preparing");
+    image.style.transform = "";
+  }
+
+  async function showSlide(index, directionHint = 0) {
     const targetIndex = wrapIndex(index);
     if (targetIndex === currentIndex) {
       scheduleAutoplay();
       return;
     }
 
+    const direction = directionHint !== 0
+      ? (directionHint > 0 ? 1 : -1)
+      : (targetIndex > currentIndex ? 1 : -1);
     const previousIndex = currentIndex;
+    const previousSrc = image.currentSrc || image.src;
     currentIndex = targetIndex;
     updateControls();
     carousel.setAttribute("aria-busy", "true");
@@ -91,20 +117,79 @@
       await preload(targetIndex);
       if (requestId !== transitionId) return;
 
-      image.classList.add("is-fading");
-      window.setTimeout(() => {
-        if (requestId !== transitionId) return;
+      finishActiveSlide();
+
+      if (motionQuery.matches || !image.parentNode) {
         image.src = slides[targetIndex].src;
         image.alt = slides[targetIndex].alt;
         image.dataset.currentIndex = String(targetIndex);
-        window.requestAnimationFrame(() => image.classList.remove("is-fading"));
         carousel.setAttribute("aria-busy", "false");
         pendingLoad = null;
         preload(targetIndex + 1).catch(() => {});
         scheduleAutoplay();
-      }, 120);
+        return;
+      }
+
+      const outgoing = document.createElement("img");
+      outgoing.className = "hero-image hero-image-outgoing is-preparing";
+      outgoing.alt = "";
+      outgoing.src = previousSrc;
+      outgoing.setAttribute("aria-hidden", "true");
+      outgoing.dataset.slideDirection = direction > 0 ? "next" : "prev";
+      outgoing.style.transform = "translate3d(0, 0, 0)";
+
+      image.classList.add("is-preparing");
+      image.style.transform = direction > 0 ? "translate3d(100%, 0, 0)" : "translate3d(-100%, 0, 0)";
+      image.src = slides[targetIndex].src;
+      image.alt = slides[targetIndex].alt;
+      image.dataset.currentIndex = String(targetIndex);
+      image.parentNode.insertBefore(outgoing, image);
+
+      void image.offsetWidth;
+
+      outgoing.classList.remove("is-preparing");
+      image.classList.remove("is-preparing");
+      outgoing.classList.add("is-sliding");
+      image.classList.add("is-sliding");
+      outgoing.style.transform = direction > 0 ? "translate3d(-100%, 0, 0)" : "translate3d(100%, 0, 0)";
+      image.style.transform = "translate3d(0, 0, 0)";
+
+      let settled = false;
+      let fallbackTimer = 0;
+
+      const onTransitionEnd = (event) => {
+        if (event.target === image && event.propertyName === "transform") {
+          done(true);
+        }
+      };
+
+      const done = (fromCompletion) => {
+        if (settled) return;
+        settled = true;
+        image.removeEventListener("transitionend", onTransitionEnd);
+        if (fallbackTimer) {
+          window.clearTimeout(fallbackTimer);
+          fallbackTimer = 0;
+        }
+        if (activeCleanup === cancel) activeCleanup = null;
+        outgoing.remove();
+        image.classList.remove("is-sliding", "is-preparing");
+        image.style.transform = "";
+        if (fromCompletion && requestId === transitionId) {
+          carousel.setAttribute("aria-busy", "false");
+          pendingLoad = null;
+          preload(targetIndex + 1).catch(() => {});
+          scheduleAutoplay();
+        }
+      };
+
+      const cancel = () => done(false);
+      activeCleanup = cancel;
+      image.addEventListener("transitionend", onTransitionEnd);
+      fallbackTimer = window.setTimeout(() => done(true), slideDurationMs + 100);
     } catch (error) {
       if (requestId !== transitionId) return;
+      finishActiveSlide();
       currentIndex = previousIndex;
       updateControls();
       carousel.setAttribute("aria-busy", "false");
@@ -113,19 +198,19 @@
     }
   }
 
-  carousel.querySelector("[data-carousel-prev]")?.addEventListener("click", () => showSlide(currentIndex - 1));
-  carousel.querySelector("[data-carousel-next]")?.addEventListener("click", () => showSlide(currentIndex + 1));
+  carousel.querySelector("[data-carousel-prev]")?.addEventListener("click", () => showSlide(currentIndex - 1, -1));
+  carousel.querySelector("[data-carousel-next]")?.addEventListener("click", () => showSlide(currentIndex + 1, 1));
   dots.forEach((dot) => {
-    dot.addEventListener("click", () => showSlide(Number(dot.dataset.carouselIndex)));
+    dot.addEventListener("click", () => showSlide(Number(dot.dataset.carouselIndex), 0));
   });
 
   carousel.addEventListener("keydown", (event) => {
     if (event.key === "ArrowLeft") {
       event.preventDefault();
-      showSlide(currentIndex - 1);
+      showSlide(currentIndex - 1, -1);
     } else if (event.key === "ArrowRight") {
       event.preventDefault();
-      showSlide(currentIndex + 1);
+      showSlide(currentIndex + 1, 1);
     }
   });
 
@@ -157,7 +242,7 @@
     const delta = event.clientX - swipeStartX;
     swipeStartX = null;
     if (Math.abs(delta) < 48) return;
-    showSlide(currentIndex + (delta < 0 ? 1 : -1));
+    showSlide(currentIndex + (delta < 0 ? 1 : -1), delta < 0 ? 1 : -1);
   });
   carousel.addEventListener("pointercancel", () => { swipeStartX = null; });
 

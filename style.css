@@ -254,22 +254,36 @@ a {
 }
 
 .hero-image {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
-  transition: opacity 220ms ease, transform 420ms ease;
+  transform: translate3d(0, 0, 0);
 }
 
-.hero-image.is-fading {
-  opacity: 0;
-  transform: scale(0.985);
+.hero-image-outgoing {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.hero-image.is-preparing {
+  transition: none !important;
+}
+
+.hero-image.is-sliding {
+  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .hero-carousel-controls {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -313,6 +327,7 @@ a {
 .hero-carousel-footer {
   position: absolute;
   inset: auto 12px 12px;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -381,6 +396,7 @@ a {
 
 @media (prefers-reduced-motion: reduce) {
   .hero-image,
+  .hero-image.is-sliding,
   .hero-carousel-arrow,
   .hero-carousel-dot span {
     transition: none;

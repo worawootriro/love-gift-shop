@@ -71,9 +71,75 @@ async function main() {
     assert.equal(await page.locator("#hero-carousel .hero-carousel-dot[data-carousel-index]").count(), expectedSlides.length, "one indicator per slide");
     assert.ok(await page.locator("#hero-carousel-image").getAttribute("src").then((src) => src.endsWith("02-red-rose-bouquet.webp")), "initial slide is visible");
 
+    await page.evaluate(() => {
+      const frame = document.querySelector(".hero-carousel-frame");
+      window.__slideEvents = [];
+      new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          for (const node of mutation.addedNodes) {
+            if (node.nodeType === 1 && node.classList.contains("hero-image-outgoing")) {
+              const incoming = document.querySelector("#hero-carousel-image");
+              window.__slideEvents.push({
+                direction: node.dataset.slideDirection || "",
+                incomingSliding: Boolean(incoming && (incoming.classList.contains("is-sliding") || incoming.classList.contains("is-preparing")))
+              });
+            }
+          }
+        }
+      }).observe(frame, { childList: true });
+    });
+
     await page.locator("[data-carousel-next]").click();
     await waitForImage(page, "03-student-sunflower-bouquet.webp");
+    await page.waitForFunction(() => !document.querySelector(".hero-image-outgoing") && !document.querySelector("#hero-carousel-image").classList.contains("is-sliding"));
+    const nextSlideCheck = await page.evaluate(() => ({
+      events: window.__slideEvents.slice(),
+      busy: document.querySelector("#hero-carousel").getAttribute("aria-busy"),
+      outgoingCount: document.querySelectorAll(".hero-image-outgoing").length
+    }));
+    assert.ok(nextSlideCheck.events.some((ev) => ev.direction === "next" && ev.incomingSliding), "next triggers right-to-left slide transition");
+    assert.equal(nextSlideCheck.busy, "false", "carousel clears aria-busy after next slide");
+    assert.equal(nextSlideCheck.outgoingCount, 0, "no outgoing clone remains after next slide");
+
+    await page.evaluate(() => { window.__slideEvents = []; });
     await page.locator("[data-carousel-prev]").click();
+    await waitForImage(page, "02-red-rose-bouquet.webp");
+    await page.waitForFunction(() => !document.querySelector(".hero-image-outgoing") && !document.querySelector("#hero-carousel-image").classList.contains("is-sliding"));
+    const prevSlideCheck = await page.evaluate(() => ({
+      events: window.__slideEvents.slice(),
+      outgoingCount: document.querySelectorAll(".hero-image-outgoing").length
+    }));
+    assert.ok(prevSlideCheck.events.some((ev) => ev.direction === "prev" && ev.incomingSliding), "prev triggers left-to-right slide transition");
+    assert.equal(prevSlideCheck.outgoingCount, 0, "no outgoing clone remains after prev slide");
+
+    // Rapid clicks must clean up previous clones and settle cleanly
+    await page.locator("[data-carousel-next]").click();
+    await page.waitForTimeout(50);
+    await page.locator("[data-carousel-next]").click();
+    await page.waitForTimeout(50);
+    await page.locator("[data-carousel-next]").click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#hero-carousel")?.getAttribute("aria-busy") === "false" &&
+        !document.querySelector(".hero-image-outgoing") &&
+        !document.querySelector("#hero-carousel-image")?.classList.contains("is-sliding"),
+      null,
+      { timeout: 4000 }
+    );
+    const rapidCheck = await page.evaluate(() => {
+      const img = document.querySelector("#hero-carousel-image");
+      return {
+        outgoingCount: document.querySelectorAll(".hero-image-outgoing").length,
+        loaded: Boolean(img && img.complete && img.naturalWidth > 0),
+        transform: img ? img.style.transform : ""
+      };
+    });
+    assert.equal(rapidCheck.outgoingCount, 0, "rapid clicks leave no orphan outgoing clone");
+    assert.ok(rapidCheck.loaded, "image remains loaded after rapid clicks");
+    assert.equal(rapidCheck.transform, "", "inline transform cleared after rapid clicks");
+
+    // Return to slide 0 before wrap-around assertions
+    await page.locator('.hero-carousel-dot[data-carousel-index="0"]').click();
     await waitForImage(page, "02-red-rose-bouquet.webp");
 
     await page.locator('.hero-carousel-dot[data-carousel-index="0"]').click();
@@ -130,8 +196,27 @@ async function main() {
     const initial = await reduced.locator("#hero-carousel-image").getAttribute("src");
     await reduced.waitForTimeout(5200);
     assert.equal(await reduced.locator("#hero-carousel-image").getAttribute("src"), initial, "reduced motion disables autoplay");
+    await reduced.evaluate(() => {
+      const frame = document.querySelector(".hero-carousel-frame");
+      window.__reducedSlideEvents = 0;
+      new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          for (const node of mutation.addedNodes) {
+            if (node.nodeType === 1 && node.classList.contains("hero-image-outgoing")) {
+              window.__reducedSlideEvents += 1;
+            }
+          }
+        }
+      }).observe(frame, { childList: true });
+    });
     await reduced.locator("[data-carousel-next]").click();
     await waitForImage(reduced, "03-student-sunflower-bouquet.webp");
+    const reducedCheck = await reduced.evaluate(() => ({
+      outgoingSeen: window.__reducedSlideEvents,
+      sliding: document.querySelector("#hero-carousel-image")?.classList.contains("is-sliding")
+    }));
+    assert.equal(reducedCheck.outgoingSeen, 0, "reduced motion swaps immediately without outgoing slide clone");
+    assert.equal(reducedCheck.sliding, false, "reduced motion does not add is-sliding");
     await reduced.close();
 
     assert.deepEqual(pageErrors, [], "no uncaught page errors");
